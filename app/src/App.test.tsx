@@ -101,11 +101,11 @@ afterEach(() => {
 });
 
 describe("App", () => {
-  it("mostra Iniciando o serviço e depois Conectado", async () => {
+  it("mostra a abertura e depois Conectado", async () => {
     stubFetch({});
     render(<App backendOptions={{ attempts: 2, retryDelayMs: 1 }} />);
-    expect(screen.getByRole("status")).toHaveTextContent("Iniciando o serviço");
-    expect(screen.getByRole("button", { name: "Nova Jornada" })).toBeDisabled();
+    expect(screen.getByRole("status")).toHaveTextContent("Abrindo os caminhos…");
+    expect(screen.queryByRole("button", { name: "Nova Jornada" })).not.toBeInTheDocument();
     await screen.findByText("Conectado");
     expect(screen.getByRole("button", { name: "Nova Jornada" })).toBeEnabled();
   });
@@ -114,7 +114,7 @@ describe("App", () => {
     getBackendInfo.mockRejectedValue("serviço Python não iniciou");
     stubFetch({});
     render(<App />);
-    expect(await screen.findByRole("status")).toHaveTextContent("Erro: serviço Python não iniciou");
+    expect(await screen.findByText("Erro: serviço Python não iniciou")).toBeInTheDocument();
   });
 
   it("mostra erro quando /health falha", async () => {

@@ -141,6 +141,7 @@
   min-height: 0;
   padding: clamp(32px, 9vh, 96px) var(--space-2) var(--space-3);
   overflow-y: auto;
+  scrollbar-gutter: stable both-edges;
 }
 
 .menu__title-block {
@@ -239,6 +240,70 @@
   display: grid;
   gap: var(--space-2);
   padding: 4px;
+}
+
+.menu__buttons--reveal {
+  animation: menu-reveal 220ms ease-out;
+}
+
+@keyframes menu-reveal {
+  from { opacity: 0.5; }
+  to { opacity: 1; }
+}
+
+.menu-opening {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: var(--space-2) 0;
+  text-align: center;
+}
+
+.menu-opening__seal {
+  position: relative;
+  display: grid;
+  width: 88px;
+  aspect-ratio: 1;
+  place-items: center;
+}
+
+.menu-opening__seal::before,
+.menu-opening__seal::after {
+  content: "";
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  background: var(--color-frame);
+  box-shadow: 0 0 0 2px var(--color-outline);
+}
+
+.menu-opening__seal::before { left: 0; }
+.menu-opening__seal::after { right: 0; }
+
+.menu-opening__mark {
+  filter: drop-shadow(2px 3px 0 var(--color-outline));
+  animation: menu-kindle 2.4s steps(4, end) infinite alternate;
+}
+
+@keyframes menu-kindle {
+  to { filter: brightness(1.25) drop-shadow(0 0 8px var(--color-frame)); }
+}
+
+.menu-opening__copy {
+  min-height: calc(3.5rem * var(--text-scale));
+  text-shadow: 0 2px var(--color-outline), 1px 2px 4px var(--color-outline);
+}
+
+.menu-opening__label {
+  margin: 0;
+  color: var(--color-accent-light);
+  font: 600 calc(1.55rem * var(--text-scale)) / 1.15 var(--font-serif);
+}
+
+.menu-opening__detail {
+  margin: 6px 0 0;
+  color: var(--color-text);
+  font-size: var(--font-size-xs);
 }
 
 .menu .menu__button {
@@ -342,7 +407,8 @@
   transition: opacity var(--duration-fast), transform var(--duration-fast), visibility 0s linear var(--duration-fast);
 }
 
-.menu__button-row:has(.menu__button--main:hover, .menu__button--main:focus-visible, .last-journey:hover, .last-journey:focus-within) .last-journey {
+.menu__button-row:has(.menu__button--main:hover, .menu__button--main:focus-visible, .last-journey:hover, .last-journey:focus-within) .last-journey,
+.menu .last-journey--service-error {
   opacity: 1;
   pointer-events: auto;
   visibility: visible;
@@ -479,7 +545,7 @@
   position: relative;
   z-index: 5;
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: var(--space-2);
   min-height: var(--menu-foot-height);
@@ -511,6 +577,8 @@
   justify-self: end;
   min-width: 0;
   max-width: 100%;
+  /* A linha do indicador continua no grid mesmo vazia (inclusive empilhada). */
+  min-height: max(1lh, 10px);
 }
 
 /* --------------------------------------------------------- telas estreitas */
@@ -568,7 +636,9 @@
 /* Movimento reduzido (ADR-068): estandartes, brilho e luz parados. */
 @media (prefers-reduced-motion: reduce) {
   .menu-banner__sway,
-  .menu__mark {
+  .menu__mark,
+  .menu-opening__mark,
+  .menu__buttons--reveal {
     animation: none !important;
   }
 
@@ -578,6 +648,8 @@
 }
 
 .motion-reduced .menu-banner__sway,
-.motion-reduced .menu__mark {
+.motion-reduced .menu__mark,
+.motion-reduced .menu-opening__mark,
+.motion-reduced .menu__buttons--reveal {
   animation: none !important;
 }
