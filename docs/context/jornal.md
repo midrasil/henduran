@@ -2,6 +2,13 @@
 
 Registro cronológico, cumulativo e conciso da execução do projeto. Este arquivo documenta o que aconteceu; `docs/backlog.md` continua sendo a lista autoritativa e ordenada de pendências.
 
+## 2026-11-29 — `carregar-ultimo-modelo` (opencode)
+
+- Implementado o carregamento automático do último modelo salvo ao iniciar o serviço local. O backend só tenta iniciar quando o motor está instalado e o modelo existe e está completo; primeira execução e modelo indisponível continuam abrindo normalmente.
+- Arquivos principais: `backend/henduran/ai/engine.py`, `backend/henduran/__main__.py` e `backend/tests/test_engine.py`.
+- Validação: 79 testes direcionados, compilação do backend e `git diff --check` passaram. A suíte backend completa excedeu cinco minutos durante a execução.
+- Executor: opencode
+
 ## 2026-11-27 — `pr-biblioteca-para-main` (OpenCode)
 
 - PR #52 aberto de `feat/biblioteca-jornadas` para `main`: https://github.com/midrasil/henduran/pull/52. Inclui o redesenho da biblioteca e os Pontos de retorno.
