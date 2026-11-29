@@ -8,7 +8,7 @@ Registro cronológico, cumulativo e conciso da execução do projeto. Este arqui
 - Decisões: ativar a 4ª skill só avisa; "Copiar endereço do skills.sh" em vez de abrir o navegador; limites e heurística +18 provisórios (aguardam aprovação). Registrados também o modelo ajustado (LoRA) e a referência Hidden Door em `05-narrador-ia.md`, seção 9, e no backlog.
 - Arquivos principais: `backend/henduran/ai/skills.py`, `backend/henduran/data/skills/`, `backend/henduran/api/app.py`, `app/src/components/models/SkillsPane.tsx`, `SkillImportDialog.tsx`, `PcPane.tsx`, `app/src-tauri/`, `docs/ui-ux/14-modelos.md`.
 - Validação (relatório do dev): typecheck limpo; frontend 353 passando; backend 796 passando e 1 pulado; `cargo check` sem erro; 1 falha não identificada em uma rodada do frontend, 3 seguintes limpas. Não verificados: Tauri real, GitHub real, leitor de tela, DPI.
-- Entrega: PR da branch `feat/modelos-skills`.
+- Entrega: [PR #57](https://github.com/midrasil/henduran/pull/57), branch `feat/modelos-skills`.
 - Executor: Claude (planejador) e dev
 
 ## 2026-11-29 — `integrar-abertura-menu-inicial` (opencode)
