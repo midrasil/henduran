@@ -7,7 +7,7 @@ Registro cronológico, cumulativo e conciso da execução do projeto. Este arqui
 - Integrada **A paisagem desperta** após aprovação visual e merge do PR #55. O estado do serviço, sem duração mínima, controla quando mostrar o menu; o aviso de espera surge após 2,5 s.
 - Arquivos principais: `app/src/screens/MainMenu.tsx`, `app/src/screens/menu/MainMenu.css` e `docs/ui-ux/11-menu-inicial.md`.
 - Validação: 32 testes direcionados, typecheck, build, Chrome headless com serviço simulado e `git diff --check`. Revisão nativa no Tauri/Windows pendente.
-- Entrega: [PR da branch `feat/abertura-menu-inicial`](https://github.com/midrasil/henduran/pulls?q=is%3Apr+head%3Afeat%2Fabertura-menu-inicial).
+- Entrega: [PR #56](https://github.com/midrasil/henduran/pull/56), branch `feat/abertura-menu-inicial`.
 - Executor: opencode
 
 ## 2026-11-29 — `abertura-menu-inicial` (opencode)
