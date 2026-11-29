@@ -689,6 +689,25 @@ class EngineManager:
         )
         return self._start_task
 
+    def request_start_if_configured(self) -> asyncio.Task | None:
+        """Inicia o último modelo salvo, quando a configuração ainda é válida.
+
+        A ausência do motor ou do modelo é normal na primeira execução e não
+        deve impedir o serviço de subir. O início explícito continua usando
+        ``request_start`` para devolver erros detalhados à interface.
+        """
+        if self.binary() is None:
+            return None
+        active = self.settings.get("active_model")
+        model = self.resolve_model(active)
+        if model is None or not model["complete"]:
+            return None
+        try:
+            return self.request_start()
+        except EngineError as exc:
+            log.warning("não foi possível carregar automaticamente o último modelo: %s", exc)
+            return None
+
     async def start(self) -> dict:
         task = self.request_start()
         with contextlib.suppress(asyncio.CancelledError):

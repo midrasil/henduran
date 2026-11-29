@@ -196,6 +196,31 @@ def test_flags_de_criacao_nao_escapam_do_job():
     assert SPAWN_FLAGS & CREATE_BREAKAWAY_FROM_JOB == 0
 
 
+@pytest.mark.asyncio
+async def test_inicia_automaticamente_o_modelo_salvo(paths, settings):
+    install_fake_binary(paths)
+    add_model(paths)
+    settings.update(active_model="autor/Modelo-Q4_K_M.gguf")
+    manager = make_manager(paths, settings, launcher=fake_launcher, poll_interval=0.05, ready_timeout=20)
+
+    task = manager.request_start_if_configured()
+
+    assert task is not None
+    await task
+    assert manager.state == "ready"
+    assert manager.status()["active_model"] == "autor/Modelo-Q4_K_M.gguf"
+    await manager.stop()
+
+
+@pytest.mark.asyncio
+async def test_nao_inicia_automaticamente_sem_modelo_valido(paths, settings):
+    install_fake_binary(paths)
+    manager = make_manager(paths, settings, launcher=fake_launcher)
+
+    assert manager.request_start_if_configured() is None
+    assert manager.state == "stopped"
+
+
 # ----------------------------------------------------------------- releases
 def test_pick_asset_ignora_latest_falso_e_outras_variantes():
     rel = releases_with(GOOD_ZIP)

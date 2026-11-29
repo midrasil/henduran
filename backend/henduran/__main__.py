@@ -114,6 +114,8 @@ async def serve(
                 return
             await asyncio.sleep(0.01)
         port = sock.getsockname()[1]
+        if provider.name == "local":
+            engine.request_start_if_configured()
         print(json.dumps({"event": "ready", "port": port}), flush=True)
         await task
     finally:
