@@ -2,6 +2,15 @@
 
 Registro cronológico, cumulativo e conciso da execução do projeto. Este arquivo documenta o que aconteceu; `docs/backlog.md` continua sendo a lista autoritativa e ordenada de pendências.
 
+## 2026-11-29 — `modelos-skills` (claude, com o dev)
+
+- **Rodada 2 da tela Modelos:** aba Skills (gerenciador reescrito do Caliope, acervo de 520 skills sem alteração a partir do commit `3ba3dd2`, importação do skills.sh/GitHub sem `npx`, só texto e com limites, skill importada entra desativada, filtros, +18 sem padrão, aviso acima de 3) e seletor nativo de pasta (`tauri-plugin-dialog` 2.8.4, só `dialog:allow-open`).
+- Decisões: ativar a 4ª skill só avisa; "Copiar endereço do skills.sh" em vez de abrir o navegador; limites e heurística +18 provisórios (aguardam aprovação). Registrados também o modelo ajustado (LoRA) e a referência Hidden Door em `05-narrador-ia.md`, seção 9, e no backlog.
+- Arquivos principais: `backend/henduran/ai/skills.py`, `backend/henduran/data/skills/`, `backend/henduran/api/app.py`, `app/src/components/models/SkillsPane.tsx`, `SkillImportDialog.tsx`, `PcPane.tsx`, `app/src-tauri/`, `docs/ui-ux/14-modelos.md`.
+- Validação (relatório do dev): typecheck limpo; frontend 353 passando; backend 796 passando e 1 pulado; `cargo check` sem erro; 1 falha não identificada em uma rodada do frontend, 3 seguintes limpas. Não verificados: Tauri real, GitHub real, leitor de tela, DPI.
+- Entrega: [PR #57](https://github.com/midrasil/henduran/pull/57), branch `feat/modelos-skills`.
+- Executor: Claude (planejador) e dev
+
 ## 2026-11-29 — `integrar-abertura-menu-inicial` (opencode)
 
 - Integrada **A paisagem desperta** após aprovação visual e merge do PR #55. O estado do serviço, sem duração mínima, controla quando mostrar o menu; o aviso de espera surge após 2,5 s.

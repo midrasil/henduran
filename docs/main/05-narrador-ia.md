@@ -77,3 +77,22 @@ O Narrador e o jogador escrevem com marcas leves (`"fala"` e `*ação*`); o rest
 - Suspender e reabrir Cenas. A abertura (inclusive a Cena inicial da Jornada) e o encerramento no MVP estão no ADR-076.
 - Estratégia para minimizar alucinações em modelos locais menores: **proposta no ADR-078** (Quadro da Cena, Cânone, fichas de NPC, compactação, orçamento de tokens e pergunta de continuidade), aguardando confirmação.
 - Extensão do suporte a serviços de API que não implementam ferramentas de forma uniforme.
+
+## 9. Frentes futuras (não fazem parte do MVP)
+
+### 9.1 Modelo ajustado ao Henduran (LoRA)
+
+**Estado:** ideia registrada em 2026-11-29; nenhuma decisão tomada.
+
+- **O que se ajustaria:** o uso das funções do sistema, não a aplicação das regras. Exemplos: saber quando uma ação pede rolagem, qual Atributo ou Convicção se aplica, que Dificuldade propor, quando propor Cena, passagem de tempo ou mudança de estado; emitir propostas e marcações (`[[propor_cena]]`, Quadro da Cena, extrator de estado) no formato certo; narrar em português no tom do Henduran; usar o vocabulário do Astra adaptado.
+- **O que continua no motor:** rolar dados, calcular resultados, validar propostas, atualizar e persistir estado. O princípio "a IA propõe, o motor valida e aplica" não muda; o ajuste só reduz a taxa de propostas ruins.
+- **Alternativas mais baratas a tentar antes:** saída estruturada do llama.cpp (gramática ou `json_schema`) para garantir o formato; regras e exemplos em prompt e skills.
+- **Desenho provável:** adaptador LoRA sobre um modelo base, distribuído junto do GGUF (o llama.cpp carrega adaptadores), treinado em pares (situação → proposta correta) **gerados e verificados pelo motor**, que conhece o resultado certo de cada cenário.
+- **Condições para começar:** regras do MVP congeladas (cada mudança invalida parte dos dados); conjunto de avaliação (teste de continuidade do ADR-078 e teste de idioma do ADR-079); licença do modelo base que permita derivados e distribuição; se houver dados sintéticos de outro modelo, conferir os termos de uso dele; se houver transcrições reais, consentimento e remoção de dados pessoais.
+- **Critério para decidir:** só se, depois de medir os modelos existentes, os erros restantes forem de julgamento sobre o sistema e de formato, e não de regra ou de continuidade.
+
+### 9.2 Referência: Hidden Door
+
+Plataforma de RPG narrativo com narrador de IA em mundos de ficção licenciados (online, multijogador). Os detalhes técnicos não são públicos; o que a imprensa descreve (GamesBeat, PC Gamer, AI Game Changers, TechCrunch, Game Developer; consultados em 2026-11-29): entradas livres do jogador mapeadas para um estado de jogo estruturado (personagens, lugares, itens, relações); narrativa dividida em muitas tarefas pequenas de IA, combinando "beats" narrativos e um banco de tropos; regras do mundo impostas ao narrador, que também imita o estilo do autor. **Não se sabe qual LLM ou motor eles usam.**
+
+Ideias que valem para o Henduran, sem copiar nada: (1) tarefas pequenas em vez de um prompt gigante, coerente com o Quadro da Cena e o extrator do ADR-078 e com janelas curtas de modelos locais; (2) um banco de tropos e situações como ferramenta de variedade para eventos procedurais (poderia virar acervo ou skills próprios); (3) regras do mundo como restrição explícita, coerente com o Cânone. O Henduran difere em ser solo, local e com sistema de regras mecânico próprio (Astra adaptado).

@@ -43,3 +43,38 @@ export function plural(n: number, one: string, many: string): string {
 
 /** Contextos oferecidos no diálogo Carregar (4.096 a 32.768 tokens). */
 export const CONTEXT_OPTIONS = [4096, 8192, 16384, 32768] as const;
+
+/* ------------------------------------------------------------------ Skills */
+
+/** Texto de abertura da aba Skills (protótipo aprovado). */
+export const SKILLS_NOTE =
+  "Skills são instruções de texto (pastas com SKILL.md) que orientam o Narrador. Scripts e outros arquivos executáveis nunca são executados.";
+
+/** Endereço do diretório skills.sh (o app não abre o navegador; o jogador copia o endereço). */
+export const SKILLS_SH_URL = "https://skills.sh";
+
+export type SkillsFilter = "todas" | "ativas" | "sistema" | "importadas";
+
+/** Rótulo da origem no cartão: "Do sistema · Caliope" ou "Importada · …". */
+export function skillOriginLabel(source: "sistema" | "importada", kind?: string): string {
+  if (source === "sistema") return "Do sistema · Caliope";
+  if (kind === "github") return "Importada · GitHub";
+  if (kind === "pasta") return "Importada · pasta local";
+  return "Importada";
+}
+
+/** Licença para exibir ou `null` quando a skill não informa nenhuma. */
+export function skillLicense(license: string | null, source?: string | null): string | null {
+  if (!license) return null;
+  return source === "repositorio" ? `${license} (do repositório)` : license;
+}
+
+/** Busca por palavras: cada palavra da busca precisa aparecer (sem acentos, hífens nem caixa). */
+export function matchesWords(text: string, query: string): boolean {
+  const target = normalizeSearch(text);
+  return query
+    .split(/\s+/)
+    .map(normalizeSearch)
+    .filter(Boolean)
+    .every((word) => target.includes(word));
+}

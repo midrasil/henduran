@@ -392,3 +392,93 @@
   margin: 0;
   padding-left: var(--space-2);
 }
+
+/* ------------------------------------------------------------------------ Skills */
+
+.mdl-skill-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-1) var(--space-2);
+}
+
+.mdl-skill-bar__search {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.mdl-menu-wrap {
+  position: relative;
+}
+
+.mdl-menu {
+  position: absolute;
+  z-index: 5;
+  right: 0;
+  top: calc(100% + 4px);
+  display: grid;
+  min-width: min(20rem, 90vw);
+  padding: 4px;
+  background: var(--color-parchment-light);
+  border: 3px solid var(--color-frame-dark);
+  box-shadow: var(--shadow-drop) var(--shadow-drop) 0 0 var(--color-shadow);
+}
+
+.mdl-menu__item {
+  min-height: var(--target-min);
+  padding: 6px 10px;
+  font: inherit;
+  text-align: left;
+  color: var(--color-text-on-parchment);
+  background: transparent;
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+
+.mdl-menu__item:hover,
+.mdl-menu__item:focus-visible {
+  background: var(--color-parchment-deep);
+  border-color: var(--color-input-border-on-parchment);
+}
+
+.mdl-skill-desc {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+.mdl-skill-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.mdl-skill-sub {
+  font-family: var(--font-pixel);
+  font-size: var(--font-size-sm);
+}
+
+/* O SKILL.md aparece como texto puro (nunca interpretado), com rolagem própria. */
+.mdl-skill-md {
+  max-height: 22rem;
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--color-surface);
+  border: 2px solid var(--color-frame-dark);
+}
+
+.mdl-skill-files {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: var(--space-2);
+  max-height: 14rem;
+  overflow: auto;
+}

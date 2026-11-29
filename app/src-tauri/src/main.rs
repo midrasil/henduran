@@ -31,6 +31,9 @@ fn main() {
     let backend = Arc::new(Backend::new());
 
     let app = tauri::Builder::default()
+        // Seletor de pasta do Windows (tela Modelos). Só `dialog:allow-open` na capacidade: o
+        // diálogo devolve o caminho escolhido e nada mais (sem plugin-fs no app).
+        .plugin(tauri_plugin_dialog::init())
         .manage(backend.clone())
         .invoke_handler(tauri::generate_handler![get_backend_info, exit_app])
         .setup(|app| {

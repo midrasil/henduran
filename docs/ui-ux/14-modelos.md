@@ -1,7 +1,7 @@
 # 14 — Tela Modelos (modelos de IA e Skills)
 
 **Data:** 2026-11-24
-**Estado:** **protótipo aprovado pelo responsável em 2026-11-24** (versão 5). **Rodada 1 implementada em 2026-11-24** (cabeçalho de estado, abas Modelos, Procurar neste PC e Downloads, sem a aba Skills; `app/src/components/ModelsView.tsx` e `app/src/components/models/`). **A aba Skills (seção 4) e o seletor nativo de pasta ainda não existem.**
+**Estado:** **protótipo aprovado pelo responsável em 2026-11-24** (versão 5). **Rodada 1 implementada em 2026-11-24** (cabeçalho de estado, abas Modelos, Procurar neste PC e Downloads, sem a aba Skills; `app/src/components/ModelsView.tsx` e `app/src/components/models/`). **Rodada 2 implementada em 2026-11-29** (aba Skills e seletor nativo de pasta; `app/src/components/models/SkillsPane.tsx`, `SkillImportDialog.tsx` e `backend/henduran/ai/skills.py`), com diferenças e valores provisórios na seção 10.
 **Protótipo de referência:** [`prototipos/modelos.html`](prototipos/modelos.html) (botão **Protótipo**: estado do motor e do modelo, aba, filtro, busca online, procura no PC, diálogos e Skills). Processo em [`10-prototipagem.md`](10-prototipagem.md).
 **Substitui:** a organização atual da tela Modelos (uma página longa) e a nota do backlog "levar a aba Modelos ao nível do Caliope".
 **Relacionados:** ADR-070 a 072 (motor local, `NarratorProvider`, HTTP), `05-narrador-ia.md` (seção 5, Skills), ADR-078 (memória e contexto do Narrador), `auditoria-caliope.md` (skills e `modelhub`), `ESCOPO-MVP.md` (item 11).
@@ -72,3 +72,16 @@ Lista com progresso, velocidade, estado (na fila, baixando, conferindo o SHA-256
 - **Diferenças do protótipo:** as sugestões abrem **"Buscar este modelo"** (a lista do Caliope traz termos de busca, não repositórios) e **não informam licença**; **Adicionar pasta…** pede para colar o caminho (o seletor nativo exige `tauri-plugin-dialog` e a permissão `dialog:allow-open`, decisão de segurança); o contexto inicial é 4.096; os botões dos cartões usam o estilo escuro padrão.
 - **Conflito entre fontes (a decidir):** esta spec manda usar a lista do Caliope nas sugestões, e `auditoria-caliope.md` (seções 3 e 5) diz que ela deve ser refeita para o Henduran (modelos de roleplay em inglês).
 - **Não verificado:** app Tauri real, motor e `.gguf` reais (inclusive o `-ngl` numérico no `llama-server`), qualidade da estimativa de memória, busca real no Hugging Face, varredura real das pastas, leitor de tela e DPI de 125% a 200%.
+
+## 10. Estado da implementação (rodada 2, 2026-11-29)
+
+- **Feito:** aba **Skills** com o acervo do sistema (520 skills do Caliope copiadas sem alteração para `backend/henduran/data/skills/caliope`, ~13,9 MiB no pacote, origem em `ORIGEM.md`) e as importadas (`%LOCALAPPDATA%\Henduran\skills`); cartões com nome, descrição, origem, licença ou **Sem licença informada**, **+18**, **Ativar/Desativar**, **Ver detalhes** e **Remover** (só importadas, com confirmação); filtros Todas, Ativas, Do sistema e Importadas com contadores; busca por nome ou assunto (cada palavra); **Ocultar conteúdo adulto (+18)** desmarcada; aviso ao passar de 3 ativas; selo com as ativas na aba; diálogo de detalhes (licença, origem e versão, SKILL.md, arquivos com "ignorado: nunca é executado"); menu **Adicionar skill** com a importação do skills.sh/GitHub (comando colado, link ou `dono/repositório`, sem `npx`) e de uma pasta, com prévia, "Li o conteúdo e confio nesta fonte" e a skill entrando desativada. **Seletor nativo de pasta** (`tauri-plugin-dialog` 2.8.4, só `dialog:allow-open`) em **Adicionar pasta…** e em **Importar de uma pasta…**; fora do Tauri continua o campo de colar.
+- **Diferenças do protótipo:**
+  - Ativar a 4ª skill **é permitido** e mostra o aviso (o protótipo bloqueava com "Desative uma antes"): aqui Ativar é só disponibilidade e a seção 4 fala em "aviso ao passar de 3".
+  - **Detalhes** abrem num diálogo (o protótipo trocava a lista pela página da skill).
+  - **Abrir o skills.sh no navegador** virou **Copiar o endereço do skills.sh**: abrir o navegador exigiria outra permissão do Tauri (`opener`/`shell`), fora do aprovado.
+  - **Remover** pede confirmação; a lista mostra 60 cartões por vez (**Mostrar mais**), para não montar 520 de uma vez.
+  - Com uma só skill encontrada, a prévia vai direto para **Conferir antes de importar**.
+- **Valores provisórios (a aprovar):** `SKILL.md` até 64 KB; outros arquivos de texto até 256 KB; até 100 arquivos e 1 MB por skill; prévia com até 30 skills e 2 MB de `SKILL.md`; respostas da API do GitHub até 8 MB; 20 s por pedido; extensões aceitas como texto (`.md`, `.markdown`, `.txt`, `.json`, `.yaml`, `.yml`, `.csv`, `.tsv`, `LICENSE`, `README`…); a etiqueta **+18** por metadados (`nsfw`, `adult`, `rating`) ou palavras do nome, da descrição e das etiquetas (33 das 520 do acervo).
+- **Fora desta rodada:** escolha de skills por Cena (automático/manual, troca a cada 6 turnos) e o uso das skills no prompt do Narrador.
+- **Não verificado:** app Tauri real (o seletor de pasta só foi compilado com `cargo check`), GitHub real (testes com GitHub simulado), leitor de tela e DPI de 125% a 200%.

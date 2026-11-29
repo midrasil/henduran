@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 
 
 import type { BackendInfo } from "../../api/backend";
 import { addFolder, fetchFolders, formatBytes, removeFolder, scanPc, type FoundModel, type ModelFolder } from "../../api/engine";
+import { pickFolder as defaultPickFolder, type FolderPicker } from "../../api/folderPicker";
 import { Badge, Button, Dialog, ListCard, PixelIcon, TextField } from "../../ui";
 import { FitBadge } from "../FitBadge";
 import { describe } from "./modelsText";
@@ -12,6 +13,8 @@ export interface PcPaneProps {
   onChange: () => void;
   /** Copia texto para a área de transferência (o caminho da pasta do Henduran). */
   copyText: (text: string) => Promise<void>;
+  /** Seletor de pasta do Windows (injetável nos testes); fora do Tauri devolve `undefined` e a tela pede o caminho colado. */
+  pickFolder?: FolderPicker;
 }
 
 type ScanState =
@@ -24,7 +27,7 @@ type ScanState =
  * Aba **Procurar neste PC**: as pastas de modelos (a do Henduran e as extras) e a procura por
  * `.gguf` nas pastas comuns. O Henduran só lê as pastas extras: nada é copiado, movido nem apagado.
  */
-export function PcPane({ info, onChange, copyText }: PcPaneProps) {
+export function PcPane({ info, onChange, copyText, pickFolder = defaultPickFolder }: PcPaneProps) {
   const ids = useId();
   const [folders, setFolders] = useState<ModelFolder[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -104,6 +107,28 @@ export function PcPane({ info, onChange, copyText }: PcPaneProps) {
     }
   };
 
+  /** Adicionar pasta…: o seletor do Windows no app; fora do Tauri (ou se ele falhar), o campo de colar. */
+  const chooseFolder = async () => {
+    setAddError(null);
+    setError(null);
+    let picked: string | null | undefined;
+    try {
+      picked = await pickFolder("Escolha a pasta de modelos");
+    } catch {
+      picked = undefined;
+    }
+    if (picked === undefined) {
+      setAdding(true);
+      return;
+    }
+    if (picked === null) return;
+    try {
+      await add(picked);
+    } catch (err) {
+      setError(describe(err));
+    }
+  };
+
   const useFound = async (found: FoundModel) => {
     try {
       await add(found.folder);
@@ -166,13 +191,7 @@ export function PcPane({ info, onChange, copyText }: PcPaneProps) {
           </ul>
         )}
         <div className="actions">
-          <Button
-            ref={addButton}
-            onClick={() => {
-              setAddError(null);
-              setAdding(true);
-            }}
-          >
+          <Button ref={addButton} disabled={busy} onClick={() => void chooseFolder()}>
             <PixelIcon name="plus" /> Adicionar pasta…
           </Button>
         </div>

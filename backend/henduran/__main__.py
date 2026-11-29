@@ -30,6 +30,7 @@ import uvicorn
 
 from henduran.ai.engine import EngineManager
 from henduran.ai.modelhub import ModelHub
+from henduran.ai.skills import SkillManager
 from henduran.api.app import create_app
 from henduran.db import Database, DatabaseError, open_app_database
 from henduran.paths import DataPaths
@@ -77,7 +78,7 @@ def bind_socket(port: int) -> socket.socket:
 
 def build_components(
     provider_name: str, paths: DataPaths, database: Database
-) -> tuple[NarratorProvider, EngineManager, ModelHub, JourneyStore, WorldStore]:
+) -> tuple[NarratorProvider, EngineManager, ModelHub, JourneyStore, WorldStore, SkillManager]:
     settings = SettingsStore(database, legacy_file=paths.settings_file)
     engine = EngineManager(paths, settings)
     provider: NarratorProvider
@@ -88,7 +89,8 @@ def build_components(
     hub = ModelHub(paths, settings, engine=engine)
     worlds = WorldStore(paths)
     journeys = JourneyStore(paths, worlds, settings)
-    return provider, engine, hub, journeys, worlds
+    skills = SkillManager(paths, settings)
+    return provider, engine, hub, journeys, worlds, skills
 
 
 async def serve(
@@ -100,9 +102,11 @@ async def serve(
     database: Database | None = None,
     journeys: JourneyStore | None = None,
     worlds: WorldStore | None = None,
+    skills: SkillManager | None = None,
 ) -> None:
     app = create_app(
-        provider, token, engine=engine, hub=hub, database=database, journeys=journeys, worlds=worlds
+        provider, token, engine=engine, hub=hub, database=database, journeys=journeys, worlds=worlds,
+        skills=skills,
     )
     config = uvicorn.Config(app, log_level="warning", access_log=False, lifespan="off")
     server = uvicorn.Server(config)
@@ -164,12 +168,12 @@ def main(argv: list[str] | None = None) -> int:
             file=sys.stderr,
         )
     try:
-        provider, engine, hub, journeys, worlds = build_components(provider_name, paths, database)
+        provider, engine, hub, journeys, worlds, skills = build_components(provider_name, paths, database)
         # Recuo: se o laço não chegar ao finally (saída abrupta do interpretador), ainda para o motor.
         atexit.register(engine.stop_now)
         sock = bind_socket(args.port)
         try:
-            asyncio.run(serve(sock, token, provider, engine, hub, database, journeys, worlds))
+            asyncio.run(serve(sock, token, provider, engine, hub, database, journeys, worlds, skills))
         except KeyboardInterrupt:
             pass
         finally:
