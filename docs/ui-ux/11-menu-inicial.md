@@ -1,7 +1,7 @@
 # 11 — Menu inicial (redesenho)
 
 **Data:** 2026-11-23
-**Estado:** **aprovado pelo responsável em 2026-11-23** na primeira rodada do protótipo e **implementado em 2026-11-23** (`app/src/screens/MainMenu.tsx` e `app/src/screens/menu/`). Diferenças e decisões da implementação na seção 5.
+**Estado:** menu **aprovado pelo responsável em 2026-11-23** na primeira rodada do protótipo e **implementado em 2026-11-23** (`app/src/screens/MainMenu.tsx` e `app/src/screens/menu/`). A abertura *A paisagem desperta* também foi aprovada visualmente e integrada (seção 6).
 **Protótipo de referência:** [`prototipos/menu-inicial.html`](prototipos/menu-inicial.html) (botão **Protótipo**: período, situação, serviço e modelo, animação). Processo em [`10-prototipagem.md`](10-prototipagem.md).
 **Substitui:** a parte do menu em `esbocos/ANALISE-ESBOCOS.md` (seção 2.1) e o layout atual de `app/src/screens/MainMenu.tsx`.
 **Relacionados:** `07-ambiente-dia-noite.md` (céu), `09-tela-da-jornada.md` (mesma linguagem visual), `ESCOPO-MVP.md` (item 1).
@@ -13,6 +13,8 @@
 - **Modelos não é um botão do menu**: o acesso fica no indicador do rodapé.
 
 ## 2. Regiões
+
+O quadro abaixo descreve o menu revelado; a seção 6 substitui o estado de inicialização das seções 2 e 5.
 
 ```
 ┌⌐ estandarte                                             estandarte ¬┐
@@ -57,16 +59,16 @@ O cartão precisa, no resumo da Jornada (`GET /journeys`), de: **retrato** (para
 
 Por decisão do responsável, o menu ganhou o botão **Mundos**, entre **Jornadas** e **Sair**, com o ícone de globo, que abre a tela de Mundos (`13-mundos.md`). Ele não estava no protótipo aprovado; a tela de Mundos é um modelo inicial provisório e o protótipo dela (previsto para 2026-11-25) pode rever a posição e o ícone do botão.
 
-## 6. Abertura — A paisagem desperta (em revisão)
+## 6. Abertura — A paisagem desperta (aprovada e integrada)
 
-Proposta para substituir o estado de inicialização descrito nas seções 2 e 5. Abra o [protótipo do menu](prototipos/menu-inicial.html) e selecione um cenário em **Protótipo → Abertura**; o painel fecha para deixar a cena livre.
+O responsável aprovou visualmente o [protótipo do menu](prototipos/menu-inicial.html), incorporado pelo PR #55. Para rever os cenários, selecione **Protótipo → Abertura**; o painel fecha para deixar a cena livre.
 
 | Cenário | O que aparece |
 |---|---|
 | Abertura rápida | A paisagem, a moldura e o título já estão no lugar. Na área central, a rosa dos ventos dourada ganha brilho em passos de pixel, acima de “Abrindo os caminhos…”. Botões e cartão ficam ocultos durante a espera. |
-| Espera longa | O mesmo quadro ganha a linha “O serviço local ainda está iniciando.”, sem barra ou porcentagem. |
+| Espera longa | Ao completar 2,5 s ainda em inicialização, o mesmo quadro ganha a linha “O serviço local ainda está iniciando.”, sem barra ou porcentagem. |
 | Falha | O emblema sai de cena e o menu volta a exibir o aviso “O serviço local não respondeu. Veja o aviso no rodapé.” e o indicador de erro. **Sair** continua disponível onde já existe. |
 
-Ao conectar, o menu aparece no mesmo cenário com uma entrada breve em opacidade; os botões já podem receber foco e ser usados. O título não muda de posição. O brilho e a entrada em opacidade são desativados com movimento reduzido, mas os estados e textos são os mesmos.
+No app, só `backend.kind === "starting"` exibe a abertura. A paisagem e o título permanecem montados, e o rodapé mantém a versão e reserva o espaço do indicador, que fica oculto durante a espera. Ao conectar, os botões aparecem com uma entrada breve em opacidade e já podem receber foco e ser usados, conforme as regras normais do menu (por exemplo, **Continuar Jornada** exige uma Jornada utilizável). Na falha, o aviso do cartão já fica visível sem passar o ponteiro. O brilho do emblema e a entrada dos botões são desativados com `prefers-reduced-motion` ou `.motion-reduced`.
 
-Os tempos de 0,9 s, 8 s e 1,6 s servem só para reproduzir os cenários no HTML (o aviso de espera longa aparece após 2,5 s na simulação). No jogo, o estado real do serviço é que deve encerrar a abertura, sem duração mínima e sem depender de terminar uma animação ou carregar um modelo. A integração no app depende da aprovação visual deste protótipo.
+Os tempos de 0,9 s, 8 s e 1,6 s servem só para reproduzir os cenários no HTML. No jogo, o estado real do serviço encerra a abertura e cancela o temporizador do aviso, sem duração mínima e sem esperar a lista de Jornadas, um modelo ou o fim da animação.

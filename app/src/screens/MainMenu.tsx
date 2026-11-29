@@ -1,4 +1,4 @@
-
+import { useEffect, useState } from "react";
 import type { BackendInfo } from "../api/backend";
 import type { EngineStatus } from "../api/engine";
 import type { JourneyList, JourneySummary } from "../api/journeys";
@@ -64,6 +64,9 @@ export function MainMenu({
   canExit,
   onExit,
 }: MainMenuProps) {
+  const starting = backend.kind === "starting";
+  // Não repetir a entrada ao voltar de outra tela com o serviço já conectado.
+  const [startedHere] = useState(starting);
   const info = backend.kind === "connected" ? backend.info : null;
   const connected = info !== null;
   const last = pickLastJourney(list);
@@ -96,51 +99,48 @@ export function MainMenu({
         </header>
 
         <div className="menu__main">
-          <div className="menu__button-row">
-            <nav className="menu__buttons" aria-label="Menu inicial">
-              <Button
-                variant="primary"
-                className="menu__button menu__button--main"
-                disabled={!connected || !usable}
-                loading={opening}
-                onClick={() => last && onContinue(last)}
-              >
-                <PixelIcon name="star" size={24} />
-                <span className="menu__button-text">Continuar Jornada</span>
-              </Button>
-              <Button className="menu__button" disabled={!connected} onClick={onNew}>
-                <PixelIcon name="sword" size={24} />
-                <span className="menu__button-text">Nova Jornada</span>
-              </Button>
-              <Button className="menu__button" disabled={!connected} onClick={onJourneys}>
-                <BookIcon width={24} />
-                <span className="menu__button-text">Jornadas</span>
-              </Button>
-              {onWorlds ? (
-                <Button className="menu__button" disabled={!connected} onClick={onWorlds}>
-                  <PixelIcon name="globe" size={24} />
-                  <span className="menu__button-text">Mundos</span>
+          {starting ? (
+            <MenuOpening />
+          ) : (
+            <div className="menu__button-row">
+              <nav className={`menu__buttons${connected && startedHere ? " menu__buttons--reveal" : ""}`} aria-label="Menu inicial">
+                <Button
+                  variant="primary"
+                  className="menu__button menu__button--main"
+                  disabled={!connected || !usable}
+                  loading={opening}
+                  onClick={() => last && onContinue(last)}
+                >
+                  <PixelIcon name="star" size={24} />
+                  <span className="menu__button-text">Continuar Jornada</span>
                 </Button>
-              ) : null}
-              {canExit ? (
-                <Button className="menu__button" onClick={onExit}>
-                  <PixelIcon name="door" size={24} />
-                  <span className="menu__button-text">Sair</span>
+                <Button className="menu__button" disabled={!connected} onClick={onNew}>
+                  <PixelIcon name="sword" size={24} />
+                  <span className="menu__button-text">Nova Jornada</span>
                 </Button>
-              ) : null}
-            </nav>
+                <Button className="menu__button" disabled={!connected} onClick={onJourneys}>
+                  <BookIcon width={24} />
+                  <span className="menu__button-text">Jornadas</span>
+                </Button>
+                {onWorlds ? (
+                  <Button className="menu__button" disabled={!connected} onClick={onWorlds}>
+                    <PixelIcon name="globe" size={24} />
+                    <span className="menu__button-text">Mundos</span>
+                  </Button>
+                ) : null}
+                {canExit ? (
+                  <Button className="menu__button" onClick={onExit}>
+                    <PixelIcon name="door" size={24} />
+                    <span className="menu__button-text">Sair</span>
+                  </Button>
+                ) : null}
+              </nav>
 
-            <LastJourneyCard
-              backend={backend}
-              info={info}
-              list={list}
-              listError={listError}
-              journey={last}
-              onJourneys={onJourneys}
-            />
-          </div>
+              <LastJourneyCard info={info} list={list} listError={listError} journey={last} onJourneys={onJourneys} />
+            </div>
+          )}
 
-          {openError ? (
+          {!starting && openError ? (
             <div className="callout callout--danger menu__error" role="alert">
               <p>{openError}</p>
               <div className="actions">
@@ -161,8 +161,31 @@ export function MainMenu({
         <span className="menu__foot-mid" aria-hidden="true">
           <Diamond width={18} />
         </span>
-        <ServiceIndicator className="menu__service" backend={backend} engine={engine} onModels={onModels} />
+        <div className="menu__service">
+          {!starting ? <ServiceIndicator backend={backend} engine={engine} onModels={onModels} /> : null}
+        </div>
       </footer>
+    </div>
+  );
+}
+
+/** Só existe enquanto o serviço inicia; sair desse estado cancela o aviso. */
+function MenuOpening() {
+  const [showHint, setShowHint] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setShowHint(true), 2500);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  return (
+    <div className="menu-opening">
+      <span className="menu-opening__seal" aria-hidden="true">
+        <CompassMark width={52} className="menu-opening__mark" />
+      </span>
+      <div className="menu-opening__copy" role="status" aria-atomic="true">
+        <p className="menu-opening__label">Abrindo os caminhos…</p>
+        {showHint ? <p className="menu-opening__detail">O serviço local ainda está iniciando.</p> : null}
+      </div>
     </div>
   );
 }
@@ -170,7 +193,6 @@ export function MainMenu({
 /* ------------------------------------------------------------ cartão */
 
 interface CardProps {
-  backend: BackendStatus;
   info: BackendInfo | null;
   list: JourneyList | null;
   listError: string | null;
@@ -185,11 +207,11 @@ const CARD_TITLE = (
 );
 
 /** Cartão preso à direita da coluna de botões (abaixo dela em telas estreitas). */
-function LastJourneyCard({ backend, info, list, listError, journey, onJourneys }: CardProps) {
-  if (backend.kind !== "connected") {
+function LastJourneyCard({ info, list, listError, journey, onJourneys }: CardProps) {
+  if (!info) {
     return (
-      <Panel title={CARD_TITLE} titleLevel={2} variant="parchment" className="last-journey last-journey--message">
-        <p>{backend.kind === "starting" ? "Preparando o serviço local…" : "O serviço local não respondeu. Veja o aviso no rodapé."}</p>
+      <Panel title={CARD_TITLE} titleLevel={2} variant="parchment" className="last-journey last-journey--message last-journey--service-error">
+        <p>O serviço local não respondeu. Veja o aviso no rodapé.</p>
       </Panel>
     );
   }

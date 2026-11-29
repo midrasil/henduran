@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -8,7 +8,7 @@ import { ENGINE_IDLE, INFO, stubGame } from "../test/appHarness";
 import { summary } from "../test/fakeGameApi";
 import { CALENDAR } from "../test/fakeJourneyScreen";
 import { WORLD } from "../test/gameData";
-import { serviceState } from "./MainMenu";
+import { MainMenu, serviceState, type MainMenuProps } from "./MainMenu";
 
 const { getBackendInfo, canExitApp, exitApp } = vi.hoisted(() => ({
   getBackendInfo: vi.fn(),
@@ -203,19 +203,81 @@ describe("Menu inicial", () => {
 });
 
 describe("Menu inicial — estados do serviço", () => {
-  it("serviço iniciando: três primeiros botões desativados, Sair ativo, cartão e luz de espera", async () => {
+  const openingProps: MainMenuProps = {
+    backend: { kind: "starting" }, engine: null, version: "0.0.1", list: null, listError: null,
+    opening: false, openError: null, canExit: true,
+    onContinue: () => {}, onNew: () => {}, onJourneys: () => {}, onWorlds: () => {}, onModels: () => {}, onExit: () => {},
+  };
+
+  it("mantém paisagem, título e rodapé e libera o menu sem esperar lista, modelo ou animação", async () => {
+    const user = userEvent.setup();
+    const onNew = vi.fn();
+    const { rerender } = render(<MainMenu {...openingProps} onNew={onNew} />);
+    const landscape = scene();
+    const title = screen.getByRole("heading", { name: "Henduran" });
+    const footer = screen.getByRole("contentinfo");
+    expect(screen.getByRole("status")).toHaveTextContent("Abrindo os caminhos…");
+    expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Última Jornada" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(footer).toHaveTextContent("Henduran · v0.0.1");
+
+    rerender(<MainMenu {...openingProps} backend={{ kind: "connected", info: INFO }} onNew={onNew} />);
+    expect(scene()).toBe(landscape);
+    expect(screen.getByRole("heading", { name: "Henduran" })).toBe(title);
+    expect(screen.getByRole("contentinfo")).toBe(footer);
+    expect(screen.queryByText("Abrindo os caminhos…")).not.toBeInTheDocument();
+    expect(indicator()).toHaveAccessibleName(/consultando o modelo/);
+    expect(card()).toHaveTextContent("Carregando…");
+    expect(screen.getByRole("button", { name: "Continuar Jornada" })).toBeDisabled();
+    await user.tab();
+    expect(screen.getByRole("button", { name: "Nova Jornada" })).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "Nova Jornada" }));
+    expect(onNew).toHaveBeenCalledOnce();
+  });
+
+  it("mostra o aviso só a partir de 2500 ms e limpa o timer ao sair da abertura", () => {
+    vi.useFakeTimers();
+    try {
+      const hint = "O serviço local ainda está iniciando.";
+      const { rerender, unmount } = render(<MainMenu {...openingProps} />);
+      act(() => vi.advanceTimersByTime(2499));
+      expect(screen.queryByText(hint)).not.toBeInTheDocument();
+      act(() => vi.advanceTimersByTime(1));
+      expect(screen.getByRole("status")).toHaveTextContent(hint);
+
+      rerender(<MainMenu {...openingProps} backend={{ kind: "connected", info: INFO }} />);
+      expect(screen.queryByText(hint)).not.toBeInTheDocument();
+      rerender(<MainMenu {...openingProps} />);
+      expect(screen.queryByText(hint)).not.toBeInTheDocument();
+      expect(vi.getTimerCount()).toBe(1);
+      rerender(<MainMenu {...openingProps} backend={{ kind: "error", message: "falha" }} />);
+      expect(vi.getTimerCount()).toBe(0);
+      rerender(<MainMenu {...openingProps} />);
+      expect(vi.getTimerCount()).toBe(1);
+      unmount();
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("falha: reexibe aviso e indicador de erro e mantém Sair disponível no Tauri", async () => {
     canExitApp.mockReturnValue(true);
-    let release: () => void = () => undefined;
-    getBackendInfo.mockReturnValue(new Promise((resolve) => (release = () => resolve(INFO))));
+    getBackendInfo.mockRejectedValue("serviço Python não iniciou");
     stubGame();
+    const user = userEvent.setup();
     render(<App backendOptions={{ attempts: 2, retryDelayMs: 1 }} />);
-    for (const name of ["Continuar Jornada", "Nova Jornada", "Jornadas"]) expect(screen.getByRole("button", { name })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Sair" })).toBeEnabled();
-    expect(card()).toHaveTextContent("Preparando o serviço local…");
-    expect(indicator()).toHaveAttribute("data-light", "busy");
-    expect(screen.getByRole("status")).toHaveTextContent(/Iniciando o serviço/);
-    release();
-    await screen.findByText("Conectado");
+    expect(screen.getByRole("status")).toHaveTextContent("Abrindo os caminhos…");
+    await screen.findByText("O serviço local não respondeu. Veja o aviso no rodapé.");
+    expect(screen.queryByText("Abrindo os caminhos…")).not.toBeInTheDocument();
+    expect(indicator()).toHaveAttribute("data-light", "off");
+    expect(indicator()).toHaveAccessibleName(/Erro: serviço Python não iniciou/);
+    for (const name of ["Continuar Jornada", "Nova Jornada", "Jornadas", "Mundos"]) {
+      expect(screen.getByRole("button", { name })).toBeDisabled();
+    }
+    await user.click(screen.getByRole("button", { name: "Sair" }));
+    expect(exitApp).toHaveBeenCalledOnce();
   });
 });
 

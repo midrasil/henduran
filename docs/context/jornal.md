@@ -2,6 +2,14 @@
 
 Registro cronológico, cumulativo e conciso da execução do projeto. Este arquivo documenta o que aconteceu; `docs/backlog.md` continua sendo a lista autoritativa e ordenada de pendências.
 
+## 2026-11-29 — `integrar-abertura-menu-inicial` (opencode)
+
+- Integrada **A paisagem desperta** após aprovação visual e merge do PR #55. O estado do serviço, sem duração mínima, controla quando mostrar o menu; o aviso de espera surge após 2,5 s.
+- Arquivos principais: `app/src/screens/MainMenu.tsx`, `app/src/screens/menu/MainMenu.css` e `docs/ui-ux/11-menu-inicial.md`.
+- Validação: 32 testes direcionados, typecheck, build, Chrome headless com serviço simulado e `git diff --check`. Revisão nativa no Tauri/Windows pendente.
+- Entrega: [PR #56](https://github.com/midrasil/henduran/pull/56), branch `feat/abertura-menu-inicial`.
+- Executor: opencode
+
 ## 2026-11-29 — `abertura-menu-inicial` (opencode)
 
 - Prototipada **A paisagem desperta**: título e cenário permanecem, com rosa dos ventos no lugar dos botões durante a inicialização.
