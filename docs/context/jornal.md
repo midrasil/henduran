@@ -7,6 +7,7 @@ Registro cronológico, cumulativo e conciso da execução do projeto. Este arqui
 - Implementado o carregamento automático do último modelo salvo ao iniciar o serviço local. O backend só tenta iniciar quando o motor está instalado e o modelo existe e está completo; primeira execução e modelo indisponível continuam abrindo normalmente.
 - Arquivos principais: `backend/henduran/ai/engine.py`, `backend/henduran/__main__.py` e `backend/tests/test_engine.py`.
 - Validação: 79 testes direcionados, compilação do backend e `git diff --check` passaram. A suíte backend completa excedeu cinco minutos durante a execução.
+- Entrega: commit `614c280`, branch publicada e PR #53 aberto: https://github.com/midrasil/henduran/pull/53.
 - Executor: opencode
 
 ## 2026-11-27 — `pr-biblioteca-para-main` (OpenCode)

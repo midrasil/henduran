@@ -1,6 +1,6 @@
 # Handoff do opencode — estado atual dos ajustes e tarefas menores
 
-Atualizado em 2026-11-29. Branch de entrega: `fix/carregar-ultimo-modelo`. PR: será aberto após a publicação da branch.
+Atualizado em 2026-11-29. Branch de entrega: `fix/carregar-ultimo-modelo`. PR #53: https://github.com/midrasil/henduran/pull/53. Merge na `main` não autorizado.
 
 ## Estado
 
@@ -22,6 +22,6 @@ Atualizado em 2026-11-29. Branch de entrega: `fix/carregar-ultimo-modelo`. PR: s
 
 ## Próximo passo recomendado
 
-⭐ Abrir o PR da branch e acompanhar a revisão; depois validar o fluxo no app Tauri com um `.gguf` real.
+⭐ Acompanhar a revisão do PR #53; depois validar o fluxo no app Tauri com um `.gguf` real.
 
 - Elaborado por: opencode
