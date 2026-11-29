@@ -31,9 +31,9 @@
 3. **Decoração**: cantos dourados em pixel na moldura da tela; **dois estandartes** pendurados nas laterais, balançando de leve (somem em telas estreitas); brilho ocasional na marca do título.
 4. **Título**: "Henduran" grande em serifa dourada com sombra em degraus, **rosa dos ventos em pixel dos dois lados**, filete pontilhado com losango e o subtítulo.
 5. **Botões no eixo central** (coluna fixa de cerca de 320 px): **Continuar Jornada** (destaque roxo), **Nova Jornada**, **Jornadas**, **Mundos** (acrescentado em 2026-11-24, ver a nota abaixo), **Sair**; ícone em pixel à esquerda, texto centralizado, losangos dourados nas duas pontas ao passar o mouse ou com foco, **gap de 16 px (`--space-2`) entre os botões e nenhuma sombra externa** (só moldura e bisel em pixel). Continuar fica desabilitado sem Jornada utilizável; os quatro primeiros, enquanto o serviço inicia.
-6. **Cartão "Última Jornada"** preso **à direita da coluna**, sem deslocar o eixo: pergaminho com moldura dourada; retrato recortado (ou iniciais), nome da Jornada, personagem, lugar atual e Mundo, **período e data no calendário do Mundo**, a **Cena em andamento** (se houver) e "salvo há…", com "Ver todas" (abre Jornadas). Estados: carregando…, serviço iniciando, erro do serviço e Jornada danificada (aviso com o caminho para Jornadas) mantêm o painel; **sem Jornada, ele não aparece**.
+6. **Cartão "Última Jornada"** preso **à direita da coluna**, com o topo alinhado ao de **Continuar Jornada** e altura definida pelo conteúdo, sem deslocar o eixo. Em telas largas, aparece ao passar o ponteiro ou focar **Continuar Jornada** e continua aberto durante a interação com o cartão. O pergaminho traz retrato (ou iniciais), nome da Jornada, personagem, lugar e Mundo, **período e data no calendário do Mundo**, a **Cena em andamento** (se houver, em uma linha que usa toda a largura do corpo) e "salvo há…", com "Ver todas" (abre Jornadas). Estados: carregando…, serviço iniciando, erro do serviço e Jornada danificada (aviso com o caminho para Jornadas) mantêm o painel; **sem Jornada, ele não aparece**.
 7. **Rodapé**: à esquerda a versão; no centro um losango; à direita o **indicador do serviço e do modelo**, clicável, que **abre Modelos**. Os dois lados usam o mesmo tratamento visual — ícone/LED + texto, sem caixa — e `Modelos ▸` fica visível como pista de clique: luz verde "Conectado · <modelo> pronto · Modelos ▸", vermelha "Conectado · nenhum modelo carregado · Modelos ▸", amarela piscando "Iniciando o serviço · aguarde · Modelos ▸".
-8. **Telas estreitas** (abaixo de 1180 px): o cartão desce para baixo dos botões, centralizado; estandartes somem.
+8. **Telas estreitas** (abaixo de 1180 px): o cartão fica visível e centralizado abaixo dos botões, sem depender de foco ou ponteiro; estandartes somem. Até 640 px, a versão e o indicador de serviço ficam empilhados no rodapé.
 
 ## 3. Dados que faltam no serviço
 
@@ -56,3 +56,17 @@ O cartão precisa, no resumo da Jornada (`GET /journeys`), de: **retrato** (para
 ## Nota: botão Mundos (2026-11-24)
 
 Por decisão do responsável, o menu ganhou o botão **Mundos**, entre **Jornadas** e **Sair**, com o ícone de globo, que abre a tela de Mundos (`13-mundos.md`). Ele não estava no protótipo aprovado; a tela de Mundos é um modelo inicial provisório e o protótipo dela (previsto para 2026-11-25) pode rever a posição e o ícone do botão.
+
+## 6. Abertura — A paisagem desperta (em revisão)
+
+Proposta para substituir o estado de inicialização descrito nas seções 2 e 5. Abra o [protótipo do menu](prototipos/menu-inicial.html) e selecione um cenário em **Protótipo → Abertura**; o painel fecha para deixar a cena livre.
+
+| Cenário | O que aparece |
+|---|---|
+| Abertura rápida | A paisagem, a moldura e o título já estão no lugar. Na área central, a rosa dos ventos dourada ganha brilho em passos de pixel, acima de “Abrindo os caminhos…”. Botões e cartão ficam ocultos durante a espera. |
+| Espera longa | O mesmo quadro ganha a linha “O serviço local ainda está iniciando.”, sem barra ou porcentagem. |
+| Falha | O emblema sai de cena e o menu volta a exibir o aviso “O serviço local não respondeu. Veja o aviso no rodapé.” e o indicador de erro. **Sair** continua disponível onde já existe. |
+
+Ao conectar, o menu aparece no mesmo cenário com uma entrada breve em opacidade; os botões já podem receber foco e ser usados. O título não muda de posição. O brilho e a entrada em opacidade são desativados com movimento reduzido, mas os estados e textos são os mesmos.
+
+Os tempos de 0,9 s, 8 s e 1,6 s servem só para reproduzir os cenários no HTML (o aviso de espera longa aparece após 2,5 s na simulação). No jogo, o estado real do serviço é que deve encerrar a abertura, sem duração mínima e sem depender de terminar uma animação ou carregar um modelo. A integração no app depende da aprovação visual deste protótipo.

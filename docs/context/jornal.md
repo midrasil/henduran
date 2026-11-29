@@ -2,6 +2,14 @@
 
 Registro cronológico, cumulativo e conciso da execução do projeto. Este arquivo documenta o que aconteceu; `docs/backlog.md` continua sendo a lista autoritativa e ordenada de pendências.
 
+## 2026-11-29 — `abertura-menu-inicial` (opencode)
+
+- Prototipada **A paisagem desperta**: título e cenário permanecem, com rosa dos ventos no lugar dos botões durante a inicialização.
+- Sincronizado o protótipo do menu com o cartão sob demanda, a paisagem e o rodapé atuais. Arquivos: `docs/ui-ux/prototipos/menu-inicial.html` e `docs/ui-ux/11-menu-inicial.md`.
+- Validação: Chrome headless para foco, ponteiro, layout estreito e os três cenários de abertura; `git diff --check` passou.
+- Entrega: [PR #55](https://github.com/midrasil/henduran/pull/55), branch `docs/abertura-menu-inicial`. Integração no app aguarda revisão visual.
+- Executor: opencode
+
 ## 2026-11-29 — `hover-ultima-jornada` (opencode)
 
 - Ajustado o menu inicial para alinhar o cartão **Última Jornada** pelo topo com **Continuar Jornada**, retornar à altura natural e ocultá-lo no desktop até hover ou foco do botão. O cartão continua interativo ao receber o ponteiro, e permanece visível em telas estreitas sem hover confiável.
