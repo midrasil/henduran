@@ -1,27 +1,24 @@
 # Handoff do opencode — estado atual dos ajustes e tarefas menores
 
-Atualizado em 2026-11-29. Branch de entrega: `fix/carregar-ultimo-modelo`. PR #53: https://github.com/midrasil/henduran/pull/53. Merge na `main` não autorizado.
+Atualizado em 2026-11-29. Branch de entrega: `fix/alinhamento-ultima-jornada`. PR de entrega será registrado após a publicação.
 
 ## Estado
 
-- O serviço local agora tenta carregar automaticamente o último modelo salvo em `active_model` depois que o servidor HTTP fica pronto.
-- O carregamento ocorre em segundo plano e só é tentado quando o motor está instalado e o modelo salvo existe e está completo.
-- Na primeira execução, ou quando o modelo foi removido/incompleto, o serviço continua iniciando normalmente e a escolha manual permanece disponível na tela Modelos.
+- O cartão **Última Jornada** fica alinhado pelo topo com **Continuar Jornada**, sem acompanhar verticalmente o botão **Sair**.
+- Em telas largas, o cartão fica oculto por padrão e aparece ao passar o ponteiro ou focar **Continuar Jornada**; permanece interativo ao mover o ponteiro para o cartão.
+- O cartão voltou à altura natural e a informação **Em Cena** usa a largura total disponível. Em telas estreitas, permanece visível abaixo dos botões porque não há hover confiável.
 
 ## Artefatos e validações
 
-- Código: `backend/henduran/ai/engine.py` e `backend/henduran/__main__.py`.
-- Testes: `backend/tests/test_engine.py` cobre modelo salvo e ausência de configuração válida.
-- Validações realizadas: 79 testes direcionados passaram; `python -m compileall -q backend/henduran` passou; `git diff --check` passou.
-- A suíte backend completa (708 testes) iniciou sem falhas, mas excedeu 5 minutos durante a execução, na região de `test_migration_sets.py`.
+- Código: `app/src/screens/MainMenu.tsx` e `app/src/screens/menu/MainMenu.css`.
+- Validações realizadas: `npm test -- --run src/screens/MainMenu.test.tsx` (17 testes), `npm run typecheck` e `git diff --check` passaram.
 
 ## Pendências
 
-- Revisão manual no Tauri/Windows: carregar um modelo, fechar o jogo, reabrir e confirmar que o carregamento automático aparece no indicador do serviço.
-- Confirmar visualmente o comportamento quando o arquivo do último modelo foi removido ou quando o motor ainda não foi instalado.
+- Revisão manual no Tauri/Windows para confirmar a transição hover, a passagem do ponteiro do botão ao cartão, o foco por teclado e a apresentação em janela estreita.
 
 ## Próximo passo recomendado
 
-⭐ Acompanhar a revisão do PR #53; depois validar o fluxo no app Tauri com um `.gguf` real.
+⭐ Revisar o PR visualmente no Tauri; fazer merge apenas após aprovação explícita.
 
 - Elaborado por: opencode

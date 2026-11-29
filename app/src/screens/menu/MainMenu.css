@@ -231,6 +231,10 @@
   margin-top: -4vh;
 }
 
+.menu__button-row {
+  position: relative;
+}
+
 .menu__buttons {
   display: grid;
   gap: var(--space-2);
@@ -329,9 +333,21 @@
 .menu .last-journey {
   position: absolute;
   left: calc(100% + 56px);
-  top: 50%;
+  top: 4px;
   width: var(--menu-card);
-  transform: translateY(-50%);
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+  transform: translateY(4px);
+  transition: opacity var(--duration-fast), transform var(--duration-fast), visibility 0s linear var(--duration-fast);
+}
+
+.menu__button-row:has(.menu__button--main:hover, .menu__button--main:focus-visible, .last-journey:hover, .last-journey:focus-within) .last-journey {
+  opacity: 1;
+  pointer-events: auto;
+  visibility: visible;
+  transform: none;
+  transition-delay: 0s;
 }
 
 .last-journey .panel__titlebar {
@@ -403,7 +419,20 @@
 }
 
 .last-journey__scene {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  overflow-wrap: anywhere;
   font-style: italic;
+}
+
+.last-journey__scene svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 3px;
+  color: var(--color-ink-on-parchment-accent);
 }
 
 .last-journey__warn {
@@ -495,6 +524,9 @@
     position: static;
     align-self: center;
     width: min(var(--menu-card), calc(100vw - 32px));
+    opacity: 1;
+    pointer-events: auto;
+    visibility: visible;
     transform: none;
     margin-top: var(--space-1);
   }

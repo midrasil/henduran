@@ -96,38 +96,49 @@ export function MainMenu({
         </header>
 
         <div className="menu__main">
-          <nav className="menu__buttons" aria-label="Menu inicial">
-            <Button
-              variant="primary"
-              className="menu__button menu__button--main"
-              disabled={!connected || !usable}
-              loading={opening}
-              onClick={() => last && onContinue(last)}
-            >
-              <PixelIcon name="star" size={24} />
-              <span className="menu__button-text">Continuar Jornada</span>
-            </Button>
-            <Button className="menu__button" disabled={!connected} onClick={onNew}>
-              <PixelIcon name="sword" size={24} />
-              <span className="menu__button-text">Nova Jornada</span>
-            </Button>
-            <Button className="menu__button" disabled={!connected} onClick={onJourneys}>
-              <BookIcon width={24} />
-              <span className="menu__button-text">Jornadas</span>
-            </Button>
-            {onWorlds ? (
-              <Button className="menu__button" disabled={!connected} onClick={onWorlds}>
-                <PixelIcon name="globe" size={24} />
-                <span className="menu__button-text">Mundos</span>
+          <div className="menu__button-row">
+            <nav className="menu__buttons" aria-label="Menu inicial">
+              <Button
+                variant="primary"
+                className="menu__button menu__button--main"
+                disabled={!connected || !usable}
+                loading={opening}
+                onClick={() => last && onContinue(last)}
+              >
+                <PixelIcon name="star" size={24} />
+                <span className="menu__button-text">Continuar Jornada</span>
               </Button>
-            ) : null}
-            {canExit ? (
-              <Button className="menu__button" onClick={onExit}>
-                <PixelIcon name="door" size={24} />
-                <span className="menu__button-text">Sair</span>
+              <Button className="menu__button" disabled={!connected} onClick={onNew}>
+                <PixelIcon name="sword" size={24} />
+                <span className="menu__button-text">Nova Jornada</span>
               </Button>
-            ) : null}
-          </nav>
+              <Button className="menu__button" disabled={!connected} onClick={onJourneys}>
+                <BookIcon width={24} />
+                <span className="menu__button-text">Jornadas</span>
+              </Button>
+              {onWorlds ? (
+                <Button className="menu__button" disabled={!connected} onClick={onWorlds}>
+                  <PixelIcon name="globe" size={24} />
+                  <span className="menu__button-text">Mundos</span>
+                </Button>
+              ) : null}
+              {canExit ? (
+                <Button className="menu__button" onClick={onExit}>
+                  <PixelIcon name="door" size={24} />
+                  <span className="menu__button-text">Sair</span>
+                </Button>
+              ) : null}
+            </nav>
+
+            <LastJourneyCard
+              backend={backend}
+              info={info}
+              list={list}
+              listError={listError}
+              journey={last}
+              onJourneys={onJourneys}
+            />
+          </div>
 
           {openError ? (
             <div className="callout callout--danger menu__error" role="alert">
@@ -139,15 +150,6 @@ export function MainMenu({
               </div>
             </div>
           ) : null}
-
-          <LastJourneyCard
-            backend={backend}
-            info={info}
-            list={list}
-            listError={listError}
-            journey={last}
-            onJourneys={onJourneys}
-          />
         </div>
       </div>
 
@@ -249,15 +251,15 @@ function JourneyCard({ info, journey, onJourneys }: { info: BackendInfo | null; 
                 </span>
               </li>
             ) : null}
-            {journey.current_scene_title ? (
-              <li className="last-journey__scene">
-                <PixelIcon name="seal" />
-                <span>Em Cena: “{journey.current_scene_title}”</span>
-              </li>
-            ) : null}
           </ul>
         </div>
       </div>
+      {journey.current_scene_title ? (
+        <p className="last-journey__scene">
+          <PixelIcon name="seal" />
+          <span>Em Cena: “{journey.current_scene_title}”</span>
+        </p>
+      ) : null}
       {notice ? (
         <p className="last-journey__warn" role="note">
           <PixelIcon name="warning" />

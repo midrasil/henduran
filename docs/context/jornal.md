@@ -2,6 +2,14 @@
 
 Registro cronológico, cumulativo e conciso da execução do projeto. Este arquivo documenta o que aconteceu; `docs/backlog.md` continua sendo a lista autoritativa e ordenada de pendências.
 
+## 2026-11-29 — `hover-ultima-jornada` (opencode)
+
+- Ajustado o menu inicial para alinhar o cartão **Última Jornada** pelo topo com **Continuar Jornada**, retornar à altura natural e ocultá-lo no desktop até hover ou foco do botão. O cartão continua interativo ao receber o ponteiro, e permanece visível em telas estreitas sem hover confiável.
+- O conteúdo **Em Cena** foi movido para uma linha de largura total para aproveitar melhor o espaço interno.
+- Arquivos principais: `app/src/screens/MainMenu.tsx` e `app/src/screens/menu/MainMenu.css`.
+- Validação: `npm test -- --run src/screens/MainMenu.test.tsx`, `npm run typecheck` e `git diff --check` passaram.
+- Executor: opencode
+
 ## 2026-11-29 — `carregar-ultimo-modelo` (opencode)
 
 - Implementado o carregamento automático do último modelo salvo ao iniciar o serviço local. O backend só tenta iniciar quando o motor está instalado e o modelo existe e está completo; primeira execução e modelo indisponível continuam abrindo normalmente.
