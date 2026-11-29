@@ -7,7 +7,7 @@ Registro cronológico, cumulativo e conciso da execução do projeto. Este arqui
 - Prototipada **A paisagem desperta**: título e cenário permanecem, com rosa dos ventos no lugar dos botões durante a inicialização.
 - Sincronizado o protótipo do menu com o cartão sob demanda, a paisagem e o rodapé atuais. Arquivos: `docs/ui-ux/prototipos/menu-inicial.html` e `docs/ui-ux/11-menu-inicial.md`.
 - Validação: Chrome headless para foco, ponteiro, layout estreito e os três cenários de abertura; `git diff --check` passou.
-- Entrega: [PR da branch `docs/abertura-menu-inicial`](https://github.com/midrasil/henduran/pulls?q=is%3Apr+head%3Adocs%2Fabertura-menu-inicial). Integração no app aguarda revisão visual.
+- Entrega: [PR #55](https://github.com/midrasil/henduran/pull/55), branch `docs/abertura-menu-inicial`. Integração no app aguarda revisão visual.
 - Executor: opencode
 
 ## 2026-11-29 — `hover-ultima-jornada` (opencode)
