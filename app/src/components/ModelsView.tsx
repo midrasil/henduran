@@ -18,6 +18,8 @@ import {
   type ModelSuggestion,
   type ModelsResponse,
 } from "../api/engine";
+import type { FolderPicker } from "../api/folderPicker";
+import { fetchSkills, type SkillsResponse } from "../api/skills";
 import { useDownloads } from "../hooks/useDownloads";
 import { Button, Dialog, TabPanel, Tabs, tabId } from "../ui";
 import { DownloadsPane } from "./models/DownloadsPane";
@@ -25,6 +27,7 @@ import { LoadModelDialog } from "./models/LoadModelDialog";
 import { ModelsPane } from "./models/ModelsPane";
 import { describe, displayName } from "./models/modelsText";
 import { PcPane } from "./models/PcPane";
+import { SkillsPane } from "./models/SkillsPane";
 import { StatusHeader } from "./models/StatusHeader";
 
 import "./models/Models.css";
@@ -39,13 +42,15 @@ export interface ModelsViewProps {
   copyText?: (text: string) => Promise<void>;
   /** Intervalo de consulta dos downloads ativos, em ms (os testes usam um valor curto). */
   downloadsPollMs?: number;
+  /** Seletor de pasta do Windows (injetável nos testes; fora do Tauri a tela pede o caminho colado). */
+  pickFolder?: FolderPicker;
 }
 
-type ModelsTab = "modelos" | "pc" | "downloads";
+type ModelsTab = "modelos" | "skills" | "pc" | "downloads";
 
 /**
  * Tela Modelos (docs/ui-ux/14-modelos.md): cabeçalho com o estado do PC, do motor e do
- * Narrador e um cartão com as abas Modelos, Procurar neste PC e Downloads. O mesmo conteúdo
+ * Narrador e um cartão com as abas Modelos, Skills, Procurar neste PC e Downloads. O mesmo conteúdo
  * serve ao menu inicial, à tela da Jornada e ao diálogo Configurar modelo da Nova Jornada.
  */
 const defaultCopy = (text: string) => navigator.clipboard.writeText(text);
@@ -58,6 +63,7 @@ export function ModelsView({
   refreshEngine,
   copyText = defaultCopy,
   downloadsPollMs,
+  pickFolder,
 }: ModelsViewProps) {
   const ids = useId();
   const tabsId = `${ids}-tabs`;
@@ -76,6 +82,8 @@ export function ModelsView({
   const [completed, setCompleted] = useState(0);
   const [showMine, setShowMine] = useState(0);
   const [engineDownloadToken, setEngineDownloadToken] = useState(0);
+  const [skills, setSkills] = useState<SkillsResponse | null>(null);
+  const [skillsError, setSkillsError] = useState<string | null>(null);
   const mineHeading = useRef<HTMLHeadingElement>(null);
   const cancelRemoveRef = useRef<HTMLButtonElement>(null);
 
@@ -85,6 +93,15 @@ export function ModelsView({
       setModelsError(null);
     } catch (error) {
       setModelsError(describe(error));
+    }
+  }, [info]);
+
+  const loadSkills = useCallback(async () => {
+    try {
+      setSkills(await fetchSkills(info));
+      setSkillsError(null);
+    } catch (error) {
+      setSkillsError(describe(error));
     }
   }, [info]);
 
@@ -109,10 +126,11 @@ export function ModelsView({
       })
       .catch(() => active && setSuggestions([]));
     void loadModels();
+    void loadSkills();
     return () => {
       active = false;
     };
-  }, [info, loadModels]);
+  }, [info, loadModels, loadSkills]);
 
   const goTab = (next: ModelsTab) => {
     setTab(next);
@@ -183,6 +201,7 @@ export function ModelsView({
   };
 
   const activeDownloads = downloads.downloads.filter((d) => ACTIVE_DOWNLOAD_STATES.has(d.state)).length;
+  const activeSkills = skills?.counts.active ?? 0;
 
   return (
     <section className="models mdl" aria-labelledby={`${ids}-title`}>
@@ -214,10 +233,29 @@ export function ModelsView({
         {notice}
       </p>
 
-      <section className="mdl-card surface-parchment" aria-label="Modelos, procura e downloads">
+      <section className="mdl-card surface-parchment" aria-label="Modelos, skills, procura e downloads">
         <Tabs<ModelsTab>
           items={[
             { id: "modelos", label: "Modelos" },
+            {
+              id: "skills",
+              label: (
+                <>
+                  Skills
+                  {activeSkills ? (
+                    <>
+                      {" "}
+                      <span className="mdl-tab-badge" aria-hidden="true">
+                        {activeSkills}
+                      </span>
+                      <span className="visually-hidden">
+                        ({activeSkills} {activeSkills === 1 ? "ativa" : "ativas"})
+                      </span>
+                    </>
+                  ) : null}
+                </>
+              ),
+            },
             { id: "pc", label: "Procurar neste PC" },
             {
               id: "downloads",
@@ -266,8 +304,18 @@ export function ModelsView({
             mineHeadingRef={mineHeading}
           />
         </TabPanel>
+        <TabPanel idPrefix={tabsId} id="skills" selected={tab === "skills"} className="mdl-pane">
+          <SkillsPane
+            info={info}
+            skills={skills}
+            error={skillsError}
+            onReload={loadSkills}
+            copyText={copyText}
+            {...(pickFolder ? { pickFolder } : {})}
+          />
+        </TabPanel>
         <TabPanel idPrefix={tabsId} id="pc" selected={tab === "pc"} className="mdl-pane">
-          <PcPane info={info} onChange={() => void loadModels()} copyText={copyText} />
+          <PcPane info={info} onChange={() => void loadModels()} copyText={copyText} {...(pickFolder ? { pickFolder } : {})} />
         </TabPanel>
         <TabPanel idPrefix={tabsId} id="downloads" selected={tab === "downloads"} className="mdl-pane">
           <DownloadsPane

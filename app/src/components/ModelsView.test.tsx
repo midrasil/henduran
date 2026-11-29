@@ -94,6 +94,7 @@ function stubFetch({
     if (path === "/models/suggestions") return jsonResponse(SUGGESTIONS);
     if (path.startsWith("/models/estimate")) return jsonResponse(estimate());
     if (path === "/hub/downloads") return jsonResponse({ downloads: [] });
+    if (path === "/skills") return jsonResponse({ skills: [], counts: { total: 0, active: 0, system: 0, imported: 0, adult: 0 }, max_active: 3 });
     if (path === "/models/folders") return jsonResponse({ folders: [{ path: MODELS.models_dir, kind: "app", exists: true }] });
     throw new Error(`rota inesperada: ${path}`);
   });
@@ -126,7 +127,7 @@ afterEach(() => {
 });
 
 describe("ModelsView — cabeçalho e abas", () => {
-  it("três quadros de estado sem título visível e três abas (sem Skills)", async () => {
+  it("três quadros de estado sem título visível e quatro abas", async () => {
     stubFetch();
     render(<Harness />);
     const pc = await screen.findByRole("region", { name: "Este PC" });
@@ -138,8 +139,7 @@ describe("ModelsView — cabeçalho e abas", () => {
     // O título "Modelos" existe só para leitores de tela (e para o foco ao trocar de tela).
     expect(screen.getByRole("heading", { level: 2, name: "Modelos" })).toHaveClass("visually-hidden");
     const tabs = within(screen.getByRole("tablist", { name: "Partes da tela Modelos" })).getAllByRole("tab");
-    expect(tabs.map((t) => t.textContent)).toEqual(["Modelos", "Procurar neste PC", "Downloads"]);
-    expect(screen.queryByRole("tab", { name: /Skills/ })).not.toBeInTheDocument();
+    expect(tabs.map((t) => t.textContent)).toEqual(["Modelos", "Skills", "Procurar neste PC", "Downloads"]);
     expect(tabs[0]).toHaveAttribute("aria-selected", "true");
   });
 
@@ -149,6 +149,8 @@ describe("ModelsView — cabeçalho e abas", () => {
     render(<Harness />);
     const first = await screen.findByRole("tab", { name: "Modelos" });
     first.focus();
+    await user.keyboard("{ArrowRight}");
+    expect(screen.getByRole("tab", { name: "Skills" })).toHaveAttribute("aria-selected", "true");
     await user.keyboard("{ArrowRight}");
     expect(screen.getByRole("tab", { name: "Procurar neste PC" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("tab", { name: "Procurar neste PC" })).toHaveFocus();

@@ -22,9 +22,12 @@ dev = [
 
 [tool.setuptools.packages.find]
 include = ["henduran*"]
+# O acervo de skills é dado, não código Python: os scripts dele nunca são importados nem executados.
+exclude = ["henduran.data*"]
 
 [tool.setuptools.package-data]
 "henduran.db" = ["migrations/*/*.sql"]
+"henduran" = ["data/skills/*.md", "data/skills/*.json", "data/skills/caliope/**/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

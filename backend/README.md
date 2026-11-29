@@ -169,6 +169,15 @@ As chaves estrangeiras apagam em cascata. O tamanho das trilhas não é gravado:
 - **Sugestões para este PC** (`hardware.suggest`): a lista do Caliope (`PICKS`, commit `1cab9e0`), até 3 modelos que cabem na maior placa, ou a escolha do Caliope para o processador pela RAM. **Só sugestão**: nada é escolhido nem baixado sozinho; a lista não informa licença (`license: null`), conferida no repositório.
 - **Memória de vídeo estimada** (`hardware.estimate_vram`, com o cabeçalho do `.gguf` lido por `henduran/ai/gguf.py`): pesos proporcionais às camadas na placa (`block_count + 1`) mais o cache de contexto em f16 (`contexto × slots × camadas × cabeças KV × (K + V) × 2 bytes`). **Aproximada**: não inclui os buffers de cálculo do motor. `gpu_layers: "auto"` estima quantas camadas cabem na maior placa.
 
+## Skills do Narrador (`henduran/ai/skills.py`)
+
+- **Acervo do sistema:** as 520 skills do Caliope, **sem alteração**, em `henduran/data/skills/caliope` (só leitura; origem, commit e licenças em `henduran/data/skills/ORIGEM.md` e `caliope.manifest.json`). **Importadas:** `<dados>\skills\<pasta>`, com o registro de origem em `<pasta>.henduran.json`.
+- **Ativar/Desativar** define só a disponibilidade (`skills_enabled` nas preferências); todas começam desativadas. Passar de 3 ativas é permitido e devolve `over_limit` (a interface avisa; a escolha por Cena, ADR-078 item 7, ainda não existe). As skills ainda **não entram no prompt** do Narrador.
+- **Scripts e executáveis nunca são abertos nem executados.** Na lista de arquivos aparecem como `ignorado: nunca é executado`. Na importação só entram arquivos de texto (`.md`, `.markdown`, `.txt`, `.json`, `.yaml`, `.yml`, `.csv`, `.tsv`, `LICENSE`, `README`…); o resto é listado e não é baixado nem copiado.
+- **Importação do GitHub** sem `npx`: o serviço lê o comando colado (`npx skills add <fonte> --skill <nome>`), o link ou `dono/repositório`, consulta a API do GitHub (repositório, commit e árvore fixada no commit) e baixa de `raw.githubusercontent.com` só o `SKILL.md` na prévia e só os arquivos de texto da pasta na importação. Procura no raiz e em `skills/` (até 3 níveis). Só `https` para `api.github.com` e `raw.githubusercontent.com`, redirecionamentos conferidos. Sem login (60 consultas por hora ao GitHub; 429/403 viram `limite_requisicoes`).
+- **Importar** exige `trusted: true` ("Li o conteúdo e confio nesta fonte") e o SHA-256 do `SKILL.md` visto na prévia (`conteudo_mudou` se mudou). Licença: frontmatter `license`, arquivo `LICENSE` da pasta ou a licença do repositório; sem nenhuma, `license: null`.
+- **Limites provisórios** (a aprovar): `SKILL.md` até 64 KB, outros arquivos de texto até 256 KB, até 100 arquivos e 1 MB por skill; prévia com até 30 skills e 2 MB de `SKILL.md`; respostas da API até 8 MB; 20 s por pedido.
+
 ## API
 
 Todas as rotas exigem `Authorization: Bearer <token>`; sem ele a resposta é 401. CORS aceita apenas `tauri://localhost`, `http://tauri.localhost` e `http://localhost:5173` (Vite em dev).
@@ -239,6 +248,14 @@ Todas as rotas exigem `Authorization: Bearer <token>`; sem ele a resposta é 401
 | `POST /hub/downloads/{id}/cancel` | Cancela (o `.part` fica para retomar). |
 | `POST /hub/downloads/{id}/retry` | Retoma de onde parou; 202. |
 | `DELETE /hub/downloads/{id}` | Tira da lista um item terminado, com erro ou cancelado e apaga o `.part` dele; 409 `ocupado` se ainda estiver ativo. |
+| `GET /skills` | `{"skills": [{"id", "source": "sistema"\|"importada", "folder", "name", "description", "license", "license_source", "adult", "enabled", "tags", "origin", "size", "readable"}], "counts": {"total", "active", "system", "imported", "adult"}, "max_active": 3}`. |
+| `GET /skills/{origem}/{pasta}` | O resumo mais `skill_md`, `files: [{"path", "size", "status": "texto"\|"ignorado", "reason"}]`, `version`, `author`, `homepage`, `removable`. 404 `skill_nao_encontrada`. |
+| `POST /skills/{origem}/{pasta}/enabled` | `{"enabled": bool}` → `{"id", "enabled", "active", "max_active", "over_limit"}`. |
+| `DELETE /skills/importada/{pasta}` | Remove a pasta e o registro de origem. 403 `skill_do_sistema` para as do acervo. |
+| `POST /skills/import/github/preview` | `{"text"}` (comando, link ou `dono/repo`) → `{"source": {"kind": "github", "owner", "repo", "ref", "commit", "url", "license", ...}, "skills": [{"path", "folder", "name", "description", "license", "license_source", "adult", "skill_md", "skill_md_sha256", "files", "text_bytes", "exists"}], "more", "truncated", "missing", "warning"}`. 422 `comando_invalido`/`repo_invalido`; 404 `sem_skill`/`nao_encontrado`; 403 `restrito`; 429 `limite_requisicoes`; 502 `rede`/`destino_inesperado`. |
+| `POST /skills/import/github` | `{"owner", "repo", "commit", "path", "skill_md_sha256", "trusted"}` → 201 com os detalhes (entra desativada). 400 `confirmacao_necessaria`; 409 `conteudo_mudou`/`skill_existente`. |
+| `POST /skills/import/folder/preview` | `{"path"}` (pasta completa) → como a prévia do GitHub, com `source: {"kind": "pasta", "path"}`. 404 `pasta_inexistente`/`sem_skill`; 422 `pasta_invalida`. |
+| `POST /skills/import/folder` | `{"path", "folder", "skill_md_sha256", "trusted"}` → 201. Copia só os arquivos de texto; a pasta de origem não muda. |
 | `POST /models/select` | `{"id": "...", "context_size"?: 4096..32768, "gpu_layers"?: "auto" ou 0..1024}` → `{"active", "name", "options"}`. Os ajustes enviados ficam salvos para o modelo e valem no próximo `POST /engine/start`. 404 `model_not_found`; 409 `model_incomplete`; 422 ajuste fora do intervalo. |
 | `GET /engine/status` | `state` (`stopped`, `downloading`, `starting`, `ready`, `error`), `message`, `progress`, `installed`, `version`, `variant`, `verified`, `active_model`, `active_model_name`, `log` (cauda) e `provider`. |
 | `GET /engine/release?variant=vulkan` | Release que seria baixado: `tag`, `name`, `size`, `digest`, `verifiable`. 502 `release_lookup_failed`/`release_not_found`. |

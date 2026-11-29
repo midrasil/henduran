@@ -35,6 +35,11 @@ Narrador na Jornada aberta (ADR-076), com os mesmos eventos e o mesmo cancelamen
   ``/journeys/current/portrait``). ``GET /journeys/{id}/portrait``: o retrato sem abrir a Jornada (menu).
   Contrato completo em ``backend/README.md``.
 
+Skills (tela Modelos, aba Skills; ``henduran.ai.skills``): ``GET /skills``, ``GET /skills/{origem}/{pasta}``,
+``POST /skills/{origem}/{pasta}/enabled``, ``DELETE /skills/importada/{pasta}`` e a importação em dois
+passos (prévia e confirmação) do GitHub (``/skills/import/github/preview`` e ``/skills/import/github``) e
+de uma pasta (``/skills/import/folder/preview`` e ``/skills/import/folder``). Nada é executado.
+
 Erros HTTP: ``{"detail": {"code": "...", "message": "..."}}``. Nas validações (422), ``detail`` traz
 também ``errors: [{"field", "code", "message"}]``.
 """
@@ -60,6 +65,8 @@ from henduran.ai import gguf
 from henduran.ai import hardware as hw
 from henduran.ai.engine import SLOTS, EngineError, EngineManager
 from henduran.ai.modelhub import SEARCH_LIMIT_DEFAULT, SEARCH_LIMIT_MAX, HubError, ModelHub
+from henduran.ai.skills import SOURCES as SKILL_SOURCES
+from henduran.ai.skills import SkillError, SkillManager
 from henduran.db.connection import Database, DatabaseError
 from henduran.db.migrations import schema_version
 from henduran.providers.base import NarratorProvider, ProviderUnavailable
@@ -134,6 +141,30 @@ ERROR_STATUS = {
     "generation_failed": 502,
     "geracao_em_andamento": 409,
     "imagem_grande_demais": 413,
+}
+
+# Erros das skills (SkillError).
+SKILL_STATUS = {
+    "comando_invalido": 422,
+    "repo_invalido": 422,
+    "skill_invalida": 422,
+    "pasta_invalida": 422,
+    "pasta_inexistente": 404,
+    "nao_encontrado": 404,
+    "sem_skill": 404,
+    "skill_nao_encontrada": 404,
+    "restrito": 403,
+    "skill_do_sistema": 403,
+    "fora_das_pastas": 403,
+    "skill_existente": 409,
+    "conteudo_mudou": 409,
+    "limite_skills": 409,
+    "confirmacao_necessaria": 400,
+    "grande_demais": 413,
+    "limite_requisicoes": 429,
+    "rede": 502,
+    "resposta_invalida": 502,
+    "destino_inesperado": 502,
 }
 
 # Erros de Jornadas e Mundos (StorageError, JourneyDamaged, MigrationError).
@@ -236,6 +267,34 @@ class FolderRequest(BaseModel):
     path: str = Field(min_length=1, max_length=1024)
 
 
+class SkillEnabledRequest(BaseModel):
+    enabled: bool
+
+
+class SkillGithubPreviewRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=2000)
+
+
+class SkillGithubImportRequest(BaseModel):
+    owner: str = Field(min_length=1, max_length=100)
+    repo: str = Field(min_length=1, max_length=100)
+    commit: str = Field(min_length=40, max_length=40)
+    path: str = Field(default="", max_length=600)
+    skill_md_sha256: str = Field(min_length=64, max_length=64)
+    trusted: bool = False
+
+
+class SkillFolderPreviewRequest(BaseModel):
+    path: str = Field(min_length=1, max_length=1024)
+
+
+class SkillFolderImportRequest(BaseModel):
+    path: str = Field(min_length=1, max_length=1024)
+    folder: str = Field(default="", max_length=600)
+    skill_md_sha256: str = Field(min_length=64, max_length=64)
+    trusted: bool = False
+
+
 class InstallRequest(BaseModel):
     variant: Literal["vulkan", "cpu"] = "vulkan"
     allow_unverified: bool = False
@@ -264,6 +323,7 @@ def create_app(
     worlds: WorldStore | None = None,
     rng: random.Random | None = None,
     fill_timeout: float = FILL_TIMEOUT_S,
+    skills: SkillManager | None = None,
 ) -> FastAPI:
     """Cria a aplicação. ``token`` é o segredo por execução exigido em todas as rotas.
 
@@ -273,6 +333,7 @@ def create_app(
     ``worlds`` habilitam ``GET /journeys`` e ``GET /worlds`` (sem eles, 503).
     ``rng`` sorteia o período inicial das Jornadas e o tom de partida da Cena
     inicial (injetável nos testes; padrão: o gerador do módulo ``random``).
+    ``skills`` habilita as rotas ``/skills`` (sem ele, 503).
     """
     if not token:
         raise ValueError("token de acesso obrigatório")
@@ -290,6 +351,7 @@ def create_app(
     app.state.generations = generations
     app.state.engine = engine
     app.state.hub = hub
+    app.state.skills = skills
     app.state.database = database
     app.state.journeys = journeys
     app.state.worlds = worlds
@@ -324,6 +386,19 @@ def create_app(
 
     def hub_error(exc: HubError) -> HTTPException:
         return _http_error(exc.code, str(exc))
+
+    def need_skills() -> SkillManager:
+        if skills is None:
+            raise _http_error("skills_unavailable", "O gerenciamento de skills não está ativo.", 503)
+        return skills
+
+    def skill_error(exc: SkillError) -> HTTPException:
+        return _http_error(exc.code, str(exc), SKILL_STATUS.get(exc.code, 400))
+
+    def skill_id(source: str, folder: str) -> str:
+        if source not in SKILL_SOURCES:
+            raise _http_error("skill_nao_encontrada", "Skill não encontrada.", 404)
+        return f"{source}/{folder}"
 
     async def hardware(refresh: bool = False) -> dict:
         if refresh or "info" not in hardware_cache:
@@ -655,6 +730,73 @@ def create_app(
         except HubError as exc:
             raise hub_error(exc) from exc
         return {"removed": download_id}
+
+    # ----------------------------------------------------------------- skills
+    @app.get("/skills", dependencies=auth)
+    async def list_skills() -> dict:
+        return await asyncio.to_thread(need_skills().list)
+
+    @app.post("/skills/import/github/preview", dependencies=auth)
+    async def skills_github_preview(body: SkillGithubPreviewRequest) -> dict:
+        mgr = need_skills()
+        try:
+            return await mgr.preview_github(body.text)
+        except SkillError as exc:
+            raise skill_error(exc) from exc
+
+    @app.post("/skills/import/github", dependencies=auth)
+    async def skills_github_import(body: SkillGithubImportRequest) -> JSONResponse:
+        mgr = need_skills()
+        try:
+            out = await mgr.import_github(
+                body.owner, body.repo, body.commit, body.path, body.skill_md_sha256, body.trusted
+            )
+        except SkillError as exc:
+            raise skill_error(exc) from exc
+        return JSONResponse(out, status_code=201)
+
+    @app.post("/skills/import/folder/preview", dependencies=auth)
+    async def skills_folder_preview(body: SkillFolderPreviewRequest) -> dict:
+        mgr = need_skills()
+        try:
+            return await asyncio.to_thread(mgr.preview_folder, body.path)
+        except SkillError as exc:
+            raise skill_error(exc) from exc
+
+    @app.post("/skills/import/folder", dependencies=auth)
+    async def skills_folder_import(body: SkillFolderImportRequest) -> JSONResponse:
+        mgr = need_skills()
+        try:
+            out = await asyncio.to_thread(
+                mgr.import_folder, body.path, body.folder, body.skill_md_sha256, body.trusted
+            )
+        except SkillError as exc:
+            raise skill_error(exc) from exc
+        return JSONResponse(out, status_code=201)
+
+    @app.get("/skills/{source}/{folder}", dependencies=auth)
+    async def skill_detail(source: str, folder: str) -> dict:
+        mgr = need_skills()
+        try:
+            return await asyncio.to_thread(mgr.detail, skill_id(source, folder))
+        except SkillError as exc:
+            raise skill_error(exc) from exc
+
+    @app.post("/skills/{source}/{folder}/enabled", dependencies=auth)
+    async def skill_enabled(source: str, folder: str, body: SkillEnabledRequest) -> dict:
+        mgr = need_skills()
+        try:
+            return await asyncio.to_thread(mgr.set_enabled, skill_id(source, folder), body.enabled)
+        except SkillError as exc:
+            raise skill_error(exc) from exc
+
+    @app.delete("/skills/{source}/{folder}", dependencies=auth)
+    async def skill_remove(source: str, folder: str) -> dict:
+        mgr = need_skills()
+        try:
+            return await asyncio.to_thread(mgr.remove, skill_id(source, folder))
+        except SkillError as exc:
+            raise skill_error(exc) from exc
 
     # ----------------------------------------------------------------- motor
     @app.get("/engine/status", dependencies=auth)

@@ -10,6 +10,8 @@ Estrutura::
         engine/         motor de IA (llama-server) baixado
         models/         modelos .gguf do jogador
         logs/           log do motor
+        skills/         skills importadas pelo jogador (o acervo do sistema fica no pacote,
+                        em ``henduran/data/skills``, só leitura; ver ``henduran.ai.skills``)
         henduran.db     banco SQLite do app: preferências e metadados (ver ``henduran.db``)
         backups/        cópias do banco feitas antes de cada migração (as 5 últimas)
         settings.json.migrado   arquivo antigo de preferências, já importado para o banco
@@ -87,6 +89,11 @@ class DataPaths:
     @property
     def models_dir(self) -> Path:
         return self.root / "models"
+
+    @property
+    def skills_dir(self) -> Path:
+        """Skills importadas pelo jogador (``<dados>/skills``)."""
+        return self.root / "skills"
 
     @property
     def logs_dir(self) -> Path:

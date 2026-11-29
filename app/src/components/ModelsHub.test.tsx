@@ -96,6 +96,7 @@ function stub(route: Route = () => undefined, models: unknown[] = [LOCAL]) {
     if (path === "/models/suggestions") return jsonResponse({ suggestions: [], search_terms: ["Stheno-v3.2"] });
     if (path === "/hub/downloads") return jsonResponse({ downloads: [] });
     if (path === "/models/folders") return jsonResponse({ folders: [{ path: MODELS_DIR, kind: "app", exists: true }] });
+    if (path === "/skills") return jsonResponse({ skills: [], counts: { total: 0, active: 0, system: 0, imported: 0, adult: 0 }, max_active: 3 });
     throw new Error(`rota inesperada: ${path}`);
   });
   vi.stubGlobal("fetch", fetchMock);

@@ -1,0 +1,3655 @@
+{
+ "source": "https://github.com/CODED-Xavier/Caliope",
+ "path": "backend/skills",
+ "commit": "3ba3dd29600ea43b8fc4d590262411492c835598",
+ "same_as_commit": "1cab9e0",
+ "copied_at": "2026-11-29",
+ "method": "git archive (sem conversão de fim de linha); bytes idênticos aos blobs do commit",
+ "unaltered": true,
+ "skills_count": 520,
+ "files_count": 1349,
+ "bytes": 14585578,
+ "licenses_declared": 81,
+ "skills": [
+  {
+   "folder": "abstraction-concrete-examples",
+   "files": 6,
+   "bytes": 42219,
+   "license": null,
+   "skill_md_sha256": "b2e914443067149b10b9c28c80aad0c499af7009cbf164eca7ad1076f65a7993"
+  },
+  {
+   "folder": "academic-letter-architect",
+   "files": 4,
+   "bytes": 28199,
+   "license": null,
+   "skill_md_sha256": "ec4acc04b341debd2876cdd86db73c4b3593f94b40c0ae69397798e7def3a5ff"
+  },
+  {
+   "folder": "adr-architecture",
+   "files": 5,
+   "bytes": 45173,
+   "license": null,
+   "skill_md_sha256": "bc6525eecf4df85da2430db983ddac6af5301aace9533446efcc5a78a8ebee61"
+  },
+  {
+   "folder": "adversarial-roleplay",
+   "files": 2,
+   "bytes": 16002,
+   "license": null,
+   "skill_md_sha256": "1dd75faa0257920935d4f5a19d14dd0d8017588d40bafe3284696e95ec4d0c50"
+  },
+  {
+   "folder": "adverse-selection-prior",
+   "files": 4,
+   "bytes": 63218,
+   "license": null,
+   "skill_md_sha256": "b887323c2574edff1a81d0a56ac45fc622abfe5dd47e48dcb96a4f3d8887d33e"
+  },
+  {
+   "folder": "advisory-edit",
+   "files": 1,
+   "bytes": 6417,
+   "license": null,
+   "skill_md_sha256": "6b155d7c8afb25b2d81762654a376ea24ecdc6e95f251ba730defcadf4343d40"
+  },
+  {
+   "folder": "aftercare",
+   "files": 1,
+   "bytes": 15698,
+   "license": null,
+   "skill_md_sha256": "b14d13387225b30e1b73f12c7112f4d9f4de4126d9a14f603b70d5a57d980160"
+  },
+  {
+   "folder": "agentic",
+   "files": 2,
+   "bytes": 5520,
+   "license": "MIT",
+   "skill_md_sha256": "0533b39444aaf29d9d844db0861c7e76a54d6c559cf0eeb738a0f55653c53a80"
+  },
+  {
+   "folder": "ai-behavior-trees-utility-ai",
+   "files": 5,
+   "bytes": 52023,
+   "license": null,
+   "skill_md_sha256": "d16da2b8b09893d8fcfef715953aa535b254942fde1495d76cabddc7750d9731"
+  },
+  {
+   "folder": "ai-mandrama-pipeline",
+   "files": 2,
+   "bytes": 35307,
+   "license": null,
+   "skill_md_sha256": "0eb836e3d59ccee8019608bb0445600625540358883d7aa2c7e2f531c0f21663"
+  },
+  {
+   "folder": "alignment-values-north-star",
+   "files": 5,
+   "bytes": 55111,
+   "license": null,
+   "skill_md_sha256": "8a3bc59df0e9529f1020a0d5bae06bad57a4927c58d0396b14844b1ddb4efb60"
+  },
+  {
+   "folder": "anal",
+   "files": 2,
+   "bytes": 27991,
+   "license": null,
+   "skill_md_sha256": "cbbe7e0ede088dc1dabac5de8fa84ff0f5ee978d2c1d128f103428d67bab2a8e"
+  },
+  {
+   "folder": "analogy-weight-check",
+   "files": 1,
+   "bytes": 4380,
+   "license": null,
+   "skill_md_sha256": "bac74d31d1b267d802da7d2b10ef8a6bf7ace0586a3988864088a443a6011e73"
+  },
+  {
+   "folder": "anomaly-fraud-scanner",
+   "files": 1,
+   "bytes": 8145,
+   "license": null,
+   "skill_md_sha256": "c0f4ae7ed713f1ab51b37149f68e7d0f40f17a5b87d58f7c72542e148e2d016f"
+  },
+  {
+   "folder": "answer-uncomfortable-question",
+   "files": 1,
+   "bytes": 2411,
+   "license": null,
+   "skill_md_sha256": "99d0f80c4d50f1544e28d82524182d0128749d6563f03b6354a6068c897c67c4"
+  },
+  {
+   "folder": "ant",
+   "files": 2,
+   "bytes": 5408,
+   "license": "MIT",
+   "skill_md_sha256": "fc41a557d73e0d1e099eec8968e20553d08882018367343078e0b7aca9e02bf1"
+  },
+  {
+   "folder": "arousal-system",
+   "files": 2,
+   "bytes": 39681,
+   "license": null,
+   "skill_md_sha256": "1bb3d22de1adfcf31f1ccc15b76194f3625a30251b6f66afb0a43e01f00d5610"
+  },
+  {
+   "folder": "artistic",
+   "files": 2,
+   "bytes": 5307,
+   "license": "MIT",
+   "skill_md_sha256": "e65f4d4c7291bc5cfd1f65e7af8761ab73f6d0b515fa42db2c58f1701168b6e2"
+  },
+  {
+   "folder": "attribute-performance",
+   "files": 1,
+   "bytes": 2087,
+   "license": null,
+   "skill_md_sha256": "9e7acb69e90ce1233ecc539a2bf85c33516e9069c87466fb16eeac84501b4492"
+  },
+  {
+   "folder": "auction-first-price-shading",
+   "files": 4,
+   "bytes": 46701,
+   "license": null,
+   "skill_md_sha256": "22358205bcb989fd4b5c9ff4186682d0415122ad93aaaf3bd466a55460972b7e"
+  },
+  {
+   "folder": "auction-winners-curse-haircut",
+   "files": 4,
+   "bytes": 50115,
+   "license": null,
+   "skill_md_sha256": "618f4936a2db640f1f72abf1c67d20710e67d2c25848c48bba91a7e46ce2d3cd"
+  },
+  {
+   "folder": "audio-design",
+   "files": 2,
+   "bytes": 16830,
+   "license": null,
+   "skill_md_sha256": "ad31e41ac14d10a4dfa89403dc96632fcda21bd1710017210846afcd7b52fd5d"
+  },
+  {
+   "folder": "audit-drift",
+   "files": 1,
+   "bytes": 1582,
+   "license": null,
+   "skill_md_sha256": "3ae6b7212b8d1d7438032bccbfe43aab04fa5d87791da65492761468c296b6d9"
+  },
+  {
+   "folder": "basic",
+   "files": 2,
+   "bytes": 5426,
+   "license": "MIT",
+   "skill_md_sha256": "829fbb904a628fb6fbbfd3d4ec3a5f496cc340801584d5a018c382dd578c6d8a"
+  },
+  {
+   "folder": "bayesian-reasoning-calibration",
+   "files": 5,
+   "bytes": 47970,
+   "license": null,
+   "skill_md_sha256": "f0f09969b06767043a4ad3f1c3f0098f3c2dd5023a0c4568203eb0632e3b7303"
+  },
+  {
+   "folder": "bdsm",
+   "files": 31,
+   "bytes": 196509,
+   "license": null,
+   "skill_md_sha256": "013e1eb559bed3aa529439ecbf4f1fb85d3f1e35441f995b0f0d778cce7b22c0"
+  },
+  {
+   "folder": "bento",
+   "files": 2,
+   "bytes": 5054,
+   "license": "MIT",
+   "skill_md_sha256": "1bc7bc1f8df4effd6053be2255bf640e4ab036f477af3e42f8e5321786fe19f5"
+  },
+  {
+   "folder": "bevy-ecs",
+   "files": 2,
+   "bytes": 21821,
+   "license": null,
+   "skill_md_sha256": "ffd1b30fb9b896600731f7dd7e16fd066b42f12b350520f0bec061b4f14d1be3"
+  },
+  {
+   "folder": "blind-spot-scan",
+   "files": 2,
+   "bytes": 17224,
+   "license": null,
+   "skill_md_sha256": "cd541f07c00f29772d3fc16775ebf29b2eba4915e40b1d8b4f893fd7e1cfd2b0"
+  },
+  {
+   "folder": "blowjob",
+   "files": 1,
+   "bytes": 16950,
+   "license": null,
+   "skill_md_sha256": "4f78fbc0da09bd6df8dc83fcb67b135cfc17220ee1015db1853afd1d0cd1be5a"
+  },
+  {
+   "folder": "bold",
+   "files": 2,
+   "bytes": 4941,
+   "license": "MIT",
+   "skill_md_sha256": "0c0a2ae550df2665a7e5d3a02cac2d64a8c417a53371ad7d00726a25345305bc"
+  },
+  {
+   "folder": "boundaries",
+   "files": 1,
+   "bytes": 30571,
+   "license": null,
+   "skill_md_sha256": "279e0bb550bc77d192101af1d5d1d7f60c6357c9fd1d6652fe9fa899a5440c70"
+  },
+  {
+   "folder": "brainstorm-diverge-converge",
+   "files": 4,
+   "bytes": 44922,
+   "license": null,
+   "skill_md_sha256": "2dada98c7c817a707ef52bb1ba73c7a7f6b3337e673dc03e3b0ed810dcb19b08"
+  },
+  {
+   "folder": "breast-play",
+   "files": 1,
+   "bytes": 10475,
+   "license": null,
+   "skill_md_sha256": "6ec0b27ad0d887cd9affc9676bf5f0dd133abfd23b609f82264e1234a2b8f29d"
+  },
+  {
+   "folder": "brutalism",
+   "files": 2,
+   "bytes": 5208,
+   "license": "MIT",
+   "skill_md_sha256": "42fe15866b7a354bf612648d06a78d0255124b33ba76e88abee769feaf225829"
+  },
+  {
+   "folder": "business-narrative-builder",
+   "files": 4,
+   "bytes": 52905,
+   "license": null,
+   "skill_md_sha256": "df7f015203a1aa623739f25ad8dea5594937f5ac3e5d56157eb37a6f72bcfb8c"
+  },
+  {
+   "folder": "cafe",
+   "files": 2,
+   "bytes": 5062,
+   "license": "MIT",
+   "skill_md_sha256": "a1bd11a274ffcddca82d2a5654beea3233cc9244fa130b259b1227de5344fa11"
+  },
+  {
+   "folder": "camera-systems",
+   "files": 2,
+   "bytes": 15838,
+   "license": null,
+   "skill_md_sha256": "a240892c3a049e19f3fb011c1648896d35fc2bf907906c5f6fcffa1fd37f5f3c"
+  },
+  {
+   "folder": "card-game",
+   "files": 2,
+   "bytes": 16104,
+   "license": null,
+   "skill_md_sha256": "1f0ca2b470467cb0faa0b80b5a6b48f64112525af4bcda296f38180d5be38e32"
+  },
+  {
+   "folder": "career-document-architect",
+   "files": 4,
+   "bytes": 27417,
+   "license": null,
+   "skill_md_sha256": "00a83cc84f96111abc52c47c912ea397ccf318ba0b4682a7e9410bd39564f982"
+  },
+  {
+   "folder": "cash-flow-forecaster",
+   "files": 1,
+   "bytes": 7972,
+   "license": null,
+   "skill_md_sha256": "d54a82e499466d5241bdac29673e55dc592217b8f0e591587df5292cc298b46e"
+  },
+  {
+   "folder": "category-allocation-best-response",
+   "files": 4,
+   "bytes": 63280,
+   "license": null,
+   "skill_md_sha256": "b645bbc4cc55266894ef1719b290bb14ab03500159796fe1890110ac1f016b72"
+  },
+  {
+   "folder": "category-trend-analyzer",
+   "files": 1,
+   "bytes": 7437,
+   "license": null,
+   "skill_md_sha256": "a4fbc147d4a365a4cfc2fbd83422dd2ff791809106e8fc3270009bf6f74174b8"
+  },
+  {
+   "folder": "causal-inference-root-cause",
+   "files": 5,
+   "bytes": 68625,
+   "license": null,
+   "skill_md_sha256": "50fbbf9ed30853cecac687b165858b95b025998b990d485f186712027237977e"
+  },
+  {
+   "folder": "chain-estimation-decision-storytelling",
+   "files": 5,
+   "bytes": 64300,
+   "license": null,
+   "skill_md_sha256": "a49a81c3801421653cc0ab877a463e697e8bfe4941c849e610ad92166217123a"
+  },
+  {
+   "folder": "chain-roleplay-debate-synthesis",
+   "files": 5,
+   "bytes": 78347,
+   "license": null,
+   "skill_md_sha256": "ee0cbb378007daa42ac747cab43252d10243b7f4b7f2633271e3a9654ca3071d"
+  },
+  {
+   "folder": "chain-spec-risk-metrics",
+   "files": 5,
+   "bytes": 79305,
+   "license": null,
+   "skill_md_sha256": "d94bdf91d0599ed1e1ae099e8968f6063af5db864dbdb20cec67e3968934e889"
+  },
+  {
+   "folder": "character-creation",
+   "files": 12,
+   "bytes": 80496,
+   "license": null,
+   "skill_md_sha256": "e4dc2e3a3e78640e90dedb4d84d58fd19dab9bfd67dfc52976543845afb40775"
+  },
+  {
+   "folder": "check-analogy-novelty",
+   "files": 1,
+   "bytes": 3975,
+   "license": null,
+   "skill_md_sha256": "c451fb9494cabe955bb188054c9cd4372739f2ba3b6749212d4e59aae4d47114"
+  },
+  {
+   "folder": "check-corpus-readiness",
+   "files": 1,
+   "bytes": 1572,
+   "license": null,
+   "skill_md_sha256": "100bcbb9fee91d7bb4d5448237d3e0b8c8834c32ac4db0fcd7bced821aee512c"
+  },
+  {
+   "folder": "chef-assistant",
+   "files": 4,
+   "bytes": 65947,
+   "license": null,
+   "skill_md_sha256": "ae8ceb599ba8c0b57819440352710e115d5777f19f83edaa07b1505de18cc6e3"
+  },
+  {
+   "folder": "citation-form-check",
+   "files": 1,
+   "bytes": 4125,
+   "license": null,
+   "skill_md_sha256": "e7181b446b926027b027ad42f556e8f3b7df75aa48de9690d6a3360b1d67655c"
+  },
+  {
+   "folder": "claim-extractor",
+   "files": 1,
+   "bytes": 2001,
+   "license": null,
+   "skill_md_sha256": "066c5a4933f8752740d5864a4773003b6ef5bfa1eba304e25a14cc791198426a"
+  },
+  {
+   "folder": "classify-claim",
+   "files": 1,
+   "bytes": 2373,
+   "license": null,
+   "skill_md_sha256": "f324e3570f585d84b0e81b5361b0fa15591c8925aac8baf54655998de6e882ae"
+  },
+  {
+   "folder": "classify-post-to-section",
+   "files": 1,
+   "bytes": 2323,
+   "license": null,
+   "skill_md_sha256": "f39bcfab1e46512c3bbf842680b3dd800adaad1c8bd9e8c2c7956eb2e9b0b850"
+  },
+  {
+   "folder": "claude",
+   "files": 2,
+   "bytes": 5804,
+   "license": null,
+   "skill_md_sha256": "19822c37ce8f4b89470def80eca6cf588fbd13f0444f89520c3d0da9f91c1548"
+  },
+  {
+   "folder": "claymorphism",
+   "files": 2,
+   "bytes": 5121,
+   "license": "MIT",
+   "skill_md_sha256": "4eca069658e2615d3afd7e2bc9844f25fc917d037b6c70cab35a71deda0288c8"
+  },
+  {
+   "folder": "clean",
+   "files": 2,
+   "bytes": 5203,
+   "license": "MIT",
+   "skill_md_sha256": "2422a64f5037d8e3c16a04f657d295f82f0bbf528648e703ba32148f3f7d9526"
+  },
+  {
+   "folder": "climax",
+   "files": 1,
+   "bytes": 10271,
+   "license": null,
+   "skill_md_sha256": "1d73ab04b8ed9de110387dea09ca8f894d09a0f1417274752e28c1b22c21bfaf"
+  },
+  {
+   "folder": "closer-critique",
+   "files": 1,
+   "bytes": 4142,
+   "license": null,
+   "skill_md_sha256": "3884095c4ee22191cd718405c4299807bf96e646c488f894b0dedf8ced8cbcf1"
+  },
+  {
+   "folder": "cluster-corpus-by-theme",
+   "files": 1,
+   "bytes": 1871,
+   "license": null,
+   "skill_md_sha256": "83ecd90b52401da3f183751698e05c6c4a219ee95392398c9f253029e9b07cd5"
+  },
+  {
+   "folder": "code-data-analysis-scaffolds",
+   "files": 6,
+   "bytes": 72416,
+   "license": null,
+   "skill_md_sha256": "e6efd535f4e2fc54c13581cbb29f2d9e7e6729decff685fe075935d7041b4f9b"
+  },
+  {
+   "folder": "codex",
+   "files": 2,
+   "bytes": 5597,
+   "license": null,
+   "skill_md_sha256": "cfbaf5bc5ce1690dc58f5fb0df4a0981889ee22e68fee7d49e2cb81793a9b501"
+  },
+  {
+   "folder": "cognitive-design",
+   "files": 9,
+   "bytes": 105358,
+   "license": null,
+   "skill_md_sha256": "4dcb83ef3331852d85b87af93f719a95099e02991bc05b06b7c898e3e33f8b64"
+  },
+  {
+   "folder": "cognitive-fallacies-guard",
+   "files": 4,
+   "bytes": 23009,
+   "license": null,
+   "skill_md_sha256": "434900757966e51ca4de6b9cefcdac6f8030da3115554ffb17a6785647c31cdf"
+  },
+  {
+   "folder": "colorful",
+   "files": 2,
+   "bytes": 5087,
+   "license": "MIT",
+   "skill_md_sha256": "424229021bf637b8267ea1fabebde7b7bd921324b9add51b444a7fda75020c7b"
+  },
+  {
+   "folder": "combat-encounters",
+   "files": 1,
+   "bytes": 862,
+   "license": null,
+   "skill_md_sha256": "f7ae0494b19cc5f369dc8614e2c3d918cf7631741f450bdf1d15a53025fb8329"
+  },
+  {
+   "folder": "communication-storytelling",
+   "files": 6,
+   "bytes": 87639,
+   "license": null,
+   "skill_md_sha256": "dd6e083f1f820669f017cbb45b9232101d77f62593b92678ce06c9f4b20dd29a"
+  },
+  {
+   "folder": "company-classification-routing",
+   "files": 6,
+   "bytes": 103605,
+   "license": null,
+   "skill_md_sha256": "d14b910a0ad56cf5b48f8a261204f6c8826a303e27d8fee8c437b62b0807a4ff"
+  },
+  {
+   "folder": "component-extraction",
+   "files": 1,
+   "bytes": 8139,
+   "license": null,
+   "skill_md_sha256": "d7deb744480bb74896245befe3024c741ad6b343a7a7c51228fb1e8f51c71be9"
+  },
+  {
+   "folder": "compute-baseline",
+   "files": 1,
+   "bytes": 1846,
+   "license": null,
+   "skill_md_sha256": "7da75a7f76098ef1f40bfe52b66e26778e615c6e38fb4d0b4f85a8d637889644"
+  },
+  {
+   "folder": "concept-rediscovery-walk",
+   "files": 3,
+   "bytes": 30152,
+   "license": null,
+   "skill_md_sha256": "ce14b32c22485aeb4911c97043a22e19eead53394d5bbcfea2751654d9b3a549"
+  },
+  {
+   "folder": "conf-abstract-enrichment",
+   "files": 1,
+   "bytes": 11209,
+   "license": null,
+   "skill_md_sha256": "e060dad12272760bc5806af5cbb0d9be638e235e7a759828c6457b4c673ef186"
+  },
+  {
+   "folder": "conf-pipeline-orchestration",
+   "files": 1,
+   "bytes": 14696,
+   "license": null,
+   "skill_md_sha256": "16430adb1de1be387eef14c2e8ff790c7c4edd171b8ac5ae304878f23d7f124f"
+  },
+  {
+   "folder": "conf-preference-elicitation",
+   "files": 1,
+   "bytes": 13882,
+   "license": null,
+   "skill_md_sha256": "31708ca70eadf9dc3a69b0a491d65d6a35a8495174deacf06871f618aa3e7eec"
+  },
+  {
+   "folder": "conf-program-extraction",
+   "files": 1,
+   "bytes": 14637,
+   "license": null,
+   "skill_md_sha256": "b3059a147cdf8cfd2f2267f336d1527378997d05c76819d06ba8a6953286e95f"
+  },
+  {
+   "folder": "conf-schedule-optimization",
+   "files": 2,
+   "bytes": 26790,
+   "license": null,
+   "skill_md_sha256": "400b9f947a75bde61a9872a215f38b2b5fe8ec8f7fd033cc69e4534a32200866"
+  },
+  {
+   "folder": "conf-theme-clustering",
+   "files": 2,
+   "bytes": 20267,
+   "license": null,
+   "skill_md_sha256": "15b2ba7ba26dfaef9144a55f33b8da9a98091d34a7bb74c3014aca993950e158"
+  },
+  {
+   "folder": "constraint-based-creativity",
+   "files": 6,
+   "bytes": 96782,
+   "license": null,
+   "skill_md_sha256": "3cc048958d976a8a16ef34c1242259a36923393d46759087b77a095e8c61b569"
+  },
+  {
+   "folder": "contemporary",
+   "files": 2,
+   "bytes": 5239,
+   "license": "MIT",
+   "skill_md_sha256": "c9ec1b665d8b5df2eba4875319c46ebd8308de86b0e7701905ac6097a01fa2a4"
+  },
+  {
+   "folder": "corporate",
+   "files": 2,
+   "bytes": 5538,
+   "license": "MIT",
+   "skill_md_sha256": "2e4acf8cb18622e121b44d0b010c6c539dccd9cecc06b9c8c8767bee40f928ae"
+  },
+  {
+   "folder": "corporate-governance-analysis",
+   "files": 5,
+   "bytes": 51873,
+   "license": null,
+   "skill_md_sha256": "203c3bda146df1c09c48dca3026e7ff6adcc9bf05d3d32e3de61eada0ca65479"
+  },
+  {
+   "folder": "corporate-misalignment-finder",
+   "files": 3,
+   "bytes": 1437517,
+   "license": null,
+   "skill_md_sha256": "8fd0f21ca94b5bc65c334678b222552d27120eba304b0815f700596d7774cbc3"
+  },
+  {
+   "folder": "cosmic",
+   "files": 2,
+   "bytes": 4892,
+   "license": "MIT",
+   "skill_md_sha256": "3393c8503fde6f922b229d86c2d587df5e14a6f5ebabc8527ea8157ba9ae58b7"
+  },
+  {
+   "folder": "cost-of-capital-toolkit",
+   "files": 4,
+   "bytes": 123321,
+   "license": null,
+   "skill_md_sha256": "bcccb12a6836219a10f7edddfe74dee6add9256d2ff1e78f75a5fd01600e63d5"
+  },
+  {
+   "folder": "create-game-assets",
+   "files": 11,
+   "bytes": 37322,
+   "license": null,
+   "skill_md_sha256": "6e023c9f98b1cb292972c05803b624bc8820ca17919176384b2b707c48e53194"
+  },
+  {
+   "folder": "creative",
+   "files": 2,
+   "bytes": 4938,
+   "license": "MIT",
+   "skill_md_sha256": "adb696038742d16f44e44d4873f9b802d05d2cd9ae7ab5e3ac1024af9670380f"
+  },
+  {
+   "folder": "cross-poster-blurb",
+   "files": 1,
+   "bytes": 2769,
+   "license": null,
+   "skill_md_sha256": "c2f38fccc63a26a1fd902ca2c9661b4f44d5674f29c8410abbad93fe95c61c51"
+  },
+  {
+   "folder": "cross-ref-topic-ledger",
+   "files": 1,
+   "bytes": 2413,
+   "license": null,
+   "skill_md_sha256": "a0034eddef1784b2a3714d7235e17088d07f7665c76884d743c7ba0cd5c4ec73"
+  },
+  {
+   "folder": "cross-reference-claim",
+   "files": 1,
+   "bytes": 2070,
+   "license": null,
+   "skill_md_sha256": "06caeb51672721514b8d82c2aeff6e60b8a54f87a0c735969a8f6ac922618632"
+  },
+  {
+   "folder": "cuckold-cuckquean",
+   "files": 1,
+   "bytes": 22374,
+   "license": null,
+   "skill_md_sha256": "3eddf72c95c910c9a22981adcc5075f6411470dedef3310f708760ab5bf71a2f"
+  },
+  {
+   "folder": "cum-play",
+   "files": 5,
+   "bytes": 41107,
+   "license": null,
+   "skill_md_sha256": "ca8e0eafa726fad710161d37bc5db1ab660d59ef2527d13db2553a59959eaf01"
+  },
+  {
+   "folder": "cunnilingus",
+   "files": 2,
+   "bytes": 20299,
+   "license": null,
+   "skill_md_sha256": "23c307d80d55b61021a135a10f34c453edd1ce0a4945f38204e638fd48e1eb79"
+  },
+  {
+   "folder": "d3-visualization",
+   "files": 10,
+   "bytes": 95388,
+   "license": null,
+   "skill_md_sha256": "0daff2c5ef4064d7a556e2399cdace325ec4e47d0e0c1602d2fd389f24f02a53"
+  },
+  {
+   "folder": "data-schema-knowledge-modeling",
+   "files": 4,
+   "bytes": 44266,
+   "license": null,
+   "skill_md_sha256": "8f88196469da29355bd6f2dfa08852e6b11fdcaaa37e21cce98fd6512abac37a"
+  },
+  {
+   "folder": "dcf-valuation-engine",
+   "files": 2,
+   "bytes": 31905,
+   "license": null,
+   "skill_md_sha256": "74542d57852ff98c826d4f7cd3f466e2fee2a198bf668b12d1820f26f8aec527"
+  },
+  {
+   "folder": "debt-design",
+   "files": 6,
+   "bytes": 117530,
+   "license": null,
+   "skill_md_sha256": "901166f4f91ded5fa2087a2ff8fe0c288dd7a321f8b3f1adf20fe6c7602609a2"
+  },
+  {
+   "folder": "decision-audit",
+   "files": 2,
+   "bytes": 15832,
+   "license": null,
+   "skill_md_sha256": "b127c66a4b25702467d09abede445a97cee10937da211552db18f6cf32f6115d"
+  },
+  {
+   "folder": "decision-matrix",
+   "files": 4,
+   "bytes": 50846,
+   "license": null,
+   "skill_md_sha256": "4d2443b2fe6c4a1f7167dd3fea5c1f9a1c1a75fddecd8abbe9ee648a88714cb6"
+  },
+  {
+   "folder": "decomposition-reconstruction",
+   "files": 4,
+   "bytes": 52751,
+   "license": null,
+   "skill_md_sha256": "7dd108b5ce0aa2ec08552698ed500cd6ddbdd568e77b278f703b28d4a7915102"
+  },
+  {
+   "folder": "dedupe-against-corpus",
+   "files": 1,
+   "bytes": 3528,
+   "license": null,
+   "skill_md_sha256": "18de51748a696dbe46befbdcf8a5473958539cfc92e528af06e2d572bd5a8c53"
+  },
+  {
+   "folder": "defold-core",
+   "files": 5,
+   "bytes": 60079,
+   "license": null,
+   "skill_md_sha256": "d5f177ecd84a67b61a5df2605e3547fcb396a5ff325b3d775cadcd4a08d3e791"
+  },
+  {
+   "folder": "deliberation-debate-red-teaming",
+   "files": 4,
+   "bytes": 53841,
+   "license": null,
+   "skill_md_sha256": "523b111bebe915bb2b3c049f9c4325543892fed5a20e1991f9cd9e24dbdf18b1"
+  },
+  {
+   "folder": "derive-section-voice-overlay",
+   "files": 1,
+   "bytes": 3724,
+   "license": null,
+   "skill_md_sha256": "6683e9e6cd4d06e5867f9813d321deb64106b630a7e9d34e90848a0fcfaa3414"
+  },
+  {
+   "folder": "design-evaluation-audit",
+   "files": 4,
+   "bytes": 23642,
+   "license": null,
+   "skill_md_sha256": "20dbef8d96e4dc7535bf5b5b7a34e95c749c977559c263abca5d26c211c718a6"
+  },
+  {
+   "folder": "design-of-experiments",
+   "files": 4,
+   "bytes": 64578,
+   "license": null,
+   "skill_md_sha256": "6a627748cb4575a382d9156d81ccb9b8de61bc3ec47b6ba1b7dcdca154a612dc"
+  },
+  {
+   "folder": "dialectical-mapping-steelmanning",
+   "files": 4,
+   "bytes": 70371,
+   "license": null,
+   "skill_md_sha256": "94864f3168eb781734fbff914c2c736d146bb8c828c7d9940aa35dbe7b3eff60"
+  },
+  {
+   "folder": "dialogue-systems",
+   "files": 3,
+   "bytes": 24145,
+   "license": null,
+   "skill_md_sha256": "4df2872fc43e66c9f1844ffceb1479a08d670cff6a7e01e46454fda455a2c621"
+  },
+  {
+   "folder": "discovery-interviews-surveys",
+   "files": 4,
+   "bytes": 46928,
+   "license": null,
+   "skill_md_sha256": "7bfb23605bc2bc29f239a8d228c56672cbaabdbdf1a4b91255b3d3d1afbf98c4"
+  },
+  {
+   "folder": "dithered",
+   "files": 2,
+   "bytes": 5290,
+   "license": "MIT",
+   "skill_md_sha256": "2097b8bdff6828c202856b12e0d3b4d42fb32e2aeca361394d79d10493e08672"
+  },
+  {
+   "folder": "domain-research-health-science",
+   "files": 4,
+   "bytes": 85464,
+   "license": null,
+   "skill_md_sha256": "0b67774de69c354e8aee752ae0286fcc36468f525c0179832447eb2006c33a5d"
+  },
+  {
+   "folder": "doodle",
+   "files": 2,
+   "bytes": 5132,
+   "license": "MIT",
+   "skill_md_sha256": "25b624dde85ac765b67e41e9e40dd6601c5087374a1af73913840cfaeff2382a"
+  },
+  {
+   "folder": "dramatic",
+   "files": 2,
+   "bytes": 5006,
+   "license": "MIT",
+   "skill_md_sha256": "0eef30bcd6617725e7b4b71b5a03cc555945e2d5785870ca8eec4f9756b15e0f"
+  },
+  {
+   "folder": "ebitengine-game",
+   "files": 31,
+   "bytes": 209733,
+   "license": null,
+   "skill_md_sha256": "b6b3d5d20d0df515afb9f694a6ef5d6e5333688dba5045a754dad7ca6a39e20b"
+  },
+  {
+   "folder": "edge-tts-chinese-roleplay",
+   "files": 1,
+   "bytes": 11974,
+   "license": null,
+   "skill_md_sha256": "40722b9c4e1478d1667b96f970d65e83dbaf073c775330615cfb1432962d001d"
+  },
+  {
+   "folder": "editorial",
+   "files": 2,
+   "bytes": 5194,
+   "license": "MIT",
+   "skill_md_sha256": "132941e9dcc911519004605a49543f93e00dc2dec249790dbbdbe2fa810ed348"
+  },
+  {
+   "folder": "embedding-fusion-strategy",
+   "files": 4,
+   "bytes": 41612,
+   "license": null,
+   "skill_md_sha256": "b7d0b4a29220764f9711b5d329e6c7583a0c365ecaac00e53536bc2ef1f7f793"
+  },
+  {
+   "folder": "enterprise",
+   "files": 2,
+   "bytes": 5923,
+   "license": "MIT",
+   "skill_md_sha256": "21133610f3afbe0a934bd86bf27b3dc1e223ed30e23e314fc494502c122f088b"
+  },
+  {
+   "folder": "environmental-scanning-foresight",
+   "files": 4,
+   "bytes": 56909,
+   "license": null,
+   "skill_md_sha256": "6fe4fef6afc4a9dad4327b9ff6c32cc6a86603e434bb38014d5e524b39867bb5"
+  },
+  {
+   "folder": "equivariant-architecture-designer",
+   "files": 4,
+   "bytes": 25788,
+   "license": null,
+   "skill_md_sha256": "873589ca4d6f652e0d4c55e3da4464e069aec1719520343e2a0921f016a4008d"
+  },
+  {
+   "folder": "erotic-massage",
+   "files": 1,
+   "bytes": 11473,
+   "license": null,
+   "skill_md_sha256": "50b0459166c679a0e9ff1cdf919ec88d2307384607b85135606b4c5d5fa0f274"
+  },
+  {
+   "folder": "estimation-fermi",
+   "files": 4,
+   "bytes": 51585,
+   "license": null,
+   "skill_md_sha256": "3c19de6fe8f9cf8fff9cb3a618bf742d4495ed55da473b28fd81d3926ebd7496"
+  },
+  {
+   "folder": "ethics-safety-impact",
+   "files": 4,
+   "bytes": 66508,
+   "license": null,
+   "skill_md_sha256": "cc0085a604a9556f172271f0afaf3c6ffef2a21be08552841b549c79fdc0d1a4"
+  },
+  {
+   "folder": "evaluation-rubrics",
+   "files": 4,
+   "bytes": 61839,
+   "license": null,
+   "skill_md_sha256": "b201ef4f9140ce12a3583913383699e887ba0831ca78b2ecd6f8833c73e970eb"
+  },
+  {
+   "folder": "exhibitionism-voyeurism",
+   "files": 4,
+   "bytes": 37814,
+   "license": null,
+   "skill_md_sha256": "e20fc0bfcf38b34bb54eff998d2a5dfd583861daf93ec6f4bcecbae01290bdd8"
+  },
+  {
+   "folder": "expected-value",
+   "files": 4,
+   "bytes": 62327,
+   "license": null,
+   "skill_md_sha256": "8bd8f3f43995edc10b7af0e770a17d0040da52e89eea0b7943f06d809e24f73a"
+  },
+  {
+   "folder": "experiential-kolb-teaching",
+   "files": 1,
+   "bytes": 8856,
+   "license": null,
+   "skill_md_sha256": "8c440305b1e7a648935084f3a47a8d6d8db31a9fe8d8dadc97a63d0d12d48b3e"
+  },
+  {
+   "folder": "expressive",
+   "files": 2,
+   "bytes": 5223,
+   "license": "MIT",
+   "skill_md_sha256": "87b29966074c5147830660bf7b0a8c7c43d7e9dce3b8659cf3135e33b3d41273"
+  },
+  {
+   "folder": "extract-thread-spine",
+   "files": 1,
+   "bytes": 3879,
+   "license": null,
+   "skill_md_sha256": "b5c4b7b0f738cc64725e07174258ce8be956b2a80952363a71ed1712d18e1932"
+  },
+  {
+   "folder": "facilitation-patterns",
+   "files": 4,
+   "bytes": 66847,
+   "license": null,
+   "skill_md_sha256": "715cc4c797bf793a361822541e768c7bf70fde7a02b6850d6708b8f6eb1e1685"
+  },
+  {
+   "folder": "fantasy",
+   "files": 2,
+   "bytes": 4948,
+   "license": "MIT",
+   "skill_md_sha256": "15cf65a5840f21d905a413e1c233e187650a63a3aed4a4c78e6f528fa451dc41"
+  },
+  {
+   "folder": "fantasy-world-building",
+   "files": 1,
+   "bytes": 8698,
+   "license": null,
+   "skill_md_sha256": "afaa802c1bc9611a9d072e12cb18ce600251687b4d53d494da008bbae784da9e"
+  },
+  {
+   "folder": "fetch-arxiv-recent",
+   "files": 1,
+   "bytes": 11329,
+   "license": null,
+   "skill_md_sha256": "2b6bcbfdc021035919129973410f3f05426e1c9b90177c41b1185d8f6f054c1d"
+  },
+  {
+   "folder": "fetch-preprint-recent",
+   "files": 1,
+   "bytes": 7452,
+   "license": null,
+   "skill_md_sha256": "288d5f9c21a122ec39534e16aca30f279eb9b092d514a2d2b73bd75cd3985d01"
+  },
+  {
+   "folder": "fetch-public-page-stats",
+   "files": 1,
+   "bytes": 2014,
+   "license": null,
+   "skill_md_sha256": "171fc70aed20ba1a3d1d37533add45354a10a247eb157bbd3ecbae0fb5009027"
+  },
+  {
+   "folder": "fetch-pubmed-recent",
+   "files": 1,
+   "bytes": 8971,
+   "license": null,
+   "skill_md_sha256": "6d32f947b2240a7b63deb87ef0954da56a0ce45f27fa1c86cca350536c2bd8ed"
+  },
+  {
+   "folder": "fetch-substack-stats",
+   "files": 1,
+   "bytes": 6282,
+   "license": null,
+   "skill_md_sha256": "830fbc0286f4735577ae06acb73215a416dea5524a0bf421716aeef3a9693cf8"
+  },
+  {
+   "folder": "fetch-watchlist-sources",
+   "files": 1,
+   "bytes": 2524,
+   "license": null,
+   "skill_md_sha256": "6f46b63f62ce27b2e66e43f27f2bf8204a758fd96875512498c5328c710fbea8"
+  },
+  {
+   "folder": "fiction",
+   "files": 2,
+   "bytes": 5366,
+   "license": null,
+   "skill_md_sha256": "cc71b9a48884bed6d468a772fe4bf62b93f584d7b196e9ab62f72008e5a64867"
+  },
+  {
+   "folder": "financial-data-sourcing",
+   "files": 9,
+   "bytes": 91340,
+   "license": null,
+   "skill_md_sha256": "b5227365e83896ab7bed6414b6b42b8a50dca6842243550bbb290c7a4242b8b8"
+  },
+  {
+   "folder": "financial-statement-normalization",
+   "files": 2,
+   "bytes": 52253,
+   "license": null,
+   "skill_md_sha256": "1dfe8ae119c37feac62b5da5782955c06bf5c13b9a37b45b29fc07760c9cf39a"
+  },
+  {
+   "folder": "financial-unit-economics",
+   "files": 4,
+   "bytes": 53669,
+   "license": null,
+   "skill_md_sha256": "fc27cbba4f54b6e80767492babf46c303e0842279515d3651c37acf53687991e"
+  },
+  {
+   "folder": "fingering",
+   "files": 2,
+   "bytes": 23513,
+   "license": null,
+   "skill_md_sha256": "429207c7a3f2139350d3968e0935027a9636152aefcf6492e8c0499ef5d2c342"
+  },
+  {
+   "folder": "firecrawl",
+   "files": 3,
+   "bytes": 16579,
+   "license": null,
+   "skill_md_sha256": "bb8af1c77b34a14e6d1d43587d3611af5f6b0c2cd89e0da997be1c53dfc58ef8"
+  },
+  {
+   "folder": "firecrawl-agent",
+   "files": 1,
+   "bytes": 4836,
+   "license": null,
+   "skill_md_sha256": "494a8a00cd9bc56b8bbfb0a37f82099b9d405cae6b0ee9c4898032cb1b06de63"
+  },
+  {
+   "folder": "firecrawl-alexandria",
+   "files": 1,
+   "bytes": 6239,
+   "license": null,
+   "skill_md_sha256": "f8e6bc212383fe51c436d87c5968a3ce17c2fac612caee54f3f97444be11d761"
+  },
+  {
+   "folder": "firecrawl-build",
+   "files": 7,
+   "bytes": 15981,
+   "license": "ISC",
+   "skill_md_sha256": "6c52fd79c4322ba9f0cf560fc28c9c9ee961d1cd0d930b7656b61449ff693d2b"
+  },
+  {
+   "folder": "firecrawl-build-interact",
+   "files": 1,
+   "bytes": 2924,
+   "license": "ISC",
+   "skill_md_sha256": "cb28225617a633afef90b03a928c4d22b64dd1672b5c41f98792577df1c2bf84"
+  },
+  {
+   "folder": "firecrawl-build-onboarding",
+   "files": 4,
+   "bytes": 7407,
+   "license": "ISC",
+   "skill_md_sha256": "49858ccd6ec157c8b5ece3b7dbefdb4cb7b5f31378dab041eac77088cf3058aa"
+  },
+  {
+   "folder": "firecrawl-build-scrape",
+   "files": 2,
+   "bytes": 6121,
+   "license": "ISC",
+   "skill_md_sha256": "d8cf8df8221b8d8216346ea4b70ea714f89bc62c4686ab406b115c34227386d1"
+  },
+  {
+   "folder": "firecrawl-build-search",
+   "files": 1,
+   "bytes": 4295,
+   "license": "ISC",
+   "skill_md_sha256": "3a59f9b9686b786e080a7a8aee5092e0587f2180cea3618f1435343969987dff"
+  },
+  {
+   "folder": "firecrawl-business-contacts",
+   "files": 1,
+   "bytes": 2617,
+   "license": "ISC",
+   "skill_md_sha256": "6a508f4099d0afcff11226f549ead3460805cf09ddcf207f52726331cb8af673"
+  },
+  {
+   "folder": "firecrawl-company-directories",
+   "files": 1,
+   "bytes": 2347,
+   "license": "ISC",
+   "skill_md_sha256": "f338d3c5f35de3af49545ce431a6007778e206a23e24a27bd29aaf0ce917ee2b"
+  },
+  {
+   "folder": "firecrawl-competitive-intel",
+   "files": 1,
+   "bytes": 2413,
+   "license": "ISC",
+   "skill_md_sha256": "a73942c75fa84a520b858ad5eff72550e1d8a21824be27e36d5ba544e2c18d15"
+  },
+  {
+   "folder": "firecrawl-crawl",
+   "files": 1,
+   "bytes": 1876,
+   "license": null,
+   "skill_md_sha256": "f4f2b262564c1532fa210b29fe783213fd41c5a1169b0a7b43c3dfb5dbdd706c"
+  },
+  {
+   "folder": "firecrawl-dashboard-reporting",
+   "files": 1,
+   "bytes": 2412,
+   "license": "ISC",
+   "skill_md_sha256": "2ac70656a7567ac0cfaa3f470918f1a90d046263273ec4409fc6b39422a1949a"
+  },
+  {
+   "folder": "firecrawl-deep-research",
+   "files": 1,
+   "bytes": 5595,
+   "license": "ISC",
+   "skill_md_sha256": "dfd224ee3eed753bde0f4eb1e4854e4f430a3c17a6c1b4a81664986eabe2dcb3"
+  },
+  {
+   "folder": "firecrawl-demo-walkthrough",
+   "files": 1,
+   "bytes": 2217,
+   "license": "ISC",
+   "skill_md_sha256": "8d32a50f6b2b66a78db69e1bf68f9e7e9fd51e5cc5ea62bdad025ddd79745a8b"
+  },
+  {
+   "folder": "firecrawl-developer-index",
+   "files": 2,
+   "bytes": 11520,
+   "license": null,
+   "skill_md_sha256": "021b2701e0b555eef2b738fccc2718294eae45676653a6cb1c02dce624b88fa8"
+  },
+  {
+   "folder": "firecrawl-download",
+   "files": 1,
+   "bytes": 2038,
+   "license": null,
+   "skill_md_sha256": "1127c7d3977794bcb8618e218d0d07a1cfda59da5ab4d9f52a731c45292807f4"
+  },
+  {
+   "folder": "firecrawl-fantasy-sports",
+   "files": 1,
+   "bytes": 3470,
+   "license": "ISC",
+   "skill_md_sha256": "d38b687524bc3da33e9e196f68242257f910650521ed780735d6545d00025295"
+  },
+  {
+   "folder": "firecrawl-interact",
+   "files": 1,
+   "bytes": 2961,
+   "license": null,
+   "skill_md_sha256": "548d891f416070c22d8dfb2347b1a5baf92b3fc3b2ee676e6fd09295b8344a57"
+  },
+  {
+   "folder": "firecrawl-job-postings",
+   "files": 1,
+   "bytes": 2448,
+   "license": "ISC",
+   "skill_md_sha256": "20ded1aac4746ef2f435513c176cd537abd70d9c7ea62d477266f352a2951448"
+  },
+  {
+   "folder": "firecrawl-knowledge-base",
+   "files": 1,
+   "bytes": 2446,
+   "license": "ISC",
+   "skill_md_sha256": "33ec3a6223b07f7dd486e08d829ed3be68bf5e4ad29ccdfcdf26d2058f043723"
+  },
+  {
+   "folder": "firecrawl-knowledge-ingest",
+   "files": 1,
+   "bytes": 2369,
+   "license": "ISC",
+   "skill_md_sha256": "626f9f4425f96209c7d73776a88cefcd91104a241abccbb883440f7ac899b94b"
+  },
+  {
+   "folder": "firecrawl-lead-gen",
+   "files": 1,
+   "bytes": 5137,
+   "license": "ISC",
+   "skill_md_sha256": "68dee82fad3b78c5452f031fd31469579497c6ea4d336055b29d12af4b578e44"
+  },
+  {
+   "folder": "firecrawl-lead-research",
+   "files": 2,
+   "bytes": 5470,
+   "license": "ISC",
+   "skill_md_sha256": "3060162192c09f60057838d3b6cf9db1b5b061fe0e02ae0d348210ff60bd04bf"
+  },
+  {
+   "folder": "firecrawl-map",
+   "files": 1,
+   "bytes": 1661,
+   "license": null,
+   "skill_md_sha256": "0697e27b5cafa11987235415c556b625e04dd562a295468041d792ea42af06b8"
+  },
+  {
+   "folder": "firecrawl-market-research",
+   "files": 1,
+   "bytes": 2294,
+   "license": "ISC",
+   "skill_md_sha256": "9422a3c330dcb1bca63743a57a282a57ce1fe0bcc3722c57a36709faf7baf28b"
+  },
+  {
+   "folder": "firecrawl-monitor",
+   "files": 3,
+   "bytes": 12853,
+   "license": null,
+   "skill_md_sha256": "78547a04d0481497d0ad5ed7e8006b66a0f9168367f70ead75838240c470ffa1"
+  },
+  {
+   "folder": "firecrawl-parse",
+   "files": 1,
+   "bytes": 1771,
+   "license": null,
+   "skill_md_sha256": "bb6a1aba463de0b11314e3a63067f8c414a85019248f3de3f753de07e1fad700"
+  },
+  {
+   "folder": "firecrawl-qa",
+   "files": 1,
+   "bytes": 2319,
+   "license": "ISC",
+   "skill_md_sha256": "9419f76100d9492389a05feb34a021f1e525047ed326cbd06b7b185b263faca5"
+  },
+  {
+   "folder": "firecrawl-research-index",
+   "files": 1,
+   "bytes": 10138,
+   "license": null,
+   "skill_md_sha256": "abf7ff6d73e1dfd6d958ac9ad6eee6a9abee53326c21a476ff2f394fa60c09c5"
+  },
+  {
+   "folder": "firecrawl-research-papers",
+   "files": 1,
+   "bytes": 7224,
+   "license": "ISC",
+   "skill_md_sha256": "e93996e2209ad5927fdccac011c7b68c596cae70d17334f3e48cb880015088cd"
+  },
+  {
+   "folder": "firecrawl-scrape",
+   "files": 2,
+   "bytes": 12730,
+   "license": null,
+   "skill_md_sha256": "98c9b2cc2944270caba6c73e4ea9dbb38c7af73b6bfb35ab9ad70f7e8ee79170"
+  },
+  {
+   "folder": "firecrawl-search",
+   "files": 1,
+   "bytes": 14043,
+   "license": null,
+   "skill_md_sha256": "86eff5f134da2e35a22aabea79013d0d1eca518c0ad3761fb3eae47ffcddc2d2"
+  },
+  {
+   "folder": "firecrawl-seo-audit",
+   "files": 1,
+   "bytes": 4608,
+   "license": "ISC",
+   "skill_md_sha256": "6d63f47166836081730be75bfda91c274ea5f1216218c185f1f9131fd1d90f5a"
+  },
+  {
+   "folder": "firecrawl-shop",
+   "files": 1,
+   "bytes": 2430,
+   "license": "ISC",
+   "skill_md_sha256": "1d9652f9002c60e8beb1c307229c5eb07f4cc2d69ca03387780755fcaf098911"
+  },
+  {
+   "folder": "firecrawl-website-design-clone",
+   "files": 2,
+   "bytes": 6078,
+   "license": "ISC",
+   "skill_md_sha256": "87ca3c788fd56a3703945865eba6c6e93912683804426ce7dcb45b35e9f936b2"
+  },
+  {
+   "folder": "firecrawl-workflows",
+   "files": 2,
+   "bytes": 8088,
+   "license": "ISC",
+   "skill_md_sha256": "e56aff80923c4132ee214230158ccf356d8f39153357af9e1563a63ad0e25790"
+  },
+  {
+   "folder": "flag-boundary-break",
+   "files": 1,
+   "bytes": 2313,
+   "license": null,
+   "skill_md_sha256": "8acfd366491dea5c3595dd86b42d5810c3ddb2d0574a4aa02c44b0a128ad5c2c"
+  },
+  {
+   "folder": "flat",
+   "files": 2,
+   "bytes": 5448,
+   "license": "MIT",
+   "skill_md_sha256": "a1c7b6d33192d434b581b87c7ecb9692cedb238efe93eea6ddbf9616785ec471"
+  },
+  {
+   "folder": "focal-point-finder",
+   "files": 2,
+   "bytes": 20122,
+   "license": null,
+   "skill_md_sha256": "9840d3077dd19ca9c769fec3ea5c276b74b28ab2cb722074a582a41ab0e5131a"
+  },
+  {
+   "folder": "focus-timeboxing-8020",
+   "files": 4,
+   "bytes": 54262,
+   "license": null,
+   "skill_md_sha256": "f035fdb48003c491029b2f7f35a14841430bb171c1049e5f2da8f1b7d590a262"
+  },
+  {
+   "folder": "forecast-premortem",
+   "files": 4,
+   "bytes": 41667,
+   "license": null,
+   "skill_md_sha256": "de2b86cdcc159e474df95386b631c466f9a567efadf2284332a2fa7354681ed6"
+  },
+  {
+   "folder": "foreplay",
+   "files": 1,
+   "bytes": 10306,
+   "license": null,
+   "skill_md_sha256": "2e5145e45974e7d7602ee4e5af63be27ca3e43783ab0dd9477361d1b52bc98d4"
+  },
+  {
+   "folder": "forgotten-elements-reminder",
+   "files": 1,
+   "bytes": 3054,
+   "license": null,
+   "skill_md_sha256": "363a7e92b9ce23b2c331e3248793ae2450372b13be3e291749929635cf8467c9"
+  },
+  {
+   "folder": "fps-shooter",
+   "files": 2,
+   "bytes": 14098,
+   "license": null,
+   "skill_md_sha256": "d8650c874bb25651c57d8fa12c6421a83c1f4dcbac7fe3db7e09c95cca2215d7"
+  },
+  {
+   "folder": "friendly",
+   "files": 2,
+   "bytes": 5099,
+   "license": "MIT",
+   "skill_md_sha256": "1521b9be47d7d73f311df3922f7cce3fb4ad520e8b09f716115a33c258c7260a"
+  },
+  {
+   "folder": "futuristic",
+   "files": 2,
+   "bytes": 4917,
+   "license": "MIT",
+   "skill_md_sha256": "940992fe1fa8fa660d9108752378d6ada7f4261edc9600aab85291c26c9cc997"
+  },
+  {
+   "folder": "game-ai",
+   "files": 3,
+   "bytes": 22213,
+   "license": null,
+   "skill_md_sha256": "5b36c3d22fbe60b3fdfd4baefaee4a8781cb1067a7ef7fa638cb04b4455491ca"
+  },
+  {
+   "folder": "game-docs",
+   "files": 8,
+   "bytes": 63204,
+   "license": null,
+   "skill_md_sha256": "210b192c944357ca24dcc6ca8054a1138f1f60667d0d8a256d26f51fe1873294"
+  },
+  {
+   "folder": "game-feel",
+   "files": 2,
+   "bytes": 15096,
+   "license": null,
+   "skill_md_sha256": "a3591662e732f1540887570f584bd18778f4f728708afa013a33e20bcc949a06"
+  },
+  {
+   "folder": "game-jam",
+   "files": 1,
+   "bytes": 9717,
+   "license": null,
+   "skill_md_sha256": "4d76a404c1ccd2439459620295e2aa934e9e48da60d03df0d435301497774d48"
+  },
+  {
+   "folder": "game-ui-ux",
+   "files": 2,
+   "bytes": 17670,
+   "license": null,
+   "skill_md_sha256": "69140650cd9a28dc208bd1540358f47829aabb3f0834311c3d39b7a451e8b163"
+  },
+  {
+   "folder": "generate-analogy-set",
+   "files": 1,
+   "bytes": 4877,
+   "license": null,
+   "skill_md_sha256": "c76426b7a1e9c71727ffdf52593995b9e3e33b9b7369aa0fb540f9309fdd6819"
+  },
+  {
+   "folder": "genomics-viz",
+   "files": 1,
+   "bytes": 11071,
+   "license": null,
+   "skill_md_sha256": "8d61770cca81659ca620e8187c2978c143346a06614dbe0acdcd8160c64cebcd"
+  },
+  {
+   "folder": "geometric",
+   "files": 2,
+   "bytes": 4953,
+   "license": "MIT",
+   "skill_md_sha256": "9f2a21ec6420f8765db8e23e14cbfdce0f8d132cb19e87bd3c4099ad70280ed1"
+  },
+  {
+   "folder": "geometric-algebraic-bridge",
+   "files": 3,
+   "bytes": 31516,
+   "license": null,
+   "skill_md_sha256": "eb406e3ba882f7c86d08feb239966ca0d79443a47822b870a2c1da799670d536"
+  },
+  {
+   "folder": "getting-started-guide",
+   "files": 1,
+   "bytes": 4906,
+   "license": null,
+   "skill_md_sha256": "32335d38934c4ab9c9d548286d357572fc6d4b7056442de95984156aa54273c2"
+  },
+  {
+   "folder": "glassmorphism",
+   "files": 2,
+   "bytes": 5485,
+   "license": "MIT",
+   "skill_md_sha256": "aa8057f8e81f8dafa63ef80e5dc4870b4b74229c552a4958623da5bf25fb7b76"
+  },
+  {
+   "folder": "glossary-alignment-check",
+   "files": 1,
+   "bytes": 2367,
+   "license": null,
+   "skill_md_sha256": "8aeb882cb0b83eb8a9ac37ab5bbffbceba01454890cf55930a22e68772433f18"
+  },
+  {
+   "folder": "goal-reset-proposal",
+   "files": 1,
+   "bytes": 2261,
+   "license": null,
+   "skill_md_sha256": "5f98b9175aaddfad408980ebc979f439581348432d4f237865e7275f716d8724"
+  },
+  {
+   "folder": "godot-2d-movement",
+   "files": 3,
+   "bytes": 14915,
+   "license": null,
+   "skill_md_sha256": "efd1a178184275e5870596e69fdabc84b4daf664cd4f324905d7f1e433fe0baa"
+  },
+  {
+   "folder": "godot-3d-essentials",
+   "files": 3,
+   "bytes": 17479,
+   "license": null,
+   "skill_md_sha256": "5955e7c95c59961cda0957c3dac2365382ccdd89a78851a02c5cb578daa3fec7"
+  },
+  {
+   "folder": "godot-animation",
+   "files": 3,
+   "bytes": 15120,
+   "license": null,
+   "skill_md_sha256": "9010eaffda19ca17a3671097a327c7c6845603f2528c2a16b0eda7adc5ef7a9a"
+  },
+  {
+   "folder": "godot-audio",
+   "files": 3,
+   "bytes": 13211,
+   "license": null,
+   "skill_md_sha256": "191b743fbaca3ebc4fcb30d39aa15b39eb64052dd4e5594e961624ade05e9f56"
+  },
+  {
+   "folder": "godot-csharp",
+   "files": 2,
+   "bytes": 13012,
+   "license": null,
+   "skill_md_sha256": "335e97176fb69e718b81462afca1ec694db8ebbe63ab020935e484fd804f300d"
+  },
+  {
+   "folder": "godot-export",
+   "files": 2,
+   "bytes": 12242,
+   "license": null,
+   "skill_md_sha256": "0861e1d9204c33110f8f729b221641584ec43a76b028da7ada7a34f6aa2137b3"
+  },
+  {
+   "folder": "godot-gdscript",
+   "files": 3,
+   "bytes": 12985,
+   "license": null,
+   "skill_md_sha256": "a8b29cb9d2fb66ca96e822d4c95e828806d18829d6fd04213059459c70bd45e4"
+  },
+  {
+   "folder": "godot-gdscript-headless-testing",
+   "files": 1,
+   "bytes": 7772,
+   "license": null,
+   "skill_md_sha256": "8f817a05c6e3c3f34c2c64271dae2acb0465f50c6b173c1f836393c532f1efb5"
+  },
+  {
+   "folder": "godot-multiplayer",
+   "files": 2,
+   "bytes": 16766,
+   "license": null,
+   "skill_md_sha256": "0549fa69506f8204fc30f578d28143b36ab5e8537189b3dbaf8f5280c4c6fa3f"
+  },
+  {
+   "folder": "godot-nodes-scenes",
+   "files": 3,
+   "bytes": 67304,
+   "license": null,
+   "skill_md_sha256": "4ac964c1351db1ea29d05ab72891e6ca02e044026edf92f63a98198770a192d4"
+  },
+  {
+   "folder": "godot-physics",
+   "files": 2,
+   "bytes": 14646,
+   "license": null,
+   "skill_md_sha256": "3dee5fc83be1a940f0a6bbdb27c07e35cd71aa838a6b02e3e155270ff5ef324b"
+  },
+  {
+   "folder": "godot-resources",
+   "files": 2,
+   "bytes": 11485,
+   "license": null,
+   "skill_md_sha256": "d15ac3c84af58a86d12e2a9f7bcf1d23d298348d1118a3fa479ae1cb2e16263e"
+  },
+  {
+   "folder": "godot-shaders",
+   "files": 2,
+   "bytes": 13336,
+   "license": null,
+   "skill_md_sha256": "ea6233ccdf34d8d1defdb6a9d83d9df84e14b4317e3ae95855577e7aea628847"
+  },
+  {
+   "folder": "godot-signals-groups",
+   "files": 2,
+   "bytes": 12999,
+   "license": null,
+   "skill_md_sha256": "da4a2f5df6dc7b70a2533e25bf504113eda0746689d8d78f523a2be5380b8025"
+  },
+  {
+   "folder": "godot-tilemap",
+   "files": 2,
+   "bytes": 13202,
+   "license": null,
+   "skill_md_sha256": "e130bf3d6c2be5ef5570759d86cf830470013e4d4fd96ecb420d8f91a96c9442"
+  },
+  {
+   "folder": "godot-ui-control",
+   "files": 2,
+   "bytes": 14811,
+   "license": null,
+   "skill_md_sha256": "aaca3aa929d5889de1ef2b4bfe807522726f49939b1e932b8910526c93462f14"
+  },
+  {
+   "folder": "gradient",
+   "files": 2,
+   "bytes": 5034,
+   "license": "MIT",
+   "skill_md_sha256": "384734c2c5b049206985b8f5df16dc58e6ed750d0fc97cc14d6e25fe34e5340d"
+  },
+  {
+   "folder": "grant-proposal-assistant",
+   "files": 4,
+   "bytes": 26807,
+   "license": null,
+   "skill_md_sha256": "984ddfd6f15adb3d43a0f942c89841bf505afdbde17882245f7069433419be89"
+  },
+  {
+   "folder": "graphrag-evaluation",
+   "files": 4,
+   "bytes": 45244,
+   "license": null,
+   "skill_md_sha256": "3a0153a3b920b77d32515c6f0203935fa510c851ae629bc866a072da30d0e6e7"
+  },
+  {
+   "folder": "graphrag-system-design",
+   "files": 5,
+   "bytes": 65085,
+   "license": null,
+   "skill_md_sha256": "d57552e870dfd3891f88f8f4e09aa53dede9202719f672eed60ec66c0d19e885"
+  },
+  {
+   "folder": "group-sex",
+   "files": 4,
+   "bytes": 57270,
+   "license": null,
+   "skill_md_sha256": "08c0f8f62d3ac351c12f073c65f1e1b4714d55146f48a5137d2515515e0e94e6"
+  },
+  {
+   "folder": "handjob",
+   "files": 1,
+   "bytes": 12111,
+   "license": null,
+   "skill_md_sha256": "1408574a9add1734795b8c3e524d9a7e95799156b74a3545b97cfe21d3259170"
+  },
+  {
+   "folder": "harem",
+   "files": 1,
+   "bytes": 16597,
+   "license": null,
+   "skill_md_sha256": "e93d8f4fdb7963cce702ae97f78f533be3a457b185904aced67d605b22aa3cdb"
+  },
+  {
+   "folder": "hedge-detector",
+   "files": 1,
+   "bytes": 4305,
+   "license": null,
+   "skill_md_sha256": "e2a54ad436fda0e071e5ab4b5c27bb058ca11a12d0275a0882452f0ecc8421a1"
+  },
+  {
+   "folder": "heuristics-and-checklists",
+   "files": 4,
+   "bytes": 52315,
+   "license": null,
+   "skill_md_sha256": "39dd67d075e709db93f2bd49e10a635934680a90cfeb25c965cbe49ccc6685a2"
+  },
+  {
+   "folder": "high-dim-intuition-rebuild",
+   "files": 3,
+   "bytes": 37955,
+   "license": null,
+   "skill_md_sha256": "edb757fd4088c30536e842fe1dbc0224bef4b69230b4cd1359767923162d7d2c"
+  },
+  {
+   "folder": "hook-generator",
+   "files": 1,
+   "bytes": 2796,
+   "license": null,
+   "skill_md_sha256": "bd5fe8f5bec243ff16b7b3e07f7af1cc1378709fb5a6f44619874adfa23bf1e7"
+  },
+  {
+   "folder": "household-finance-dashboard-builder",
+   "files": 1,
+   "bytes": 12369,
+   "license": null,
+   "skill_md_sha256": "2b033b3ad200a7414a79a64ba43a36a2472d974114102959dc2a96a452a21d44"
+  },
+  {
+   "folder": "hsa-receipt-vault",
+   "files": 1,
+   "bytes": 8418,
+   "license": null,
+   "skill_md_sha256": "f97a99639f7c84e58bd2191f8b1fd241ec0c7bf02300141dbb50a04f6c6494d7"
+  },
+  {
+   "folder": "hypotheticals-counterfactuals",
+   "files": 4,
+   "bytes": 58067,
+   "license": null,
+   "skill_md_sha256": "91c1bbdb23896a5f7df89a91e54c07802dbbd2240352e8acebcd42c0999f2273"
+  },
+  {
+   "folder": "identify-kill-list",
+   "files": 1,
+   "bytes": 2169,
+   "license": null,
+   "skill_md_sha256": "b9150eeed92f25d05ebadaa739b0124103901311bd3490740c937eeec1f8d2b1"
+  },
+  {
+   "folder": "immersive",
+   "files": 2,
+   "bytes": 5868,
+   "license": null,
+   "skill_md_sha256": "ac9f23c3b81fe2bea859b94ce99700f538f952a4775a5f5125a4e32f32c42420"
+  },
+  {
+   "folder": "impeccable",
+   "files": 2,
+   "bytes": 5117,
+   "license": null,
+   "skill_md_sha256": "8b70782442eacd7bf2fd4cdc60c1a312ef2546d75eb1502ea0e123fe0f58dc1f"
+  },
+  {
+   "folder": "incest",
+   "files": 2,
+   "bytes": 41438,
+   "license": null,
+   "skill_md_sha256": "f55e02a4320340e03459285a019fd32bcd65594f42900095b81910bb25222226"
+  },
+  {
+   "folder": "infidelity",
+   "files": 2,
+   "bytes": 17055,
+   "license": null,
+   "skill_md_sha256": "b82065c746fe521e4f6e1f211d3a01f1dd32586d37acbf7c309c02ed07d6808d"
+  },
+  {
+   "folder": "information-architecture",
+   "files": 4,
+   "bytes": 61785,
+   "license": null,
+   "skill_md_sha256": "05224167763011471655dc62e635dda67d4ed74e4873e82ddb3868e205b6fc57"
+  },
+  {
+   "folder": "ingest-inbox-item",
+   "files": 1,
+   "bytes": 6112,
+   "license": null,
+   "skill_md_sha256": "a1b41e48f1d6b1226ad64972f1770867335da2544080953efc400aeb3f6012a7"
+  },
+  {
+   "folder": "ingest-substack-csv",
+   "files": 1,
+   "bytes": 2809,
+   "license": null,
+   "skill_md_sha256": "0a2cb6517888e51c0934459ac2943522ff6c9221c023e16a26919a0a6022afaa"
+  },
+  {
+   "folder": "input-systems",
+   "files": 2,
+   "bytes": 17846,
+   "license": null,
+   "skill_md_sha256": "3fccea4c4d81061538d5844b918f1193ceb5e753d4e4b2fa8ef53a853742c949"
+  },
+  {
+   "folder": "inspectional-reading",
+   "files": 1,
+   "bytes": 8246,
+   "license": null,
+   "skill_md_sha256": "46b586f71b4afcfd449a8e125692281949f5b376a67eb80fd851a1df7769ac52"
+  },
+  {
+   "folder": "itch-publish",
+   "files": 2,
+   "bytes": 16733,
+   "license": null,
+   "skill_md_sha256": "3ae1d2c6e3ac5fffdbe2b444a8f148cf8bff7163e38ca91c2e106a1399336631"
+  },
+  {
+   "folder": "kill-criteria-exit-ramps",
+   "files": 4,
+   "bytes": 53525,
+   "license": null,
+   "skill_md_sha256": "fe5e1a84016e93251a3589dee077b59eff87306b8d6e4982b0be08e6f38980a0"
+  },
+  {
+   "folder": "kissing",
+   "files": 1,
+   "bytes": 22538,
+   "license": null,
+   "skill_md_sha256": "325a5edb82014fdb3e654e4639d86c962034eef642b725d16f3ef5eccaf089cb"
+  },
+  {
+   "folder": "knowledge-graph-construction",
+   "files": 4,
+   "bytes": 37221,
+   "license": null,
+   "skill_md_sha256": "7761d1d0f2fe61273cae218073180f8897328e1cd412aa2500cdbfa3666ee4d9"
+  },
+  {
+   "folder": "ladder-of-abstraction",
+   "files": 4,
+   "bytes": 46634,
+   "license": null,
+   "skill_md_sha256": "ef08463bdba6cad8f09f1f6a120c7f081fb1e4e6f91f3a5ac3f3a5cc849c7d9e"
+  },
+  {
+   "folder": "layered-reasoning",
+   "files": 4,
+   "bytes": 60753,
+   "license": null,
+   "skill_md_sha256": "f56363073701e80f936af0377c8b2d4ef4f61c66c5e583ea35d63ceebc34e78e"
+  },
+  {
+   "folder": "learning-in-public-voice",
+   "files": 1,
+   "bytes": 7077,
+   "license": null,
+   "skill_md_sha256": "369e599175a03947387cfdcdc459eff8a9c3dddb5c4f94092f3d0cb0faeb087b"
+  },
+  {
+   "folder": "lesbian-gay",
+   "files": 1,
+   "bytes": 15036,
+   "license": null,
+   "skill_md_sha256": "3d9ae5ebe0b91a4e3c63808eb94d7abc8a8457f10be607031c296e1ccc382bc9"
+  },
+  {
+   "folder": "level-design",
+   "files": 2,
+   "bytes": 16411,
+   "license": null,
+   "skill_md_sha256": "aa5d7a8f97987e12b7127460735da9ec73141452068c15801965057006ba8bec"
+  },
+  {
+   "folder": "levels",
+   "files": 2,
+   "bytes": 5010,
+   "license": "MIT",
+   "skill_md_sha256": "48618f1c13088e6a3b7f3bc784d80512da1660ba9b232928633170bcafcbf776"
+  },
+  {
+   "folder": "lingo",
+   "files": 2,
+   "bytes": 5391,
+   "license": "MIT",
+   "skill_md_sha256": "3cb809b09d5b9c70aa78330758658ee27f6a42d212fb2f951e72a701a544f916"
+  },
+  {
+   "folder": "linkedin-post-rewrite",
+   "files": 1,
+   "bytes": 2959,
+   "license": null,
+   "skill_md_sha256": "5545af165d4c64a64416233099cbce2c499809171c9dc7a99c917d51e264c4b2"
+  },
+  {
+   "folder": "love2d-core",
+   "files": 2,
+   "bytes": 14216,
+   "license": null,
+   "skill_md_sha256": "dd0333a6bb44d7949bc74f176b3092b0d7086c949ca85b0621ed101c447779c8"
+  },
+  {
+   "folder": "make-requirements-great",
+   "files": 1,
+   "bytes": 29197,
+   "license": null,
+   "skill_md_sha256": "39788461bde3ad4871c865f20ad4b56eea1f1e5a359c50302c461d7bb8143354"
+  },
+  {
+   "folder": "map-analogy-to-concept",
+   "files": 1,
+   "bytes": 4673,
+   "license": null,
+   "skill_md_sha256": "ad7a85d7623999f32f442f7c2a67402914ada17e59c3f1554940ca3e4e51b0e8"
+  },
+  {
+   "folder": "mapping-visualization-scaffolds",
+   "files": 4,
+   "bytes": 43944,
+   "license": null,
+   "skill_md_sha256": "2f4473e45e90941dca805169d82128f95d3f740ea795f8b47da10e60b4ddb561"
+  },
+  {
+   "folder": "markdown-to-pdf",
+   "files": 1,
+   "bytes": 4683,
+   "license": null,
+   "skill_md_sha256": "a78b0ca9fc123f228b8a07ab08027fd73972f8f0fc41629805bb9cc827fd86dd"
+  },
+  {
+   "folder": "market-mechanics-betting",
+   "files": 4,
+   "bytes": 50520,
+   "license": null,
+   "skill_md_sha256": "8cff0358f21d2471bed70e3f879a81c40413bf6e71ab36a062a7383d7b2902b5"
+  },
+  {
+   "folder": "mastery-assessment",
+   "files": 1,
+   "bytes": 10838,
+   "license": null,
+   "skill_md_sha256": "c3789d5c8950fae1e91f5c3ec531a45b2649d1fd706027734bdbd8f15c45138f"
+  },
+  {
+   "folder": "masturbation",
+   "files": 1,
+   "bytes": 41459,
+   "license": null,
+   "skill_md_sha256": "d8b28779be2e27cc9d8da6cd4b98958443b5e0bd0ce2cc2cf4cfdc8733a6a768"
+  },
+  {
+   "folder": "matchup-win-probability-sim",
+   "files": 4,
+   "bytes": 62993,
+   "license": null,
+   "skill_md_sha256": "774935e757c33eaee845188f6e3ec03e1830b68fbdbb1981d1fa9104280dcbd0"
+  },
+  {
+   "folder": "material",
+   "files": 2,
+   "bytes": 5217,
+   "license": "MIT",
+   "skill_md_sha256": "4f33ec6d758b5269f50e2cbc75049894ab0142c3bdf3df05147438d0eba6fd7e"
+  },
+  {
+   "folder": "matrix",
+   "files": 2,
+   "bytes": 5356,
+   "license": null,
+   "skill_md_sha256": "699ba27d74a39c4f752f88e0160c511bf2624303779c6f9a805db7b2c0e2e3fc"
+  },
+  {
+   "folder": "mcphee-structure-derivation",
+   "files": 5,
+   "bytes": 51323,
+   "license": null,
+   "skill_md_sha256": "9cc31a36c1d16eec99e47ed44c876f4337196a749f249a30c580726c6b1057bd"
+  },
+  {
+   "folder": "memory-retrieval-learning",
+   "files": 4,
+   "bytes": 49308,
+   "license": null,
+   "skill_md_sha256": "28b4157c7fc7ca1a9ab3fd6ada0849e405bd9e3489d47356923d04fad90a1cf1"
+  },
+  {
+   "folder": "meta-prompt-engineering",
+   "files": 4,
+   "bytes": 46883,
+   "license": null,
+   "skill_md_sha256": "f507f7142caf10573e8fd41886a2cdf410c5b21758f49a6748dade5edbcf432c"
+  },
+  {
+   "folder": "metrics-tree",
+   "files": 4,
+   "bytes": 53500,
+   "license": null,
+   "skill_md_sha256": "b26a7ca5b101be7b1001fb718d36e0fff54fb3402357ef7e42d7eb552313f5ff"
+  },
+  {
+   "folder": "minimal",
+   "files": 2,
+   "bytes": 4944,
+   "license": "MIT",
+   "skill_md_sha256": "25d9d5cfc7fdb7ab7854ee039ae88d87e8765ad98cf940c57444adea396e9490"
+  },
+  {
+   "folder": "ml-primitive-decoder",
+   "files": 3,
+   "bytes": 38652,
+   "license": null,
+   "skill_md_sha256": "f856b6bcfed787c126d6cffe5d31e969fcbe31d45eeda9985204f042406d99da"
+  },
+  {
+   "folder": "mlb-beginner-translator",
+   "files": 4,
+   "bytes": 71587,
+   "license": null,
+   "skill_md_sha256": "6991171bbdafd3adb1a4394b284b76141f764ebf5ffb290898e7cc126f8469a0"
+  },
+  {
+   "folder": "mlb-category-state-analyzer",
+   "files": 4,
+   "bytes": 74237,
+   "license": null,
+   "skill_md_sha256": "8f0f69ff096ada14a93898e020933990efbcb2572cd7bf0b6947bcbdbf55a075"
+  },
+  {
+   "folder": "mlb-closer-tracker",
+   "files": 4,
+   "bytes": 43391,
+   "license": null,
+   "skill_md_sha256": "fa322a1133af7b1d59c4696f9682a6c927301a1b9c1a8f44e6c3bb0af6f88ddd"
+  },
+  {
+   "folder": "mlb-decision-logger",
+   "files": 4,
+   "bytes": 43391,
+   "license": null,
+   "skill_md_sha256": "10f45299392cbe32a92022247eea9720cce2ffafa7ca2d4683f67fb1e2a17f1b"
+  },
+  {
+   "folder": "mlb-faab-sizer",
+   "files": 4,
+   "bytes": 53439,
+   "license": null,
+   "skill_md_sha256": "94c442d5d1627e297e84aa23781f16a1a0f07cfdb7b4208eda435bcf0e530e89"
+  },
+  {
+   "folder": "mlb-league-state-reader",
+   "files": 4,
+   "bytes": 46891,
+   "license": null,
+   "skill_md_sha256": "193171ede2299bdd42d62f325bf6e435c3653be0e5600282418e4ef598b1296b"
+  },
+  {
+   "folder": "mlb-matchup-analyzer",
+   "files": 4,
+   "bytes": 41733,
+   "license": null,
+   "skill_md_sha256": "c04dd28ecec0ed84afbb7aeac76fc7250e2731c593fffc471d37b2363671437f"
+  },
+  {
+   "folder": "mlb-opponent-profiler",
+   "files": 4,
+   "bytes": 62305,
+   "license": null,
+   "skill_md_sha256": "9a0b676eb3611eef54ace6e4348b1837233aa121e20cffbda7f7eebf88923344"
+  },
+  {
+   "folder": "mlb-player-analyzer",
+   "files": 4,
+   "bytes": 48940,
+   "license": null,
+   "skill_md_sha256": "f7b12d79af91dc0d689f7d18aca8ac0a9acf9859d348dec51e7765c20f2f8b10"
+  },
+  {
+   "folder": "mlb-playoff-scheduler",
+   "files": 4,
+   "bytes": 43772,
+   "license": null,
+   "skill_md_sha256": "349bfd55fd30835db4404fa5268d7a4d49bf5db63ef064afdd9dc21c8c637111"
+  },
+  {
+   "folder": "mlb-regression-flagger",
+   "files": 4,
+   "bytes": 48172,
+   "license": null,
+   "skill_md_sha256": "8e83fdaa563adf26dc563cd3a8a7d9d3a9a7fbb4a34f47e3318c23048a18ecce"
+  },
+  {
+   "folder": "mlb-signal-emitter",
+   "files": 4,
+   "bytes": 47638,
+   "license": null,
+   "skill_md_sha256": "00ca6c30171502ee073766720b724373a53b58a32db31d5d5810879f5985b685"
+  },
+  {
+   "folder": "mlb-trade-evaluator",
+   "files": 4,
+   "bytes": 89339,
+   "license": null,
+   "skill_md_sha256": "e72e5d288b00eb5743ecca7538f444b74d028757bfcd925295bb955f8be9dca6"
+  },
+  {
+   "folder": "mlb-two-start-scout",
+   "files": 4,
+   "bytes": 45817,
+   "license": null,
+   "skill_md_sha256": "8e1fba2c3e78293f321bcb8c39dc93b98fb29ef79ff5944c3c8144f2283a1f1d"
+  },
+  {
+   "folder": "model-equivariance-auditor",
+   "files": 5,
+   "bytes": 42124,
+   "license": null,
+   "skill_md_sha256": "24a72fb95531e9a793bfab8169fb6557b844c00ab32293b62b1cb447b9958da1"
+  },
+  {
+   "folder": "modern",
+   "files": 2,
+   "bytes": 4950,
+   "license": "MIT",
+   "skill_md_sha256": "e5f9a231783dedcb47724ab49e6a0f3c4a5b4c3ab8ab1e3c82b63aae53243a61"
+  },
+  {
+   "folder": "mono",
+   "files": 2,
+   "bytes": 5403,
+   "license": "MIT",
+   "skill_md_sha256": "0b7355923e5898e85143126124249d6b75bb813a2773d498e788f1e1c8193bd9"
+  },
+  {
+   "folder": "monster-tentacle",
+   "files": 1,
+   "bytes": 9261,
+   "license": null,
+   "skill_md_sha256": "97d76ff32efb7a44af25bae18fc955b0b06f580e0785fb5dac2f72f915238187"
+  },
+  {
+   "folder": "monte-carlo-valuation",
+   "files": 5,
+   "bytes": 106334,
+   "license": null,
+   "skill_md_sha256": "753cb4f5a383f419485576e608711f10fbb92f2bbf5bcf3cde0388d96cb325f0"
+  },
+  {
+   "folder": "morphological-analysis-triz",
+   "files": 4,
+   "bytes": 51155,
+   "license": null,
+   "skill_md_sha256": "9f668d20e9e094210815c8e108ef082df01db2dbb92fad27d3f3d49381085a2b"
+  },
+  {
+   "folder": "mystery-novel-conventions",
+   "files": 1,
+   "bytes": 8457,
+   "license": null,
+   "skill_md_sha256": "fbdb55abc0d5293602154d64ada127f519f4396fd032a8e7829e0c5daf87bc3e"
+  },
+  {
+   "folder": "narrative-arc-mapping",
+   "files": 5,
+   "bytes": 65740,
+   "license": null,
+   "skill_md_sha256": "495a84e8070f32bbfca9cc31ecda4a9826de043925b7840a180226400190860b"
+  },
+  {
+   "folder": "narrative-evidence-ledger",
+   "files": 6,
+   "bytes": 91320,
+   "license": null,
+   "skill_md_sha256": "7a645340a93a4d0785cd14fc37313f66316a18b9ecfadbf1431b58c1ec3457de"
+  },
+  {
+   "folder": "narrative-fallacy-guard",
+   "files": 4,
+   "bytes": 68940,
+   "license": null,
+   "skill_md_sha256": "1a8c99886ff0a024f3abe56c08751639e513389ab5a1af31d84bfc1514c4c700"
+  },
+  {
+   "folder": "narrative-fidelity-audit",
+   "files": 5,
+   "bytes": 72267,
+   "license": null,
+   "skill_md_sha256": "527cbfe91a26334a6a4712db5278bbda14bd993483e7ac19fdfc6e625647db01"
+  },
+  {
+   "folder": "narrative-form-triage",
+   "files": 4,
+   "bytes": 68645,
+   "license": null,
+   "skill_md_sha256": "dc4f95dcb9d277419daf6668adfee87ef6c7d959028b655ad6e29a40b2074e62"
+  },
+  {
+   "folder": "narrative-handoff-contract",
+   "files": 4,
+   "bytes": 40523,
+   "license": null,
+   "skill_md_sha256": "f7a11978078951b55acfc524bb00c55ac34646b39bd412532001c3b49adb2886"
+  },
+  {
+   "folder": "narrative-opposition-web",
+   "files": 4,
+   "bytes": 60913,
+   "license": null,
+   "skill_md_sha256": "5d53f8be2f8c175f81b848747ad6cb851525e1f37854406357f880080dac4ff1"
+  },
+  {
+   "folder": "narrative-to-numbers",
+   "files": 5,
+   "bytes": 59243,
+   "license": null,
+   "skill_md_sha256": "28e9a58ea85fca3a739eab6f1cbefca8718a5be3620afe5d1f5da46c9a16c209"
+  },
+  {
+   "folder": "natural-dialogue-techniques",
+   "files": 1,
+   "bytes": 7727,
+   "license": null,
+   "skill_md_sha256": "bf4e48d259a7376c04f93bb3c1c97ae97c3f5bbc15c6ccf298a9b2cd03bae197"
+  },
+  {
+   "folder": "negative-contrastive-framing",
+   "files": 4,
+   "bytes": 49233,
+   "license": null,
+   "skill_md_sha256": "fbc311a9ebfcb2549ed3fb3a28ad18af6e5eee8cee796c51025e1b6d8ba1dcc8"
+  },
+  {
+   "folder": "negotiation-alignment-governance",
+   "files": 4,
+   "bytes": 56020,
+   "license": null,
+   "skill_md_sha256": "3e5245c92bdeb4c597e44b67d8349170b4b3f7dab89e855eec053f7f0172618c"
+  },
+  {
+   "folder": "neobrutalism",
+   "files": 2,
+   "bytes": 4941,
+   "license": "MIT",
+   "skill_md_sha256": "a192e7b45613a95bb8e21931ad86552b0531b111d631d89e5c6a0b1f294f2c4f"
+  },
+  {
+   "folder": "neon",
+   "files": 2,
+   "bytes": 4847,
+   "license": "MIT",
+   "skill_md_sha256": "93a4df28615a8fc894d81a1f5f3d8d5896b89286b72ccb7fec56f0e4dd02f998"
+  },
+  {
+   "folder": "neumorphism",
+   "files": 2,
+   "bytes": 5414,
+   "license": "MIT",
+   "skill_md_sha256": "febede46065b3ff832f37dc73ee424276825ae83fa228e7cab9ce60e724433b5"
+  },
+  {
+   "folder": "normalize-format",
+   "files": 1,
+   "bytes": 5744,
+   "license": null,
+   "skill_md_sha256": "5cacdf3dea3bd66e63b017a1f0c59b0e2a1cf29059b3a521844a26dc6c6b1374"
+  },
+  {
+   "folder": "novel-writer-workflow-guide",
+   "files": 1,
+   "bytes": 10392,
+   "license": null,
+   "skill_md_sha256": "317033ca8cb4dad0c7141da54ab21e1d89fc86a60e973128a84537fe93df9ce2"
+  },
+  {
+   "folder": "npc-dialogue-voices",
+   "files": 1,
+   "bytes": 778,
+   "license": null,
+   "skill_md_sha256": "09ad4c42baf39a388bddd4797d5827023990551a63c00bdcea46516d15d30844"
+  },
+  {
+   "folder": "numbers-in-narrative",
+   "files": 5,
+   "bytes": 56793,
+   "license": null,
+   "skill_md_sha256": "8b40cddc5b8b1cfb1ac0285d35d449a7c3dd6ca3b103041bda1f4464f02926ac"
+  },
+  {
+   "folder": "one-pager-prd",
+   "files": 4,
+   "bytes": 50129,
+   "license": null,
+   "skill_md_sha256": "dc1683b78726443649b86e366e492b73c8ad827e03bd0df86952ba1b30497036"
+  },
+  {
+   "folder": "opener-critique",
+   "files": 1,
+   "bytes": 3876,
+   "license": null,
+   "skill_md_sha256": "ee7e857268fd9d2e6675e44903a1708606dd4f68f0005002c46951ccf3675ea8"
+  },
+  {
+   "folder": "opponent-archetype-classifier",
+   "files": 4,
+   "bytes": 69059,
+   "license": null,
+   "skill_md_sha256": "8be31bd32e5322e0b844f007026ec6d81af8190db377f7c2979ee4f3d94236ec"
+  },
+  {
+   "folder": "option-valuation-toolkit",
+   "files": 2,
+   "bytes": 42982,
+   "license": null,
+   "skill_md_sha256": "2589411d6b3321efe5ff706099c6807dbdee85d2aa90cea93f25b914cc6f83ce"
+  },
+  {
+   "folder": "orchestrate-pm-alignment",
+   "files": 2,
+   "bytes": 14959,
+   "license": null,
+   "skill_md_sha256": "2a50c79e821eb82edbec02ac7b5c0bf823386b5363022639a9e0337139aa9ef4"
+  },
+  {
+   "folder": "pacman",
+   "files": 2,
+   "bytes": 5316,
+   "license": "MIT",
+   "skill_md_sha256": "4af18d80fb6818c69ae1724e4abcd2642edb76a27a053d7ffa69245ae6cbee64"
+  },
+  {
+   "folder": "paid-tier-readiness-check",
+   "files": 1,
+   "bytes": 2795,
+   "license": null,
+   "skill_md_sha256": "51b15115a9baee2a023c0a3b08cd0c6596ae9cea6e9f67879e1ada3db803f4ec"
+  },
+  {
+   "folder": "paper",
+   "files": 2,
+   "bytes": 4908,
+   "license": "MIT",
+   "skill_md_sha256": "699fe7970cae2b9cb786da0fac4a2d0dea5506bdc6b91376dfdce2d179264406"
+  },
+  {
+   "folder": "paper-cluster-by-theme",
+   "files": 1,
+   "bytes": 7845,
+   "license": null,
+   "skill_md_sha256": "f0d01c0bbe8b533a8fa9051fac3c64db92dfc4c614079a96348d668bee412b67"
+  },
+  {
+   "folder": "paper-relevance-filter",
+   "files": 1,
+   "bytes": 9516,
+   "license": null,
+   "skill_md_sha256": "7fe54e6d6ba22af490c2ee39473fb34fe8f475867e25a022f3485246d69d2b95"
+  },
+  {
+   "folder": "paper-three-pass-extraction",
+   "files": 1,
+   "bytes": 15126,
+   "license": null,
+   "skill_md_sha256": "416122beed73a1bb06b399733134a6171f1525edd8ed3ff5d00682554a8b781f"
+  },
+  {
+   "folder": "paragraph-rhythm-check",
+   "files": 1,
+   "bytes": 3306,
+   "license": null,
+   "skill_md_sha256": "917087fc4daa77b5cb8e687615af999e81b1448ccf9e5011db6c01c7ebcefdf1"
+  },
+  {
+   "folder": "payout-policy-analysis",
+   "files": 3,
+   "bytes": 100814,
+   "license": null,
+   "skill_md_sha256": "64de159ed44aedc5efb2f2de91629c8fc4db55b36543c0e5266c71be4a437539"
+  },
+  {
+   "folder": "pdf-statement-parser",
+   "files": 1,
+   "bytes": 12161,
+   "license": null,
+   "skill_md_sha256": "ba4eb6e33520e58627178e2e802bcff13a407bebf4f1363f237f06064e9fd598"
+  },
+  {
+   "folder": "per-section-tracking",
+   "files": 1,
+   "bytes": 2316,
+   "license": null,
+   "skill_md_sha256": "a0b3bcdfe4db5d09ec50fecd92d5cbcdb0aa7786d07dfb68845275fa00e088cf"
+  },
+  {
+   "folder": "performance-optimization",
+   "files": 2,
+   "bytes": 20510,
+   "license": null,
+   "skill_md_sha256": "61538ac2e3ef68aca3194aec7eb9f54510762e86ac81ff1a4451e9fead31a3be"
+  },
+  {
+   "folder": "perspective",
+   "files": 2,
+   "bytes": 5174,
+   "license": "MIT",
+   "skill_md_sha256": "3d90f5e59e453f63d677321ad9cb86d2637dabb6176c962cf3a7896f10e1c8bd"
+  },
+  {
+   "folder": "phaser-arcade-physics",
+   "files": 2,
+   "bytes": 15718,
+   "license": null,
+   "skill_md_sha256": "272819281e6ca95222bd0cc73bd84601c2e19acf277bad47231de65ac04c9b10"
+  },
+  {
+   "folder": "phaser-core",
+   "files": 2,
+   "bytes": 19390,
+   "license": null,
+   "skill_md_sha256": "bf03dae45e690dfa78f255a0580ff8b331c81232bf1fba45ea6e431bd0796e7c"
+  },
+  {
+   "folder": "physics-tuning",
+   "files": 2,
+   "bytes": 17907,
+   "license": null,
+   "skill_md_sha256": "0a1731f5752670547e10e0fa894cf6d383a07c2a691d4ee62e7155092b35ab27"
+  },
+  {
+   "folder": "pixijs-rendering",
+   "files": 2,
+   "bytes": 17232,
+   "license": null,
+   "skill_md_sha256": "b707d1ee6968ef45115c84a4e15db129280b46e0e5d82fb704c45ea7c38b9141"
+  },
+  {
+   "folder": "platform-voice-check",
+   "files": 1,
+   "bytes": 3328,
+   "license": null,
+   "skill_md_sha256": "14751083619c0a74a505a2186eb3306d88773aac31fe81e31fcfec2d0455339c"
+  },
+  {
+   "folder": "platformer",
+   "files": 3,
+   "bytes": 36483,
+   "license": null,
+   "skill_md_sha256": "dbc4fbcbcdedc5f1630bd709afc5da0a814207661d87909af259ac264361c8cb"
+  },
+  {
+   "folder": "portfolio-drift-rebalancer",
+   "files": 1,
+   "bytes": 8676,
+   "license": null,
+   "skill_md_sha256": "0dc2ed3cff78683f65f6876db5b3d316ce1b019ba51e6cfb7250117d13249508"
+  },
+  {
+   "folder": "portfolio-roadmapping-bets",
+   "files": 4,
+   "bytes": 50407,
+   "license": null,
+   "skill_md_sha256": "c05385285a8117bd9105ccd93e881f2e50e709b0efc0fe855fa849f654ea3c49"
+  },
+  {
+   "folder": "postmortem",
+   "files": 4,
+   "bytes": 62140,
+   "license": null,
+   "skill_md_sha256": "5ef378c6d6e992e732cfad4aa059330b9486c19149fba00309899a5b78bf939f"
+  },
+  {
+   "folder": "power",
+   "files": 2,
+   "bytes": 4932,
+   "license": "MIT",
+   "skill_md_sha256": "4e9a0875e0c56f2fbe272402cdf95827b85f850353953fa20ec4641fbd21116d"
+  },
+  {
+   "folder": "pre-write-checklist",
+   "files": 1,
+   "bytes": 12839,
+   "license": null,
+   "skill_md_sha256": "4c38ed73ac90fd21b6c23f3769d229a00e7bf2d9f1cefd5877b859fc625b1d01"
+  },
+  {
+   "folder": "premium",
+   "files": 2,
+   "bytes": 4890,
+   "license": "MIT",
+   "skill_md_sha256": "d58d8ec50a12d48e017bcffc5f52e00ad694bf5640708c816efd4a31705af161"
+  },
+  {
+   "folder": "prioritization-effort-impact",
+   "files": 4,
+   "bytes": 68232,
+   "license": null,
+   "skill_md_sha256": "78e8c39d02f68b8a0420d65941a5f6fdf2e2fa4a4d39ab7f5b100df14a1b2a2c"
+  },
+  {
+   "folder": "procedural-gen",
+   "files": 3,
+   "bytes": 24084,
+   "license": null,
+   "skill_md_sha256": "9b6d6c8e64313b1d05bed7aa64cf2afb8163d9dadec85a0f8197e572efadb8f3"
+  },
+  {
+   "folder": "product-hiding-scan",
+   "files": 1,
+   "bytes": 2397,
+   "license": null,
+   "skill_md_sha256": "f36d0cbb706760ec2e1122c810d704e2e49f09760e69fddb8076d817df2533af"
+  },
+  {
+   "folder": "professional",
+   "files": 2,
+   "bytes": 4947,
+   "license": "MIT",
+   "skill_md_sha256": "f8d5d46f26797c8adb4ee5ff4fffec624939df76a867738bc1f920a7a360cf91"
+  },
+  {
+   "folder": "project-investment-analysis",
+   "files": 3,
+   "bytes": 180448,
+   "license": null,
+   "skill_md_sha256": "c08027898178490c102e0e8bcb610828c70a915c8a6cb4fd91f9d372e8d7b684"
+  },
+  {
+   "folder": "project-risk-register",
+   "files": 4,
+   "bytes": 52693,
+   "license": null,
+   "skill_md_sha256": "ac3987dee3f4e4d8bc1426981c49ced8d11ea57c8a194ee25517ca04c576cc44"
+  },
+  {
+   "folder": "propose-counterfactual",
+   "files": 1,
+   "bytes": 3973,
+   "license": null,
+   "skill_md_sha256": "e2deda8bf3d8eee240361dc48da2622b3779ec8a13a0c26032a03b42487485bc"
+  },
+  {
+   "folder": "propose-section",
+   "files": 1,
+   "bytes": 2027,
+   "license": null,
+   "skill_md_sha256": "87e057443ea824a7a1950eb6535f841e26a67166e18a5bf1ad3f7b46596c7ed6"
+  },
+  {
+   "folder": "prose-force-and-rhythm",
+   "files": 5,
+   "bytes": 59325,
+   "license": null,
+   "skill_md_sha256": "e0482032cd74d3ce73ca91f198d07ce93f7f9f5ffe32cb68ed2a20241d970d8d"
+  },
+  {
+   "folder": "prototype-fast",
+   "files": 1,
+   "bytes": 5978,
+   "license": null,
+   "skill_md_sha256": "7ec735cb0d87631ea482ea134caf7f5293918cf72a18b77b9e7d677d6aff3bb2"
+  },
+  {
+   "folder": "prototyping-pretotyping",
+   "files": 4,
+   "bytes": 36594,
+   "license": null,
+   "skill_md_sha256": "9f801d1b932c3fe48fe3e9534bcbcbd2e31dad7303c882a167974ea9233636e0"
+  },
+  {
+   "folder": "pulse",
+   "files": 2,
+   "bytes": 5265,
+   "license": "MIT",
+   "skill_md_sha256": "60f22464a26663126a5083dae9058738564cc80dc896edc467abe570effa233b"
+  },
+  {
+   "folder": "puzzle",
+   "files": 2,
+   "bytes": 12833,
+   "license": null,
+   "skill_md_sha256": "c361d9b010c4ad74c72391e1f36f7433d96f88b2b6f75ebfc5726feeb11a30ba"
+  },
+  {
+   "folder": "pygame-core",
+   "files": 2,
+   "bytes": 12831,
+   "license": null,
+   "skill_md_sha256": "38369a63fb48bb2d0e1fd011ebb16868f95485d187fecfe7da44edf5f7e871fe"
+  },
+  {
+   "folder": "quarterly-zoomout",
+   "files": 1,
+   "bytes": 1860,
+   "license": null,
+   "skill_md_sha256": "2236009bfca1c6ca97769e4144ebed9170409968ad38222e4a8d9e21ec9d6de4"
+  },
+  {
+   "folder": "rank-by-user-fit",
+   "files": 1,
+   "bytes": 2575,
+   "license": null,
+   "skill_md_sha256": "0c0df3af6e2d380e7d3615b124ce622b25c4452dcf9c6df0f3ab7e3433202d7b"
+  },
+  {
+   "folder": "readability-check",
+   "files": 8,
+   "bytes": 64579,
+   "license": null,
+   "skill_md_sha256": "20c4e6e55a6643ffeebb85dccfc66b045b2164333a6d8008c86aa19ce6bce5aa"
+  },
+  {
+   "folder": "reader-first-prose",
+   "files": 1,
+   "bytes": 8405,
+   "license": null,
+   "skill_md_sha256": "0cdbaab15c16e3c93b1564874ea927ca86828c3600464a5de6a705b80b56d205"
+  },
+  {
+   "folder": "reasons-people-buy",
+   "files": 2,
+   "bytes": 8023,
+   "license": null,
+   "skill_md_sha256": "5276bca209f5898850c6a5dd3661fd4488dfa859ddefec28c21fbd0d16e73776"
+  },
+  {
+   "folder": "recommend-prune",
+   "files": 1,
+   "bytes": 1589,
+   "license": null,
+   "skill_md_sha256": "dffd152e98339ea8368528899a9d260ed8c7bbd727c9a60690c3c51af718754d"
+  },
+  {
+   "folder": "recurring-charge-detector",
+   "files": 1,
+   "bytes": 8200,
+   "license": null,
+   "skill_md_sha256": "795a9e49ef9ec077f81613697741fd8d84ae3d037e97f10877d17a0d53c7f823"
+  },
+  {
+   "folder": "reference-class-forecasting",
+   "files": 4,
+   "bytes": 38303,
+   "license": null,
+   "skill_md_sha256": "0f799f5ae5cb7362c63b3f1ae315ed60c1e2bc07f7ae2389e8f3e2eea1d8ec44"
+  },
+  {
+   "folder": "refined",
+   "files": 2,
+   "bytes": 4956,
+   "license": "MIT",
+   "skill_md_sha256": "36f95c9915d43835ecfecb4cc6aee0bbd313655572b7e910349ee1ac94dd2d71"
+  },
+  {
+   "folder": "relative-valuation-toolkit",
+   "files": 4,
+   "bytes": 164408,
+   "license": null,
+   "skill_md_sha256": "23417737337650293683919172620f55d586d031577a1125c0f89276be54c8db"
+  },
+  {
+   "folder": "requirement-detector",
+   "files": 4,
+   "bytes": 14623,
+   "license": null,
+   "skill_md_sha256": "0f5c352ee28f497d36a00277373baa2137eb3ba98b5b9581825014b32d6fb6fd"
+  },
+  {
+   "folder": "research-claim-map",
+   "files": 4,
+   "bytes": 42146,
+   "license": null,
+   "skill_md_sha256": "5d56fa7c2a4a07f3d2b326cc6d127149878cfea5da4c18d8a1be6300f1d2ff3e"
+  },
+  {
+   "folder": "retrieval-search-orchestration",
+   "files": 4,
+   "bytes": 42884,
+   "license": null,
+   "skill_md_sha256": "feb4cd8341709b368ad68f1cfe3a495acb65da2ca75dac92492388ca3a168126"
+  },
+  {
+   "folder": "retro",
+   "files": 2,
+   "bytes": 4925,
+   "license": "MIT",
+   "skill_md_sha256": "71cedf74925dee90d1cf529611ddd9ff2a39c2f16dc3090ee284c7c30ba046d9"
+  },
+  {
+   "folder": "reviews-retros-reflection",
+   "files": 4,
+   "bytes": 43701,
+   "license": null,
+   "skill_md_sha256": "0bafb1cfcc7c4b9a7e3578cc0421d7e34621c8e64a406ae628522475be5e56d2"
+  },
+  {
+   "folder": "riso",
+   "files": 2,
+   "bytes": 5171,
+   "license": null,
+   "skill_md_sha256": "eccfb1b3f6b077628faff47644b727de0a95ab39fd3a0b89c2605a8b6c41aa01"
+  },
+  {
+   "folder": "roadmap-backcast",
+   "files": 4,
+   "bytes": 45647,
+   "license": null,
+   "skill_md_sha256": "1ded9bdbc71863dba1ad2b3fdde275c4296fe18810f2fc35228515ef41cd4d6c"
+  },
+  {
+   "folder": "roblox-characters",
+   "files": 3,
+   "bytes": 12471,
+   "license": null,
+   "skill_md_sha256": "73040c7901eabfa21f2c6afac193386e3305b83c6a1cc8787f9cf1c38fa0b279"
+  },
+  {
+   "folder": "roblox-datastores",
+   "files": 2,
+   "bytes": 17461,
+   "license": null,
+   "skill_md_sha256": "6a5e3fdc64d37161b1664f23de47aae2f7ed8f51ab49214c38708b818d41bba7"
+  },
+  {
+   "folder": "roblox-luau",
+   "files": 2,
+   "bytes": 13528,
+   "license": null,
+   "skill_md_sha256": "20866b3481288d559ff03c6ab90254720126c8296c15bc815db14ba1fc6f8e41"
+  },
+  {
+   "folder": "roblox-networking",
+   "files": 3,
+   "bytes": 18841,
+   "license": null,
+   "skill_md_sha256": "75ec2f140221111d05e9a54c8eda5ce7f61f9bda0df4fc544fd90cd4670bf540"
+  },
+  {
+   "folder": "roblox-physics",
+   "files": 3,
+   "bytes": 12388,
+   "license": null,
+   "skill_md_sha256": "b6342800d52c3e9336507c6776cddebb4ae7cebce49f0ec0440046c4aefbf285"
+  },
+  {
+   "folder": "roblox-simulator-economy",
+   "files": 7,
+   "bytes": 48875,
+   "license": null,
+   "skill_md_sha256": "9d34c4020feed1a74f680898b1bece550c5cbf5a44ab54f9e67aa30d6f952b22"
+  },
+  {
+   "folder": "roblox-studio-workflow",
+   "files": 4,
+   "bytes": 18470,
+   "license": null,
+   "skill_md_sha256": "45293f0051a8eaae30ddd12c43dd7c80250901bb089c4647c90793bb9243d462"
+  },
+  {
+   "folder": "roblox-ui",
+   "files": 6,
+   "bytes": 37549,
+   "license": null,
+   "skill_md_sha256": "00c25dc1a2ba633e81289e3f1003203f14f6027f3f56fff39d3be564b69c0daf"
+  },
+  {
+   "folder": "roguelike",
+   "files": 2,
+   "bytes": 14150,
+   "license": null,
+   "skill_md_sha256": "45d5fd26ec2bbf35620af873bf437473816c6771b30426b446f0415ec1aad052"
+  },
+  {
+   "folder": "roku",
+   "files": 2,
+   "bytes": 5453,
+   "license": "MIT",
+   "skill_md_sha256": "7a148d3fc6f3097ef41fe2146928e5746ac5333b22bd95b0b09ef43e788ba48a"
+  },
+  {
+   "folder": "role-switch",
+   "files": 4,
+   "bytes": 55319,
+   "license": null,
+   "skill_md_sha256": "feda9fa1649b1e339883c47b0a4fce366c923fa86e71e6cd78b614566ad8362a"
+  },
+  {
+   "folder": "roleplay",
+   "files": 1,
+   "bytes": 9959,
+   "license": null,
+   "skill_md_sha256": "d6d065bfc67c9dd4a1cd9ab42c3fc860dfd8f2cf98becb8fe2ae1b7be95765a3"
+  },
+  {
+   "folder": "romance-novel-conventions",
+   "files": 1,
+   "bytes": 7055,
+   "license": null,
+   "skill_md_sha256": "a3d899c702bf40256986a9120bbe35fc33499ab8403eb445ed722a18f9ab8202"
+  },
+  {
+   "folder": "router",
+   "files": 5,
+   "bytes": 60143,
+   "license": null,
+   "skill_md_sha256": "6b2002d7c2b729c052dd993c8cc755c7c3f79e960a47347ab27b214bb92f9c3c"
+  },
+  {
+   "folder": "rpg",
+   "files": 2,
+   "bytes": 12865,
+   "license": null,
+   "skill_md_sha256": "d62e3327dba436b697bfbecf34e7af022e54d3eca451d9fea5d814fe6f791caa"
+  },
+  {
+   "folder": "rulebook-for-arguments",
+   "files": 1,
+   "bytes": 26257,
+   "license": null,
+   "skill_md_sha256": "c7e440f11f7c3f406f0e05f961df29bb6eb026cfc23733a5f918650a2d14496c"
+  },
+  {
+   "folder": "save-systems",
+   "files": 2,
+   "bytes": 18586,
+   "license": null,
+   "skill_md_sha256": "84620777d23dd018665ba86254fcf52fbd88e517d4cfe41b112c720711d6c908"
+  },
+  {
+   "folder": "scene-construction-scam",
+   "files": 6,
+   "bytes": 56351,
+   "license": null,
+   "skill_md_sha256": "ddbf0b670358ccf2261e51716c5d1fc270d49756eb42ec01016d9ce0deea3454"
+  },
+  {
+   "folder": "scene-structure-techniques",
+   "files": 1,
+   "bytes": 8697,
+   "license": null,
+   "skill_md_sha256": "6957bcefb32c7591855b6329c52d5b9520635873ba6c99c3f68990108455fe09"
+  },
+  {
+   "folder": "scientific-clarity-checker",
+   "files": 4,
+   "bytes": 24816,
+   "license": null,
+   "skill_md_sha256": "ff251f5025738c9cf17f0bcd8cbe8adc0b3b96e45d238ea33b056784adf80528"
+  },
+  {
+   "folder": "scientific-email-polishing",
+   "files": 4,
+   "bytes": 27682,
+   "license": null,
+   "skill_md_sha256": "5ec6037c3f2ca90eaa35af141fe40e877df5e025a4a0bf3bc9876f736c23f6e2"
+  },
+  {
+   "folder": "scientific-manuscript-review",
+   "files": 4,
+   "bytes": 25103,
+   "license": null,
+   "skill_md_sha256": "d1ad6c84aa4c59989dc49ea69c06b10e6a465f16858a8ebfc2e37846bf4bbed0"
+  },
+  {
+   "folder": "score-intuition-density",
+   "files": 1,
+   "bytes": 5383,
+   "license": null,
+   "skill_md_sha256": "fe7551932a3ec876e2c0901013540f45b95682b7f714a318e458a09179450bec"
+  },
+  {
+   "folder": "scout-mindset-bias-check",
+   "files": 4,
+   "bytes": 54127,
+   "license": null,
+   "skill_md_sha256": "b1f6f75274c0498cca6c998488b61e02883c2f9605fdb9512dfbc2e189126bb7"
+  },
+  {
+   "folder": "search-corpus",
+   "files": 1,
+   "bytes": 3351,
+   "license": null,
+   "skill_md_sha256": "a131c888904a1f21fcc09a46acae9550578a87e702af17798565d26c6096f697"
+  },
+  {
+   "folder": "section-break-check",
+   "files": 1,
+   "bytes": 3886,
+   "license": null,
+   "skill_md_sha256": "10c371f55503dfc9aedbf1cbbe2a22d59e6de5136d75d41514ca0380ff96a2b8"
+  },
+  {
+   "folder": "section-portfolio-assessment",
+   "files": 1,
+   "bytes": 2238,
+   "license": null,
+   "skill_md_sha256": "bc53f6891d4aefd1771e8b33d16cec0f4b97241e4892ca0798f74ee5c5489fa4"
+  },
+  {
+   "folder": "security-threat-model",
+   "files": 4,
+   "bytes": 67726,
+   "license": null,
+   "skill_md_sha256": "164083abfd9b456fd1cd4a28a43f0132680cd98f18aadff5cbe72c647794ca6e"
+  },
+  {
+   "folder": "seduction",
+   "files": 1,
+   "bytes": 14539,
+   "license": null,
+   "skill_md_sha256": "9a8ef46dd2ee820b2d96ed1ddfa9aab449ff0adbf86edfec611d30e95cf51273"
+  },
+  {
+   "folder": "sega",
+   "files": 2,
+   "bytes": 5206,
+   "license": null,
+   "skill_md_sha256": "898dd663cfc5aa8bef770e3cf8b54bf423e4426fca641a6cc39bc32acdf74714"
+  },
+  {
+   "folder": "setting-detector",
+   "files": 1,
+   "bytes": 13017,
+   "license": null,
+   "skill_md_sha256": "b04ec619a94bf7488ebc2666455b85ffdd2e965bc5b04535cfda1f43cb1be887"
+  },
+  {
+   "folder": "sex",
+   "files": 6,
+   "bytes": 72145,
+   "license": null,
+   "skill_md_sha256": "2c4f890095eaffc7b3ab4003913b66f268d3ba189d8a3bdb195a0f1211efd28f"
+  },
+  {
+   "folder": "sex-toys",
+   "files": 2,
+   "bytes": 19378,
+   "license": null,
+   "skill_md_sha256": "76acf749be42eaefd68e3d5c20eb3a63642e6ce05c34a68cb71b0bf7500414b9"
+  },
+  {
+   "folder": "shadcn",
+   "files": 2,
+   "bytes": 4810,
+   "license": "MIT",
+   "skill_md_sha256": "1f9379f3e99b23e7e0d6679ec04670574905feba62b2d63c2576e2821854862d"
+  },
+  {
+   "folder": "shader-programming",
+   "files": 2,
+   "bytes": 17903,
+   "license": null,
+   "skill_md_sha256": "85ed2918a801afd183361a3452f6879a711cabcc6b0ed3da60de3b07b9ad8c52"
+  },
+  {
+   "folder": "situation-retrospective",
+   "files": 2,
+   "bytes": 14470,
+   "license": null,
+   "skill_md_sha256": "81febce03d4e79f8efb7e28af233d9e535f8796441b2e4eee74ac43a8c545ac1"
+  },
+  {
+   "folder": "sketch",
+   "files": 2,
+   "bytes": 5332,
+   "license": null,
+   "skill_md_sha256": "abb05d384f8f2410e81767c1b03f289d085b9eef6807a9a9a90176d01f639902"
+  },
+  {
+   "folder": "skeumorphism",
+   "files": 2,
+   "bytes": 5106,
+   "license": "MIT",
+   "skill_md_sha256": "2071b717d1c97d2e39c98b8bbdd107c408f7fb659460d1856fddcedef155bcb0"
+  },
+  {
+   "folder": "skill-construction",
+   "files": 1,
+   "bytes": 8942,
+   "license": null,
+   "skill_md_sha256": "7e3e14925c270cfc639c2c9bb897ffe020da7cecbed05ae7f932dbbe374df66b"
+  },
+  {
+   "folder": "skill-creator",
+   "files": 7,
+   "bytes": 69532,
+   "license": null,
+   "skill_md_sha256": "cadd3c0d3c06e5e31c2f00d020d64a1c6d043c06e443da7113121f946d2d8079"
+  },
+  {
+   "folder": "skill-style-guide",
+   "files": 1,
+   "bytes": 10881,
+   "license": null,
+   "skill_md_sha256": "771d1d37641fca704aa49fb306d72ec46411f22d205304b026275298fc35f099"
+  },
+  {
+   "folder": "sleek",
+   "files": 2,
+   "bytes": 5232,
+   "license": "MIT",
+   "skill_md_sha256": "09abe15f5258034f374551e4d06754f5443110c4c3bca19b592105a7b45f8c14"
+  },
+  {
+   "folder": "slop-detector",
+   "files": 1,
+   "bytes": 5371,
+   "license": null,
+   "skill_md_sha256": "af0b64e5eb97d52690b389946c1ff3ea5608db9cc2a8855d795e668fca592608"
+  },
+  {
+   "folder": "socratic-teaching-scaffolds",
+   "files": 4,
+   "bytes": 57546,
+   "license": null,
+   "skill_md_sha256": "0f03eb95b2e32c54f3c575dabb57154c477958fe1fa17893bcc5d5e701a03e42"
+  },
+  {
+   "folder": "spacious",
+   "files": 2,
+   "bytes": 5480,
+   "license": "MIT",
+   "skill_md_sha256": "310641d55a579f0365439921ff5ed85c6c0583f1f69110009a1138a0fa816754"
+  },
+  {
+   "folder": "special-situation-models",
+   "files": 5,
+   "bytes": 168000,
+   "license": null,
+   "skill_md_sha256": "549c49c33a9f04c6915f0a7fd99010ae63ae813b367becbc86fafef978fb002f"
+  },
+  {
+   "folder": "spoken-draft-cleanup",
+   "files": 1,
+   "bytes": 7533,
+   "license": null,
+   "skill_md_sha256": "b438350ab078627384e1f2e9b9d3973dc7a6c9eb7893f9c2e83cdea1e17b143b"
+  },
+  {
+   "folder": "square",
+   "files": 2,
+   "bytes": 4895,
+   "license": "MIT",
+   "skill_md_sha256": "332b404c21e30398266a1ef45c6759b0177cc6d17ddd576a6d7f941569b3f863"
+  },
+  {
+   "folder": "squirting",
+   "files": 1,
+   "bytes": 7779,
+   "license": null,
+   "skill_md_sha256": "5ccd6d89c4d61376885c2d665a9b401f9d535dd81b5f19d2b5dcae1f1efc4219"
+  },
+  {
+   "folder": "stakeholders-org-design",
+   "files": 4,
+   "bytes": 63773,
+   "license": null,
+   "skill_md_sha256": "4048eedd6f4feff33ef676e413b18dacf71237c93353553f1d83c34ab60423f0"
+  },
+  {
+   "folder": "statement-reconciler",
+   "files": 1,
+   "bytes": 6682,
+   "license": null,
+   "skill_md_sha256": "5a2457ea2318b9120edf937b02362532529dd067d4222b520c9bca2735de0eed"
+  },
+  {
+   "folder": "steam-publish",
+   "files": 3,
+   "bytes": 71956,
+   "license": null,
+   "skill_md_sha256": "997f46efe8f63a1865fecd1b5b188279fefbe864c734418adeedf3ed778d3373"
+  },
+  {
+   "folder": "stitch",
+   "files": 2,
+   "bytes": 5237,
+   "license": "MIT",
+   "skill_md_sha256": "2c71d222deee73ee7882c1391dfc595e9e7af80513972981b920af3502151ef5"
+  },
+  {
+   "folder": "story-consistency-monitor",
+   "files": 1,
+   "bytes": 8522,
+   "license": null,
+   "skill_md_sha256": "f2dc70f5e27d9b5e3e6d0c097d5167c24d1e3aad1cd2716debe27947b9a822d6"
+  },
+  {
+   "folder": "storytelling",
+   "files": 2,
+   "bytes": 5208,
+   "license": "MIT",
+   "skill_md_sha256": "9d0c58fb57697e004fd2fdb7bbcf784e698eaa291c45bd54a4af8f7d7f362adc"
+  },
+  {
+   "folder": "strategist-voice",
+   "files": 2,
+   "bytes": 18087,
+   "license": null,
+   "skill_md_sha256": "d3a3380e4bb33ca4a91ccb229fba0caf47b8feca1807724f6a4764125a935b5c"
+  },
+  {
+   "folder": "strategy-and-competitive-analysis",
+   "files": 4,
+   "bytes": 52665,
+   "license": null,
+   "skill_md_sha256": "9fdc5a81467aeda1b9fa4bb3a79e60882f74f34d8c95b9ac7c66cfa56b7cebd3"
+  },
+  {
+   "folder": "stress-test-analogy",
+   "files": 1,
+   "bytes": 5122,
+   "license": null,
+   "skill_md_sha256": "27df23c4598db10357946190322f1e1c044c7be3d2bfa7f99d64ebefe19ccd65"
+  },
+  {
+   "folder": "structural-analysis",
+   "files": 1,
+   "bytes": 6943,
+   "license": null,
+   "skill_md_sha256": "8510f759f6c09e4b9590c8590a5ebfe6fefa5967a5df7ef85fada1559f1bf65c"
+  },
+  {
+   "folder": "structural-review",
+   "files": 1,
+   "bytes": 4553,
+   "license": null,
+   "skill_md_sha256": "855bc1d5d7c3f80c31dcdaaecc3e51bfbc5cd07cdbc3534be91a67f93b39767d"
+  },
+  {
+   "folder": "style-detector",
+   "files": 4,
+   "bytes": 16598,
+   "license": null,
+   "skill_md_sha256": "59071ea3a24945ad0ad1d2b362e53671bbbca6af84ecdaa6d7ba1d8bb5bf28a3"
+  },
+  {
+   "folder": "substack-note-rewrite",
+   "files": 1,
+   "bytes": 2761,
+   "license": null,
+   "skill_md_sha256": "58dd7a942ba02ca4029ad4aceaa62773951d7f7d89e4f8fe77f472494a97cc19"
+  },
+  {
+   "folder": "summarize-signal",
+   "files": 1,
+   "bytes": 2222,
+   "license": null,
+   "skill_md_sha256": "f0898d423f6d03fdb60796af8dd1c7ac7240b8c32469424c9d6d1ef694c6ca48"
+  },
+  {
+   "folder": "survival-crafting",
+   "files": 2,
+   "bytes": 12526,
+   "license": null,
+   "skill_md_sha256": "371227f620b439b0047355bd7b3cccd22f965574bc25ab89dc671ce5857b4601"
+  },
+  {
+   "folder": "sweep-stale-seeds",
+   "files": 1,
+   "bytes": 4249,
+   "license": null,
+   "skill_md_sha256": "b92bf41f3ea0e0f3cd808283067df4eb7604f33a4cc33ee9e0101554ce9fcfcd"
+  },
+  {
+   "folder": "symmetry-discovery-questionnaire",
+   "files": 4,
+   "bytes": 22750,
+   "license": null,
+   "skill_md_sha256": "15ea903eb25a1b7b0c4e648302c69227096de5d9c0bfaf1f3b67f65a479898bc"
+  },
+  {
+   "folder": "symmetry-group-identifier",
+   "files": 5,
+   "bytes": 21932,
+   "license": null,
+   "skill_md_sha256": "280477bdb32814e5a6382bb853f42f221fc7df753a77d607d3935681782bdbc5"
+  },
+  {
+   "folder": "symmetry-validation-suite",
+   "files": 4,
+   "bytes": 22068,
+   "license": null,
+   "skill_md_sha256": "c1a17d98f8ebaf89104e91385731036360d13ac37040e3caaff9914e6741b1bd"
+  },
+  {
+   "folder": "synthesis-and-analogy",
+   "files": 4,
+   "bytes": 55563,
+   "license": null,
+   "skill_md_sha256": "8a2b1e241eb6861233135f603a6043e3c06d4c30f4b44caffef0d38f242be9c5"
+  },
+  {
+   "folder": "synthesis-application",
+   "files": 1,
+   "bytes": 8640,
+   "license": null,
+   "skill_md_sha256": "b35ed1929c058a667a5a327c957436cd4eed6e7da30a40cfae3e17b3af3d67eb"
+  },
+  {
+   "folder": "systemic-protagonist",
+   "files": 5,
+   "bytes": 73420,
+   "license": null,
+   "skill_md_sha256": "78edf23226bfb3ab9c620eb5d4ba15e7c534ee7085a79939c7da7fda0a53439d"
+  },
+  {
+   "folder": "systems-thinking-leverage",
+   "files": 4,
+   "bytes": 67328,
+   "license": null,
+   "skill_md_sha256": "518e07e2b499244fe2ce5fcf43ecf0d0d056ec002d81f003214781169b304a1b"
+  },
+  {
+   "folder": "tag-by-topic",
+   "files": 1,
+   "bytes": 4476,
+   "license": null,
+   "skill_md_sha256": "b2413b871685df8946e374a40715fe18ee92e5508906a017f44fce122fca0540"
+  },
+  {
+   "folder": "tax-loss-harvest-scanner",
+   "files": 1,
+   "bytes": 9270,
+   "license": null,
+   "skill_md_sha256": "ebd4a149746b1f0df7fed4a2f9b6b61b219b621b144d0e8514fbed681e03797d"
+  },
+  {
+   "folder": "team-perspective-reveal",
+   "files": 2,
+   "bytes": 15088,
+   "license": null,
+   "skill_md_sha256": "ca901b9d3d3fefab6922a424fd823da120e0d8e726dded5abc3425ca47525f3a"
+  },
+  {
+   "folder": "tech-sensemaking",
+   "files": 2,
+   "bytes": 13885,
+   "license": null,
+   "skill_md_sha256": "210c93265c90579f341c5350de57b06fd5118c0413edc9713adcdac41fe786d4"
+  },
+  {
+   "folder": "term-interrogation",
+   "files": 1,
+   "bytes": 18024,
+   "license": null,
+   "skill_md_sha256": "4b6f9b1af292205eb2f78bc20d31f6c2f75a40fd9c4620ca8527aa9647942b28"
+  },
+  {
+   "folder": "terracotta",
+   "files": 2,
+   "bytes": 5373,
+   "license": null,
+   "skill_md_sha256": "a65615e45cbf15de8724a5d85a1b735079f12cd81aad924a1ef3d355564f8231"
+  },
+  {
+   "folder": "tetris",
+   "files": 2,
+   "bytes": 5009,
+   "license": "MIT",
+   "skill_md_sha256": "d0e0c8ee0e1ae37caa395a02d17c806528d527a310fe5fceb25f528c6ec85618"
+  },
+  {
+   "folder": "threejs-gltf-loading",
+   "files": 2,
+   "bytes": 14892,
+   "license": null,
+   "skill_md_sha256": "416fdd451118f72c867993e0f44716c0570ab8859d7c5db09b1b5c597c4b4bf4"
+  },
+  {
+   "folder": "threejs-materials-lighting",
+   "files": 2,
+   "bytes": 15713,
+   "license": null,
+   "skill_md_sha256": "1384f42a7b05571e2c6f22f98fe82084b3021f1900d01144ed01da86aa9aca01"
+  },
+  {
+   "folder": "threejs-scene-setup",
+   "files": 2,
+   "bytes": 17386,
+   "license": null,
+   "skill_md_sha256": "2792b17391e64cbbc9ec2b6339f2c4bc85bfc784a083eb16d69512da15e4828f"
+  },
+  {
+   "folder": "tower-defense",
+   "files": 3,
+   "bytes": 23838,
+   "license": null,
+   "skill_md_sha256": "28fa0f7e5d0421085d484d817b31119f9732358044516cad5bc73ecfbd239598"
+  },
+  {
+   "folder": "transaction-categorizer",
+   "files": 1,
+   "bytes": 8484,
+   "license": null,
+   "skill_md_sha256": "138bdf2c06a111a8df7cb5a565298e24887e785878689f8d27e6914fba670b4f"
+  },
+  {
+   "folder": "transaction-deduplicator",
+   "files": 1,
+   "bytes": 6500,
+   "license": null,
+   "skill_md_sha256": "1b538db60a8dbe0d4ab6e7ecb11af4d6cfe029784f9030c632bb70457e4bc07e"
+  },
+  {
+   "folder": "translation-reframing-audience-shift",
+   "files": 4,
+   "bytes": 68406,
+   "license": null,
+   "skill_md_sha256": "d5e54aab98d51ddfa96504fed70235a0469af9d2e6fcfd380984e342a06a2bd5"
+  },
+  {
+   "folder": "unity-animation",
+   "files": 2,
+   "bytes": 12598,
+   "license": null,
+   "skill_md_sha256": "7212ef924d00f125aa50e6acc1d2299319f01e44945b2a3d4968d58b70cc0792"
+  },
+  {
+   "folder": "unity-build-pipeline",
+   "files": 2,
+   "bytes": 15411,
+   "license": null,
+   "skill_md_sha256": "146eb5923b5262b1357553bcd2ba3e28b66d5ef6d3de07488f9ca66d212cc5a6"
+  },
+  {
+   "folder": "unity-build-size",
+   "files": 9,
+   "bytes": 80013,
+   "license": null,
+   "skill_md_sha256": "258abccbc28f065f793dd6ff7aef7e9028b6130e62c9cf92ed5c1a472d96b035"
+  },
+  {
+   "folder": "unity-csharp-scripting",
+   "files": 4,
+   "bytes": 56921,
+   "license": null,
+   "skill_md_sha256": "78cd50230e01e970ce9b3ac2ec4548157d2050aa784b4844675df118b73115fa"
+  },
+  {
+   "folder": "unity-input-system",
+   "files": 2,
+   "bytes": 12469,
+   "license": null,
+   "skill_md_sha256": "83458679e3a1ba18ff4e96233cd66529bdc4f231c814c583fb5af76385df9f74"
+  },
+  {
+   "folder": "unity-navmesh",
+   "files": 1,
+   "bytes": 9803,
+   "license": null,
+   "skill_md_sha256": "c28f4d9c1952f66efd9b11c0ccc472b20909d8aa3e5bca0a0f65222b115ab6f7"
+  },
+  {
+   "folder": "unity-physics",
+   "files": 3,
+   "bytes": 21325,
+   "license": null,
+   "skill_md_sha256": "7b96c4158cb012fa2030050ba7d67e9233ba3a3dc68c58011a3669f926105fb7"
+  },
+  {
+   "folder": "unity-scriptableobjects",
+   "files": 2,
+   "bytes": 12037,
+   "license": null,
+   "skill_md_sha256": "2f1aff412fd83d0b24f0344671c644c5f9825f3f48965bb15018da53f59bb76e"
+  },
+  {
+   "folder": "unity-tilemap-2d",
+   "files": 1,
+   "bytes": 9085,
+   "license": null,
+   "skill_md_sha256": "b2e7808779db188b201ea15699612eaec1d441cade89c0aeb257ef597395ca5e"
+  },
+  {
+   "folder": "unreal-behavior-trees",
+   "files": 2,
+   "bytes": 17167,
+   "license": null,
+   "skill_md_sha256": "994f58a4e1dc8383bd2925c460da2111f65700ac7ea99037d7e83c7d57bcb528"
+  },
+  {
+   "folder": "unreal-blueprints",
+   "files": 2,
+   "bytes": 11411,
+   "license": null,
+   "skill_md_sha256": "0e178ac57915bc0ef7ee47391912b78dceff245906aa612f75471b155f381cea"
+  },
+  {
+   "folder": "unreal-cpp-gameplay",
+   "files": 2,
+   "bytes": 13845,
+   "license": null,
+   "skill_md_sha256": "21d3876da34e70baa9b4c18c3ed7536b2462d8e3b170680388590833811ff708"
+  },
+  {
+   "folder": "unreal-enhanced-input",
+   "files": 2,
+   "bytes": 13321,
+   "license": null,
+   "skill_md_sha256": "8a636bb233cd1f9f1235b0c395c14d6df6c4819b1ee48810c5eb45f95e65f426"
+  },
+  {
+   "folder": "unreal-niagara",
+   "files": 1,
+   "bytes": 8362,
+   "license": null,
+   "skill_md_sha256": "8213c467ffa60ab698dfa9c7531da54bc51593ac6bad401931e4e61f88db887e"
+  },
+  {
+   "folder": "unreal-packaging",
+   "files": 1,
+   "bytes": 7928,
+   "license": null,
+   "skill_md_sha256": "ffcf2214e19ad8d4170a249e4a9db1b43409a658eaf03eefa6bebe7d6190b8db"
+  },
+  {
+   "folder": "update-analogy-catalog",
+   "files": 1,
+   "bytes": 4629,
+   "license": null,
+   "skill_md_sha256": "d57336600e41431f53a7a08869bc042ce1706c051b0f33ae682598483e915e3e"
+  },
+  {
+   "folder": "update-audience-notes",
+   "files": 1,
+   "bytes": 2815,
+   "license": null,
+   "skill_md_sha256": "144fae20842b33c3dc6df70813006f9e0e3f1c0de7fbf9162582476a81a8fab5"
+  },
+  {
+   "folder": "update-section-map",
+   "files": 1,
+   "bytes": 1679,
+   "license": null,
+   "skill_md_sha256": "e30224660657725017f5537c6a6cdd37a3d9740cce2336a544063c7cc62735af"
+  },
+  {
+   "folder": "update-topic-ledger",
+   "files": 1,
+   "bytes": 3739,
+   "license": null,
+   "skill_md_sha256": "453b611e11e1ae1101abb51e41d87bb605bddf864825bf79eaf36f368843c618"
+  },
+  {
+   "folder": "update-watchlist",
+   "files": 1,
+   "bytes": 1993,
+   "license": null,
+   "skill_md_sha256": "3beaa42332fd5d1bf79a789474629331c153c222c4cfc2706639cca08edb4f4a"
+  },
+  {
+   "folder": "valuation-consistency-checks",
+   "files": 2,
+   "bytes": 39805,
+   "license": null,
+   "skill_md_sha256": "da4689d95e2ae08b9c6f6e0175aca4597ab62b3fa6d785e7a070d7264ba2edaa"
+  },
+  {
+   "folder": "valuation-red-team",
+   "files": 8,
+   "bytes": 70446,
+   "license": null,
+   "skill_md_sha256": "faea558c43c3b77fd99c4b2dc0437e4be6d99bf7a8d58795db30b3977d0c2fc6"
+  },
+  {
+   "folder": "valuation-reporting",
+   "files": 9,
+   "bytes": 70123,
+   "license": null,
+   "skill_md_sha256": "2669e6e580ea983fb22554e07c59b7f51e9fd1dcfb57b7bf055ec42fa9d1f6dc"
+  },
+  {
+   "folder": "variance-strategy-selector",
+   "files": 4,
+   "bytes": 49754,
+   "license": null,
+   "skill_md_sha256": "0166b48160aa1b017828104c98748271dbb4e9af717508b7ea8f1713b9197e61"
+  },
+  {
+   "folder": "verbal-erotica",
+   "files": 3,
+   "bytes": 22881,
+   "license": null,
+   "skill_md_sha256": "fa6eeb1bd69d9a2641c49fdd87e62be2f29188e2456c4c823aafc34781367c15"
+  },
+  {
+   "folder": "verbalized-sampling",
+   "files": 6,
+   "bytes": 49634,
+   "license": null,
+   "skill_md_sha256": "e48cce693ebba22b28941ab6ee9ac677dd0aaaea256983bc8024929238a21446"
+  },
+  {
+   "folder": "vibe-code-leaf-finder",
+   "files": 3,
+   "bytes": 13883,
+   "license": null,
+   "skill_md_sha256": "d439f7a646b845129046c6056e143678b82422a5d56c0d4287695c9fde34127a"
+  },
+  {
+   "folder": "vibrant",
+   "files": 2,
+   "bytes": 4990,
+   "license": "MIT",
+   "skill_md_sha256": "695e0fe7686ee8871853e3127af6a54a44b2536dcd6d91eafe83c5952b31e13f"
+  },
+  {
+   "folder": "vintage",
+   "files": 2,
+   "bytes": 4998,
+   "license": "MIT",
+   "skill_md_sha256": "4581e10a639b4f21c8a5f200ca028c444d68e37fb4edca11e5780e33ad45e13f"
+  },
+  {
+   "folder": "visual-novel",
+   "files": 2,
+   "bytes": 13184,
+   "license": null,
+   "skill_md_sha256": "265c29c18250a83c429d24aebb8fe2f26265107815c75708b2296b14a5f3e957"
+  },
+  {
+   "folder": "visual-storytelling-design",
+   "files": 4,
+   "bytes": 23583,
+   "license": null,
+   "skill_md_sha256": "a9dbce648342ea5d056b146059bf058ac9a7f513accdd23a7aa54d25c7e0b9e8"
+  },
+  {
+   "folder": "visualization-choice-reporting",
+   "files": 4,
+   "bytes": 58743,
+   "license": null,
+   "skill_md_sha256": "1dd09aa2e88ffba9dc5c488198bdb0939aadbd5a1176ca62923b53d34ad8bac2"
+  },
+  {
+   "folder": "voice-check",
+   "files": 1,
+   "bytes": 4740,
+   "license": null,
+   "skill_md_sha256": "bc09b20a8b3d531704e72d0331e71ce13583fe1a4366f47917012423682bb435"
+  },
+  {
+   "folder": "voice-fitness-check",
+   "files": 1,
+   "bytes": 5258,
+   "license": null,
+   "skill_md_sha256": "d12b9ad870fa5fc30111beaeeef09beb391cebb7f8b8596734a6932884d485b5"
+  },
+  {
+   "folder": "watersports",
+   "files": 1,
+   "bytes": 8357,
+   "license": null,
+   "skill_md_sha256": "fa5b4e254dfce4911a53ac61e0bf23d7d96e65db77c18d9ac098ad78b80ef7b8"
+  },
+  {
+   "folder": "wc-archetype-mutation",
+   "files": 1,
+   "bytes": 4270,
+   "license": null,
+   "skill_md_sha256": "8e1491185b9b4f18c4b6c9cc9d29297821473ddebd65bf25029cc561f165dce5"
+  },
+  {
+   "folder": "wc-building-block-crossover",
+   "files": 1,
+   "bytes": 5645,
+   "license": null,
+   "skill_md_sha256": "6a143804331018d5f5bba8ad890cba8fd70a0f265d6a914c4a2f6deb75f0c30e"
+  },
+  {
+   "folder": "wc-captain-ladder",
+   "files": 1,
+   "bytes": 18271,
+   "license": null,
+   "skill_md_sha256": "455b7d1d1a4a4a573f8acde0c002dc4b5936229223a97a00a66e9aee87d0db82"
+  },
+  {
+   "folder": "wc-chip-timing",
+   "files": 1,
+   "bytes": 31897,
+   "license": null,
+   "skill_md_sha256": "f606b484cf191d5d53d8bfe399deec2c61a302c3f9e0c35e8f588ae5df029c85"
+  },
+  {
+   "folder": "wc-clean-sheet-model",
+   "files": 1,
+   "bytes": 17988,
+   "license": null,
+   "skill_md_sha256": "2fbf87c3e5af498814708d0696a6aa6ed94249844d56a6e810e09eeab7579a63"
+  },
+  {
+   "folder": "wc-decision-board",
+   "files": 1,
+   "bytes": 5856,
+   "license": null,
+   "skill_md_sha256": "3a7fff5e97f9f9a98045e09b2dacf51b2a52c652339e64877c9589f9537da10c"
+  },
+  {
+   "folder": "wc-decision-logger",
+   "files": 1,
+   "bytes": 4170,
+   "license": null,
+   "skill_md_sha256": "166269658460afe592559df4f88f8978dad52ea37d2bdb00a41402de0aaa270b"
+  },
+  {
+   "folder": "wc-fitness-eval",
+   "files": 1,
+   "bytes": 7318,
+   "license": null,
+   "skill_md_sha256": "58949202e3e0bb381efeb00933b9bcaaf37bf43eb9a7c79fc316c1f94873c529"
+  },
+  {
+   "folder": "wc-fixture-progression",
+   "files": 1,
+   "bytes": 19373,
+   "license": null,
+   "skill_md_sha256": "7660b3155b5f16993fc5f6ac65e8873eb9e6e77b031289a194de133ddcaf8e0b"
+  },
+  {
+   "folder": "wc-matchday-timing",
+   "files": 1,
+   "bytes": 17606,
+   "license": null,
+   "skill_md_sha256": "dff71a41e0d26d8bc8778feb65a2e5e4edef6b99d2a83cba0d96c63871dde413"
+  },
+  {
+   "folder": "wc-ownership-meta",
+   "files": 1,
+   "bytes": 18556,
+   "license": null,
+   "skill_md_sha256": "460c31d6c99c0aee5354e303503c4a574f51df5d446dea2fc511243e3d1d5c09"
+  },
+  {
+   "folder": "wc-player-ev",
+   "files": 1,
+   "bytes": 19329,
+   "license": null,
+   "skill_md_sha256": "62b7b4a7ad5c7ab46a8d5cc731bb2a35e9a6f5bd498e27a1ae6510797ef5249f"
+  },
+  {
+   "folder": "wc-population-diversity",
+   "files": 1,
+   "bytes": 7365,
+   "license": null,
+   "skill_md_sha256": "925368a31bedaf2b03e57552d595a27835183825840f0c9a746a75d848f5d80f"
+  },
+  {
+   "folder": "wc-signal-emitter",
+   "files": 1,
+   "bytes": 3068,
+   "license": null,
+   "skill_md_sha256": "843972b874d8c2485ce90291247ca05cb6f4a903bf668511927a508f9fef1916"
+  },
+  {
+   "folder": "wc-tournament-state",
+   "files": 1,
+   "bytes": 4087,
+   "license": null,
+   "skill_md_sha256": "d2ad27208bdbac9b42324d2de1a5a1eb67a787b022a2a218e704505668a85e95"
+  },
+  {
+   "folder": "wc-transfer-planner",
+   "files": 1,
+   "bytes": 27490,
+   "license": null,
+   "skill_md_sha256": "884460225b96a860ff5679f07c225fa27ef97fb9ed302fd302e0e03b317c322a"
+  },
+  {
+   "folder": "worked-example-walkthrough",
+   "files": 2,
+   "bytes": 22707,
+   "license": null,
+   "skill_md_sha256": "6290d96fc087e4f2c4e6b31af644f6b90947e43cfb5ca388c33abff5951a7c60"
+  },
+  {
+   "folder": "workflow-trellis",
+   "files": 1,
+   "bytes": 24815,
+   "license": null,
+   "skill_md_sha256": "34f48da43c02d9da89a83370f0a9fe11ca34a58559659a0945d94f9e56a88d04"
+  },
+  {
+   "folder": "write-review-artifact",
+   "files": 1,
+   "bytes": 2356,
+   "license": null,
+   "skill_md_sha256": "9735600e0913c1c52eb6faa7bdc08555f5e735c86d7ec69c579d52bdc26310dd"
+  },
+  {
+   "folder": "write-section-promise",
+   "files": 1,
+   "bytes": 1776,
+   "license": null,
+   "skill_md_sha256": "a1c221de9bac5aac8890cee8609028b42ce32ce4b48e1ef72699975caab599fd"
+  },
+  {
+   "folder": "write-weekly-digest",
+   "files": 1,
+   "bytes": 1784,
+   "license": null,
+   "skill_md_sha256": "b3d638c3192a12233691f85c440b9995fb367c8cc4f0b8f1f408667513b8c202"
+  },
+  {
+   "folder": "write-weekly-report",
+   "files": 1,
+   "bytes": 3001,
+   "license": null,
+   "skill_md_sha256": "9948adabca6025abbad0041b29ac8503bf872f9451e57208b203db88e5349554"
+  },
+  {
+   "folder": "writing-pre-publish-checklist",
+   "files": 2,
+   "bytes": 11566,
+   "license": null,
+   "skill_md_sha256": "06731865e9adeb3a3afdade91c04f69320fd78e154b6bedfc4fcbc8857407265"
+  },
+  {
+   "folder": "writing-revision",
+   "files": 3,
+   "bytes": 30559,
+   "license": null,
+   "skill_md_sha256": "bf38ed75e53869c505a3269b753f6aaae866ba9f4eaf4cf9fc6690ad0f81caa3"
+  },
+  {
+   "folder": "writing-stickiness",
+   "files": 3,
+   "bytes": 33106,
+   "license": null,
+   "skill_md_sha256": "ecc27422572acf30c2e2108f18f3ae00558536d72044c78b3b5e59f79283615c"
+  },
+  {
+   "folder": "writing-structure-planner",
+   "files": 3,
+   "bytes": 24894,
+   "license": null,
+   "skill_md_sha256": "66f63760cadbb827fc390c4c1ba39cdf67eebe29559e4361e325d96fc8731355"
+  },
+  {
+   "folder": "x-thread-rewrite",
+   "files": 1,
+   "bytes": 2535,
+   "license": null,
+   "skill_md_sha256": "cca695b0f79d45e5114a063ed0a01ae82ee1bef03a108c992709e52c1837a54c"
+  },
+  {
+   "folder": "zettel-note",
+   "files": 1,
+   "bytes": 8292,
+   "license": null,
+   "skill_md_sha256": "88121847c39c5293d3c62c9a2105d07d02feb35bd259780c2719665a7df4a006"
+  }
+ ]
+}

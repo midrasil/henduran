@@ -14,7 +14,10 @@ Guarda apenas:
 - ``hidden_models``: ids dos modelos que o jogador ocultou da lista (tela
   Modelos); ocultar não apaga nem move nada;
 - ``model_options``: ajustes por modelo usados ao carregar o ``llama-server``:
-  ``{id: {"context_size": 4096..32768, "gpu_layers": "auto" ou 0..1024}}``.
+  ``{id: {"context_size": 4096..32768, "gpu_layers": "auto" ou 0..1024}}``;
+- ``skills_enabled``: ids das skills ativadas pelo jogador (``sistema/<pasta>`` ou
+  ``importada/<pasta>``; ver ``henduran.ai.skills``). Ativar define só a disponibilidade;
+  todas começam desativadas.
 
 Cada preferência é uma linha (``key``, ``value`` em JSON, ``updated_at``). Valor
 inválido no banco é ignorado com aviso (vale o padrão). As leituras saem de uma
@@ -32,6 +35,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import tempfile
 import threading
 from pathlib import Path
@@ -51,6 +55,7 @@ DEFAULTS: dict[str, Any] = {
     "last_journey_id": None,
     "hidden_models": [],
     "model_options": {},
+    "skills_enabled": [],
 }
 # Chaves que podem vir do settings.json antigo (anterior ao banco).
 LEGACY_KEYS = ("active_model", "context_size", "engine_variant", "model_folders")
@@ -63,6 +68,8 @@ MODEL_CONTEXT_MAX = 32768
 GPU_LAYERS_MAX = 1024
 MAX_MODEL_ENTRIES = 1000
 MODEL_ID_MAX = 1024
+MAX_SKILL_ENTRIES = 2000
+_SKILL_ID_RE = re.compile(r"^(sistema|importada)/[A-Za-z0-9][A-Za-z0-9._+-]{0,199}$")
 LEGACY_IMPORTED_KEY = "settings_json_imported_at"
 MIGRATED_SUFFIX = ".migrado"
 
@@ -110,6 +117,16 @@ def _validate(key: str, value: Any) -> Any:
         if not isinstance(value, dict) or len(value) > MAX_MODEL_ENTRIES:
             raise ValueError(f"model_options deve ser um objeto com até {MAX_MODEL_ENTRIES} modelos")
         return {_model_id(k): validate_model_options(v) for k, v in value.items()}
+    if key == "skills_enabled":
+        if not isinstance(value, list) or len(value) > MAX_SKILL_ENTRIES:
+            raise ValueError(f"skills_enabled deve ser uma lista de até {MAX_SKILL_ENTRIES} ids")
+        out_skills: list[str] = []
+        for item in value:
+            if not isinstance(item, str) or not _SKILL_ID_RE.match(item):
+                raise ValueError("skills_enabled deve conter ids de skill (sistema/<pasta> ou importada/<pasta>)")
+            if item not in out_skills:
+                out_skills.append(item)
+        return out_skills
     raise KeyError(f"preferência desconhecida: {key}")
 
 

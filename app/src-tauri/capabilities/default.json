@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Permissões mínimas da janela principal: apenas o núcleo do Tauri. Sem sistema de arquivos e sem shell.",
+  "description": "Permissões mínimas da janela principal: o núcleo do Tauri e só o diálogo de abrir (seletor de pasta, que apenas devolve o caminho). Sem sistema de arquivos e sem shell.",
   "windows": ["main"],
-  "permissions": ["core:default"]
+  "permissions": ["core:default", "dialog:allow-open"]
 }
