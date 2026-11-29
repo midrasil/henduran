@@ -1,6 +1,6 @@
 # Handoff do opencode — estado atual dos ajustes e tarefas menores
 
-Atualizado em 2026-11-29. Branch de entrega: `fix/alinhamento-ultima-jornada`. PR de entrega será registrado após a publicação.
+Atualizado em 2026-11-29. Branch de entrega: `fix/alinhamento-ultima-jornada`. PR #54: https://github.com/midrasil/henduran/pull/54. Merge na `main` não autorizado.
 
 ## Estado
 
@@ -19,6 +19,6 @@ Atualizado em 2026-11-29. Branch de entrega: `fix/alinhamento-ultima-jornada`. P
 
 ## Próximo passo recomendado
 
-⭐ Revisar o PR visualmente no Tauri; fazer merge apenas após aprovação explícita.
+⭐ Revisar o PR #54 visualmente no Tauri; fazer merge apenas após aprovação explícita.
 
 - Elaborado por: opencode

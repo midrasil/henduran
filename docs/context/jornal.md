@@ -8,6 +8,7 @@ Registro cronológico, cumulativo e conciso da execução do projeto. Este arqui
 - O conteúdo **Em Cena** foi movido para uma linha de largura total para aproveitar melhor o espaço interno.
 - Arquivos principais: `app/src/screens/MainMenu.tsx` e `app/src/screens/menu/MainMenu.css`.
 - Validação: `npm test -- --run src/screens/MainMenu.test.tsx`, `npm run typecheck` e `git diff --check` passaram.
+- Entrega: commit `f04eac3`, branch publicada e PR #54 aberto: https://github.com/midrasil/henduran/pull/54.
 - Executor: opencode
 
 ## 2026-11-29 — `carregar-ultimo-modelo` (opencode)
