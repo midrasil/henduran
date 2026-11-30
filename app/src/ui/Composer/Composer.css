@@ -5,6 +5,7 @@
   --composer-border-focus: var(--color-accent-light);
   --composer-text: var(--color-text);
   --composer-placeholder: var(--color-text-muted);
+  position: relative;
   display: grid;
   gap: 4px;
 }
@@ -93,4 +94,147 @@
   font-family: var(--font-pixel);
   font-size: var(--font-size-xs);
   color: var(--fg-muted);
+}
+
+/* Melhorar texto: botão só com ícone, à esquerda do enviar, em tom secundário. */
+.composer__improve {
+  background: var(--color-secondary);
+  color: var(--color-accent-light);
+  box-shadow:
+    inset 2px 2px 0 0 var(--color-secondary-hover),
+    inset -2px -2px 0 0 var(--color-outline);
+}
+
+.composer__improve:hover:not(:disabled) {
+  background: var(--color-secondary-hover);
+}
+
+.surface-parchment .composer__improve {
+  background: var(--color-parchment-deep);
+  color: var(--color-primary-active);
+  border-color: var(--color-parchment-edge);
+  box-shadow: none;
+}
+
+.surface-parchment .composer__improve:hover:not(:disabled) {
+  background: var(--color-parchment-light);
+}
+
+.surface-parchment .composer__improve:disabled {
+  background: var(--color-parchment);
+  color: var(--color-parchment-edge);
+}
+
+.composer__improve--busy:disabled {
+  cursor: progress;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .composer__improve--busy .pixel-icon {
+    animation: composer-pulse 0.8s steps(4) infinite;
+  }
+}
+
+@keyframes composer-pulse {
+  50% {
+    opacity: 0.45;
+    transform: scale(0.8);
+  }
+}
+
+/* Menu "/" (fala, ação, ajuda), acima do campo. */
+.composer__slash {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: calc(100% - 6px);
+  z-index: 6;
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--color-bg);
+  border: 3px solid var(--color-frame);
+  box-shadow: 4px 4px 0 0 var(--color-shadow);
+}
+
+.composer__slash-item {
+  display: grid;
+  grid-template-columns: 6em minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  min-height: 36px;
+  padding: 8px 12px;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.composer__slash-item b {
+  font-family: var(--font-pixel);
+  font-size: var(--font-size-xs);
+  font-weight: 400;
+  color: var(--color-accent-light);
+}
+
+.composer__slash-item span {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.composer__slash-item[aria-selected="true"] {
+  background: var(--color-primary);
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.composer__slash-item[aria-selected="true"] b,
+.composer__slash-item[aria-selected="true"] span {
+  color: var(--color-on-primary);
+}
+
+.surface-parchment .composer__slash {
+  background: var(--color-parchment-light);
+  border-color: var(--color-text-on-parchment-muted);
+}
+
+.surface-parchment .composer__slash-item {
+  color: var(--color-text-on-parchment);
+}
+
+.surface-parchment .composer__slash-item b {
+  color: var(--color-primary-active);
+}
+
+.surface-parchment .composer__slash-item span {
+  color: var(--color-text-on-parchment-muted);
+}
+
+.surface-parchment .composer__slash-item[aria-selected="true"] {
+  background: var(--color-primary);
+  outline-color: var(--color-focus-on-parchment);
+}
+
+.surface-parchment .composer__slash-item[aria-selected="true"] b,
+.surface-parchment .composer__slash-item[aria-selected="true"] span {
+  color: var(--color-on-primary);
+}
+
+/* Desfazer e outros botões de texto dentro da dica. */
+.composer__hint .composer__link {
+  padding: 0;
+  margin-left: 6px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.composer__error {
+  color: var(--color-danger-text);
+}
+
+.surface-parchment .composer__error {
+  color: var(--color-danger-text-on-parchment);
 }

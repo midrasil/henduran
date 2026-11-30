@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { EngineStatus } from "../../api/engine";
 import { ENGINE_IDLE, INFO, stubGame } from "../../test/appHarness";
 import { snapshotOf, summary, type FakeGameOptions } from "../../test/fakeGameApi";
+import { controlledSse, sse, sseResponse } from "../../test/fakeFetch";
 import { OPENING_TEXT, sceneOf } from "../../test/fakeJourneyScreen";
 import { RULES } from "../../test/gameData";
 import { JourneyScreen, type PortraitRetry } from "./JourneyScreen";
@@ -298,5 +299,208 @@ describe("Pontos de retorno na Jornada aberta", () => {
     expect(within(dialog).getByText("Atual")).toBeInTheDocument();
     expect(within(dialog).queryByRole("button", { name: /Carregar Jogando agora/ })).not.toBeInTheDocument();
     expect(within(dialog).queryByRole("button", { name: /Excluir/ })).not.toBeInTheDocument();
+  });
+});
+
+describe("Formatação do texto do chat", () => {
+  it("fala com travessão e ação em itálico; o texto enviado e o copiado são os originais", async () => {
+    const { user, api, copyText } = setup({}, READY, (a) => {
+      a.state.screen.messages.push({
+        id: 50, channel: "cena", scene_id: 1, role: "narrador", status: "concluida", created_at: "x",
+        content: 'Osvaldo enxuga um copo. "Aqui ninguém come de graça." *Ele aponta o banco.* <b>negrito</b> & <script>x</script>',
+      });
+    });
+    const log = await screen.findByRole("log", { name: "Conversa da Cena" });
+    const narrator = (await within(log).findAllByRole("article", { name: "Narrador" })).at(-1)!;
+    expect(within(narrator).getByText("— Aqui ninguém come de graça —").tagName).toBe("EM");
+    expect(within(narrator).getByText("Ele aponta o banco.")).toHaveClass("msg__acao");
+    // HTML do modelo é texto: nada vira elemento.
+    expect(narrator.querySelector("b, script")).toBeNull();
+    expect(narrator.textContent).toContain("<b>negrito</b> & <script>x</script>");
+    expect(narrator.textContent).not.toContain('"');
+
+    const text = 'Pego a maçã e digo "Tu é feio macho." Em seguida jogo a maçã nele.';
+    const input = screen.getByRole("textbox", { name: "Mensagem para o Narrador da Cena" });
+    await user.click(input);
+    await user.paste(text);
+    await user.keyboard("{Enter}");
+    expect(api.calls).toContainEqual({ method: "POST", path: "/journeys/current/messages", body: { content: text, channel: "cena" } });
+    const player = (await within(log).findAllByRole("article", { name: "Ilsa Corvalho" })).at(-1)!;
+    expect(within(player).getByText("— Tu é feio macho —")).toHaveClass("msg__fala");
+    // Sem marca, o texto do jogador conta como ação.
+    expect(within(player).getByText("Pego a maçã e digo")).toHaveClass("msg__acao");
+    expect(within(player).getByText("Em seguida jogo a maçã nele.")).toHaveClass("msg__acao");
+    const actions = await within(player).findByRole("group", { name: "Ações da mensagem" });
+    await user.click(within(actions).getByRole("button", { name: "Copiar" }));
+    expect(copyText).toHaveBeenCalledWith(text);
+  });
+
+  it("o chat do Aduran mantém texto normal: sem marcas, sem menu / e sem Melhorar texto", async () => {
+    const aduranText = 'Pode tentar. *O Aduran folheia o livro.* "A janela dá para o beco."';
+    const { user, api } = setup({}, READY, (a) => {
+      a.state.screen.messages.push({ id: 60, channel: "fora_de_cena", scene_id: null, role: "narrador", status: "concluida", created_at: "x", content: aduranText });
+    });
+    await screen.findByRole("log", { name: "Conversa da Cena" });
+    await user.click(screen.getByRole("button", { name: "Aduran (não entra na Cena)" }));
+    const log = await screen.findByRole("log", { name: "Conversa com o Aduran" });
+    const narrator = await within(log).findByText(aduranText);
+    expect(narrator.tagName).toBe("P");
+    expect(log.querySelector(".msg__fala, .msg__acao, em")).toBeNull();
+
+    const input = screen.getByRole("textbox", { name: "Mensagem para o Aduran" });
+    expect(input).toHaveAccessibleDescription("Enter envia · Shift+Enter pula linha");
+    expect(screen.queryByRole("button", { name: "Melhorar texto" })).not.toBeInTheDocument();
+    await user.type(input, "Digo /");
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    await user.clear(input);
+    const mine = 'Posso *pular* e gritar "socorro"?';
+    await user.type(input, `${mine}{Enter}`);
+    expect(api.calls).toContainEqual({ method: "POST", path: "/journeys/current/messages", body: { content: mine, channel: "fora_de_cena" } });
+    const player = await within(log).findByText(mine);
+    expect(player.tagName).toBe("P");
+    expect(log.querySelector(".msg__fala, .msg__acao, em")).toBeNull();
+
+    // De volta à Cena, o campo tem o menu e o Melhorar texto.
+    await user.click(screen.getByRole("button", { name: "Voltar à Cena" }));
+    expect(await screen.findByRole("button", { name: "Melhorar texto" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Mensagem para o Narrador da Cena" })).toHaveAccessibleDescription(
+      "Enter envia · Shift+Enter pula linha · / para formatar",
+    );
+  });
+
+  it("/ajuda abre a legenda das marcas", async () => {
+    const { user } = setup();
+    const input = await screen.findByRole("textbox", { name: "Mensagem para o Narrador da Cena" });
+    expect(input).toHaveAccessibleDescription("Enter envia · Shift+Enter pula linha · / para formatar");
+    await user.type(input, "/aj{Enter}");
+    const dialog = await screen.findByRole("dialog", { name: "Formatação do texto" });
+    expect(within(dialog).getByText("— Tu é feio —")).toHaveClass("msg__fala");
+    expect(within(dialog).getByText("Você pega o envelope.")).toHaveClass("msg__acao");
+    await user.click(within(dialog).getByRole("button", { name: "Fechar" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+});
+
+describe("Melhorar texto", () => {
+  it("desabilitado com o campo vazio, com o motivo na dica", async () => {
+    setup();
+    const button = await screen.findByRole("button", { name: "Melhorar texto" });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("title", "Escreva algo para melhorar");
+  });
+
+  it("desabilitado sem modelo carregado", async () => {
+    const { user } = setup({}, NO_MODEL);
+    await user.type(await screen.findByRole("textbox", { name: "Mensagem para o Narrador da Cena" }), "olho a porta");
+    const button = screen.getByRole("button", { name: "Melhorar texto" });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("title", "Sem modelo carregado");
+  });
+
+  it("aplica o texto melhorado sem enviar, com o aviso e Desfazer", async () => {
+    let stream: ReturnType<typeof controlledSse> | null = null;
+    const { user, api } = setup({
+      improveResponse: (_body, init) => {
+        stream = controlledSse(init.signal);
+        return stream.response;
+      },
+    });
+    const input = await screen.findByRole("textbox", { name: "Mensagem para o Narrador da Cena" });
+    await user.type(input, 'olho a porta e digo "oi"');
+    const button = screen.getByRole("button", { name: "Melhorar texto" });
+    expect(button).toHaveAttribute("title", "Melhorar texto");
+    await user.click(button);
+    await waitFor(() => expect(stream).not.toBeNull());
+    // Carregando: campo só leitura, envio indisponível.
+    expect(await screen.findByText("O Narrador está melhorando o texto…")).toBeInTheDocument();
+    expect(input).toHaveAttribute("readonly");
+    expect(screen.getByRole("button", { name: "Enviar" })).toBeDisabled();
+    stream!.push(sse("start", { id: "g1" }));
+    stream!.push(sse("done", { reason: "completed", kind: "improve", result: { text: 'Olho a porta e digo "Oi."' } }));
+    stream!.close();
+
+    await waitFor(() => expect(input).toHaveValue('Olho a porta e digo "Oi."'));
+    expect(screen.getByText(/Texto melhorado: revise antes de enviar\./)).toBeInTheDocument();
+    expect(input).not.toHaveAttribute("readonly");
+    expect(sent(api, "/narrator/improve")).toEqual([{ method: "POST", path: "/narrator/improve", body: { text: 'olho a porta e digo "oi"' } }]);
+    expect(sent(api, "/journeys/current/messages")).toHaveLength(0);
+
+    await user.click(screen.getByRole("button", { name: "Desfazer" }));
+    expect(input).toHaveValue('olho a porta e digo "oi"');
+    expect(screen.queryByText(/Texto melhorado/)).not.toBeInTheDocument();
+    expect(sent(api, "/journeys/current/messages")).toHaveLength(0);
+
+    // Melhorar de novo e enviar: vai o texto melhorado, e o aviso some.
+    stream = null;
+    await user.click(screen.getByRole("button", { name: "Melhorar texto" }));
+    await waitFor(() => expect(stream).not.toBeNull());
+    stream!.push(sse("start", { id: "g2" }));
+    stream!.push(sse("done", { reason: "completed", kind: "improve", result: { text: "Olho a porta." } }));
+    stream!.close();
+    await waitFor(() => expect(input).toHaveValue("Olho a porta."));
+    await user.click(input);
+    await user.keyboard("{Enter}");
+    expect(api.calls).toContainEqual({ method: "POST", path: "/journeys/current/messages", body: { content: "Olho a porta.", channel: "cena" } });
+    await waitFor(() => expect(screen.queryByText(/Texto melhorado/)).not.toBeInTheDocument());
+  });
+
+  it("editar o texto depois de melhorar tira o aviso", async () => {
+    const { user } = setup();
+    const input = await screen.findByRole("textbox", { name: "Mensagem para o Narrador da Cena" });
+    await user.type(input, "olho");
+    await user.click(screen.getByRole("button", { name: "Melhorar texto" }));
+    await waitFor(() => expect(input).toHaveValue("olho (melhorado)"));
+    await user.type(input, "!");
+    expect(screen.queryByText(/Texto melhorado/)).not.toBeInTheDocument();
+    expect(input).toHaveAccessibleDescription("Enter envia · Shift+Enter pula linha · / para formatar");
+  });
+
+  it("erro em português e o texto fica intacto", async () => {
+    const { user, api } = setup({
+      improveResponse: () =>
+        sseResponse([
+          sse("start", { id: "g" }),
+          sse("error", { code: "proposta_invalida", message: "O Narrador não conseguiu melhorar o texto. Seu texto não mudou; tente de novo." }),
+        ]),
+    });
+    const input = await screen.findByRole("textbox", { name: "Mensagem para o Narrador da Cena" });
+    await user.type(input, "olho a porta");
+    await user.click(screen.getByRole("button", { name: "Melhorar texto" }));
+    expect(await screen.findByText("O Narrador não conseguiu melhorar o texto. Seu texto não mudou; tente de novo.")).toBeInTheDocument();
+    expect(input).toHaveValue("olho a porta");
+    expect(screen.queryByRole("button", { name: "Desfazer" })).not.toBeInTheDocument();
+    expect(sent(api, "/journeys/current/messages")).toHaveLength(0);
+  });
+
+  it("sem modelo no serviço: a mensagem do motor", async () => {
+    const { user } = setup({
+      improveResponse: () => sseResponse([sse("start", { id: "g" }), sse("error", { code: "no_model", message: "x" })]),
+    });
+    await user.type(await screen.findByRole("textbox", { name: "Mensagem para o Narrador da Cena" }), "olho");
+    await user.click(screen.getByRole("button", { name: "Melhorar texto" }));
+    expect(await screen.findByText(/Nenhum modelo de IA escolhido\..*Seu texto não mudou\./)).toBeInTheDocument();
+  });
+
+  it("desabilitado durante a resposta do Narrador", async () => {
+    let reply: ReturnType<typeof controlledSse> | null = null;
+    const { user } = setup({
+      narrate: (path, _body, init) => {
+        if (path !== "/journeys/current/messages") return undefined;
+        reply = controlledSse(init.signal);
+        return reply.response;
+      },
+    });
+    await screen.findByRole("log", { name: "Conversa da Cena" });
+    const input = screen.getByRole("textbox", { name: "Mensagem para o Narrador da Cena" });
+    await user.type(input, "Espero.{Enter}");
+    await waitFor(() => expect(reply).not.toBeNull());
+    reply!.push(sse("start", { id: "g" }));
+    await user.type(input, "e depois?");
+    const button = screen.getByRole("button", { name: "Melhorar texto" });
+    await waitFor(() => expect(button).toHaveAttribute("title", "Aguarde o fim da resposta do Narrador"));
+    expect(button).toBeDisabled();
+    reply!.push(sse("done", { reason: "completed", message: null, proposal: null }));
+    reply!.close();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Melhorar texto" })).toBeEnabled());
   });
 });

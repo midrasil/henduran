@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 
 import { PixelIcon, type PixelIconName } from "../../ui";
+import { parseMarkup, splitParagraphs, type MarkupRole, type Segment } from "./messageMarkup";
 
 export interface ViewMessage {
   key: string;
@@ -21,6 +22,8 @@ export interface MessageListProps {
   playerName: string;
   /** Letra capitular na primeira narração (página da Cena). */
   capital?: boolean;
+  /** Marcas de fala e ação (só no chat da Cena); sem elas, o texto aparece como foi escrito. */
+  formatting?: boolean;
   /** Cena encerrada: só copiar. */
   readonly?: boolean;
   /** Há uma geração em curso (regenerar e continuar ficam indisponíveis). */
@@ -34,9 +37,28 @@ export interface MessageListProps {
   label: string;
 }
 
-function paragraphs(text: string): string[] {
-  const parts = text.split(/\n{2,}/).map((p) => p.trim());
-  return parts.filter((p, i) => p.length > 0 || i === 0);
+function SegmentText({ segment }: { segment: Segment }) {
+  if (segment.kind === "narracao") return <>{segment.text}</>;
+  return <em className={segment.kind === "fala" ? "msg__fala" : "msg__acao"}>{segment.text}</em>;
+}
+
+/**
+ * Texto com as marcas do chat (`"fala"`, `*ação*`) em parágrafos: a fala com travessão e a ação
+ * em itálico; sem marca, narração (ou ação, nas mensagens do jogador). Só elementos React: o
+ * texto do modelo nunca é interpretado como HTML.
+ */
+export function MarkedText({ text, role }: { text: string; role: MarkupRole }) {
+  return (
+    <>
+      {parseMarkup(text, role).map((segments, j) => (
+        <p key={j}>
+          {segments.length === 1 && segments[0]!.kind === "narracao"
+            ? segments[0]!.text
+            : segments.map((s, k) => <SegmentText key={k} segment={s} />)}
+        </p>
+      ))}
+    </>
+  );
 }
 
 function ActionButton({ icon, label, onClick }: { icon: PixelIconName; label: string; onClick: () => void }) {
@@ -57,6 +79,7 @@ export function MessageList({
   narratorName,
   playerName,
   capital = false,
+  formatting = true,
   readonly = false,
   busy = false,
   onCopy,
@@ -107,9 +130,11 @@ export function MessageList({
             ) : null}
             <div className="msg__who">{narrator ? narratorName : playerName}</div>
             <div className={`msg__body${m.streaming ? " msg__body--typing" : ""}`}>
-              {paragraphs(m.content).map((p, j) => (
-                <p key={j}>{p}</p>
-              ))}
+              {formatting ? (
+                <MarkedText text={m.content} role={m.role} />
+              ) : (
+                splitParagraphs(m.content).map((p, j) => <p key={j}>{p}</p>)
+              )}
             </div>
             {m.interrupted ? <p className="msg__note">Resposta interrompida.</p> : null}
           </article>

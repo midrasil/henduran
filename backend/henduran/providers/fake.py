@@ -2,8 +2,8 @@
 
 Não usa modelo algum: ``stream_chat`` devolve um texto fixo, palavra por palavra;
 ``complete`` devolve JSON válido para o esquema pedido (proposta da Cena inicial,
-proposta de Cena do Aduran ou resumo de encerramento, ADR-076), ou as respostas
-configuradas, em sequência.
+proposta de Cena do Aduran ou resumo de encerramento, ADR-076; preenchimento e
+Melhorar texto), ou as respostas configuradas, em sequência.
 
 Para simular o Aduran pedindo uma Cena, a resposta pode terminar com a marcação
 ``[[propor_cena]]`` (``propose=True`` a acrescenta numa linha própria). No serviço,
@@ -99,10 +99,21 @@ def fill_completion(json_schema: dict) -> dict:
     return {key: f"{FILL_TEXT} ({key})"[: spec.get("maxLength", 200)] for key, spec in props.items()}
 
 
+def improve_completion(messages: list[ChatMessage]) -> str:
+    """Melhorar texto: o texto do jogador com a primeira letra maiúscula e ponto final (marcas intactas)."""
+    from henduran.narrative.improve import player_text
+
+    text = player_text(messages).strip() or "Texto de teste."
+    text = text[0].upper() + text[1:]
+    return text if text[-1] in '.!?…"”*' else f"{text}."
+
+
 def default_completion(json_schema: dict | None, messages: list[ChatMessage] | None = None, number: int = 1) -> str:
     """JSON válido para os esquemas conhecidos (Cena inicial, proposta do Aduran, resumo ou preenchimento); sem esquema, um texto fixo."""
     if str((json_schema or {}).get("title", "")).startswith("preenchimento"):
         return json.dumps(fill_completion(json_schema or {}), ensure_ascii=False)
+    if (json_schema or {}).get("title") == "melhorar_texto":
+        return json.dumps({"text": improve_completion(messages or [])}, ensure_ascii=False)
     properties = (json_schema or {}).get("properties", {})
     if "summary" in properties:
         return json.dumps(DEFAULT_SCENE_SUMMARY, ensure_ascii=False)
