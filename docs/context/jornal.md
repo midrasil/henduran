@@ -2,6 +2,17 @@
 
 Registro cronológico, cumulativo e conciso da execução do projeto. Este arquivo documenta o que aconteceu; `docs/backlog.md` continua sendo a lista autoritativa e ordenada de pendências.
 
+## 2026-11-30 — `quadro-da-cena` (claude, com o dev)
+
+- **Fatia 1 do ADR-078 (Quadro da Cena), só backend:** o motor guarda lugar/clima, presenças (postura, posição, segura, humor) e fios em aberto; uma chamada extra e pequena em JSON, depois de cada resposta concluída e depois da abertura, propõe as mudanças e o motor valida (nomes só do jogador, participantes, já no Quadro ou citados na resposta; linhas `corrected` nunca alteradas). O Quadro entra no fim do prompt da Cena ("o Quadro vence"); Aduran e abertura não o recebem. Sem campo "Sabe" (ADR-078, item 6).
+- **Decisões do responsável:** plano aprovado (extrator por chamada ao modelo, em segundo plano, tabelas por presença e por fio); rodar o extrator também depois da abertura da Cena.
+- **Decisões do dev, registradas:** espera de até 5 s por atualização pendente; `BOARD_EVERY_N_TURNS = 1`; nomes já no Quadro aceitos; procedência "narrada" como constante da API; limites de tamanho e de quantidade; leituras e escritas em segundo plano dentro de `db.transaction()` (encerrar a Jornada durante uma delas derrubava o banco); Cenas anteriores à migração usam um Quadro inicial calculado na hora.
+- Arquivos: `backend/henduran/db/migrations/journey/0008_scene_board.sql`, `storage/scene_board.py`, `narrative/board.py`, `narrative/context.py`, `narrative/scene.py`, `services/scene_board.py`, `services/narration.py`, `providers/fake.py`, `api/app.py`, `tests/test_scene_board.py`, `tests/test_migration_sets.py`, docs (`modelo-de-dados-jogo.md`, ADR-078, `05-narrador-ia.md`, `backlog.md`, `backend/README.md`).
+- Validação: `pytest` do backend, 842 passaram e 1 foi pulado (33+ testes novos, incluindo o cenário "de pé" por 15 turnos); uma rodada anterior teve falha intermitente em `test_bloqueio_contra_outro_processo_e_liberado_ao_matar`, que passou na rodada final. Não testado com modelo real.
+- Pendências: custo no `llama-server` (com 1 slot a resposta seguinte espera o extrator e reprocessa o contexto); espera de 5 s versus cancelar o extrator; N de turnos por modelo.
+- Entrega: [PR #63](https://github.com/midrasil/henduran/pull/63), branch `feat/quadro-da-cena`.
+- Executor: Claude (planejador) e dev
+
 ## 2026-11-30 — `leitura-por-trechos` (claude, com o dev)
 
 - **Leitura da resposta da Cena por trechos implementada** (só frontend, sem mudança de backend): `messageSegments.ts` (módulo puro), `useSceneReading.ts`, `ReadingReply.tsx`, `messageMarkup.ts` (`tokenizeParagraph`), `MessageList.tsx`, `JourneyScreen.tsx/.css`. Trecho por voz; Continuar e Mostrar tudo; Enter/espaço continuam; pena de pixel antes do primeiro trecho; escrita letra a letra; campo bloqueado até ler tudo; sempre ativa, sem opção; Aduran inalterado.

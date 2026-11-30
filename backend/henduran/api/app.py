@@ -80,6 +80,7 @@ from henduran.narrative.scene import ProposalRejected
 from henduran.rules.creation import creation_catalog, preview_derived, validate_character
 from henduran.services import narration
 from henduran.services import portrait as portraits
+from henduran.services import scene_board
 from henduran.services.return_points import ReturnPoints, auto_save
 from henduran.services.journey_creation import (
     JourneyCreationFailed,
@@ -1456,6 +1457,11 @@ def create_app(
             raise storage_error(exc) from exc
         except DatabaseError as exc:
             raise storage_error(exc) from exc
+
+    @app.get("/journeys/current/scene/board", dependencies=auth)
+    async def journeys_scene_board() -> dict:
+        """Quadro da Cena aberta (ADR-078, fatia 1): só leitura. ``{scene_id: null, board: null}`` Fora de Cena."""
+        return await read_view(scene_board.board_view)
 
     @app.get("/journeys/current/events", dependencies=auth)
     async def journeys_events(scene_id: str | None = None) -> dict:

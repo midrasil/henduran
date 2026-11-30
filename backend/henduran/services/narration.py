@@ -37,6 +37,11 @@ Regras:
 - **Encerramento**: resumo estruturado validado → a Cena é encerrada com o resumo e o
   evento ``cena_encerrada`` numa transação. Se o provedor falhar, a Cena continua aberta.
 - O texto narrado nunca grava estado: só as operações validadas gravam.
+- **Quadro da Cena** (ADR-078, fatia 1; :mod:`henduran.services.scene_board`): o Narrador da
+  Cena o recebe no fim do contexto. Depois de cada resposta ``concluida`` no canal da Cena
+  (abertura, responder, regenerar e continuar), o extrator o atualiza em segundo plano,
+  sem segurar a resposta; a próxima resposta espera a atualização pendente até 5 s. Regenerar
+  usa o Quadro de antes da resposta refeita e, ao trocá-la, o restaura e roda o extrator de novo.
 """
 
 from __future__ import annotations
@@ -56,6 +61,7 @@ from henduran.narrative.calendar import date_view
 from henduran.narrative.periods import DAY_PERIODS
 from henduran.narrative.tones import TONES_BY_ID, Tone, draw_tone
 from henduran.providers.base import ChatMessage, NarratorProvider, ProviderUnavailable
+from henduran.services import scene_board as board_service
 from henduran.storage import events as event_store
 from henduran.storage import places as place_store
 from henduran.storage import proposals as proposal_store
@@ -374,6 +380,7 @@ async def run_opening(
         narration=narration,
         place_name=(plan.place or {}).get("name"),
     )
+    await _update_board(provider, journey, int(scene["id"]), message)
     yield "done", {
         "reason": "completed",
         "mode": store.MODE_SCENE,
@@ -450,7 +457,11 @@ def prepare_reply(journey: OpenJourney, content: str, channel: str | None = None
 
 
 def reply_context(journey: OpenJourney, plan: ReplyPlan, *, before_id: int | None = None) -> list[ChatMessage]:
-    """Contexto da resposta no canal do plano. ``before_id``: só o histórico anterior a essa mensagem."""
+    """Contexto da resposta no canal do plano. ``before_id``: só o histórico anterior a essa mensagem.
+
+    No canal da Cena entra o Quadro da Cena: o atual ou, com ``before_id`` (regenerar ou continuar
+    essa resposta), o de antes dela.
+    """
     state = load_state(journey)
     common = {
         "world": state.world,
@@ -463,7 +474,12 @@ def reply_context(journey: OpenJourney, plan: ReplyPlan, *, before_id: int | Non
     }
     if plan.channel == store.CHANNEL_SCENE:
         history = store.recent_messages(journey.db, plan.channel, plan.scene_id, ctx.RECENT_MESSAGES, before_id=before_id)
-        return ctx.chat_context(scene=state.scene, history=history, **common)
+        board = (
+            board_service.current_board(journey, state.scene)
+            if before_id is None
+            else board_service.board_before(journey, state.scene, before_id)
+        )
+        return ctx.chat_context(scene=state.scene, history=history, board=board, **common)
     history = store.recent_messages(journey.db, store.CHANNEL_OUT, None, ctx.RECENT_MESSAGES, before_id=before_id)
     reference = state.scene  # Cena aberta: o Aduran a recebe só como referência
     reference_messages = (
@@ -494,10 +510,35 @@ def save_reply(journey: OpenJourney, plan: ReplyPlan, text: str, status: str) ->
         return store.get_message(tx, message_id)
 
 
+async def _update_board(
+    provider: NarratorProvider, journey: OpenJourney, scene_id: int | None, message: dict[str, Any] | None
+) -> None:
+    """Agenda a atualização do Quadro da Cena pela resposta concluída (nunca falha a resposta)."""
+    if scene_id is None or message is None or message.get("status") != store.STATUS_DONE:
+        return
+    try:
+        if await asyncio.to_thread(board_service.due, journey, scene_id):
+            board_service.schedule(provider, journey, scene_id, message)
+    except Exception:  # noqa: BLE001 — o Quadro nunca afeta a resposta do Narrador
+        log.exception("não foi possível agendar a atualização do Quadro da Cena")
+
+
+def _restore_board(journey: OpenJourney, plan: RedoPlan) -> None:
+    """A resposta ``plan.target`` foi trocada: descarta atualizações pendentes dela e volta o Quadro de antes."""
+    if plan.reply.scene_id is None:
+        return
+    try:
+        board_service.invalidate(journey, int(plan.target["id"]))
+        board_service.restore_for(journey, plan.reply.scene_id, int(plan.target["id"]))
+    except Exception:  # noqa: BLE001 — o Quadro nunca afeta a resposta do Narrador
+        log.exception("não foi possível restaurar o Quadro da Cena")
+
+
 async def run_reply(
     provider: NarratorProvider, journey: OpenJourney, plan: ReplyPlan, cancel: asyncio.Event
 ) -> AsyncIterator[Event]:
     """Gera e grava a resposta do Narrador no canal da mensagem do jogador."""
+    await board_service.wait_pending(journey, plan.scene_id)
     messages = await asyncio.to_thread(reply_context, journey, plan)
     filt = _MarkerFilter()
     try:
@@ -522,6 +563,7 @@ async def run_reply(
     if not text.strip() and not propose:
         raise NarrationFailed("generation_failed", "O Narrador não respondeu. Tente de novo.")
     saved = await asyncio.to_thread(save_reply, journey, plan, text, store.STATUS_DONE)
+    await _update_board(provider, journey, plan.scene_id, saved)
     if propose:
         async for event in _proposal_events(provider, journey, cancel):
             yield event
@@ -596,6 +638,7 @@ async def run_regenerate(
     provider: NarratorProvider, journey: OpenJourney, plan: RedoPlan, cancel: asyncio.Event
 ) -> AsyncIterator[Event]:
     """Gera outra resposta no lugar da última do Narrador; só a troca quando a nova tem texto."""
+    await board_service.wait_pending(journey, plan.reply.scene_id)
     messages = await asyncio.to_thread(redo_context, journey, plan)
     filt = _MarkerFilter()
 
@@ -603,7 +646,9 @@ async def run_regenerate(
         partial = filt.emitted_text().strip()[: store.MESSAGE_MAX]
         if not partial:
             return plan.target  # nada novo: a anterior fica
-        return _replace_target(journey, plan, partial, store.STATUS_CANCELLED)
+        message = _replace_target(journey, plan, partial, store.STATUS_CANCELLED)
+        _restore_board(journey, plan)  # a resposta cancelada não atualiza o Quadro
+        return message
 
     try:
         async for event in _stream_tokens(provider, messages, cancel, filt):
@@ -626,6 +671,8 @@ async def run_regenerate(
     if not content:
         raise NarrationFailed("generation_failed", "O Narrador não respondeu; a resposta anterior foi mantida.")
     message = await asyncio.to_thread(_replace_target, journey, plan, content, store.STATUS_DONE)
+    await asyncio.to_thread(_restore_board, journey, plan)
+    await _update_board(provider, journey, plan.reply.scene_id, message)
     if found and plan.reply.allow_proposal:
         async for event in _proposal_events(provider, journey, cancel):
             yield event
@@ -648,6 +695,7 @@ async def run_continue(
     provider: NarratorProvider, journey: OpenJourney, plan: RedoPlan, cancel: asyncio.Event
 ) -> AsyncIterator[Event]:
     """Continua a última resposta do Narrador, anexando o texto novo à mesma mensagem."""
+    await board_service.wait_pending(journey, plan.reply.scene_id)
     base = await asyncio.to_thread(redo_context, journey, plan)
     previous = plan.target["content"]
     messages = ctx.continue_messages(base, previous)
@@ -688,6 +736,7 @@ async def run_continue(
     if not addition.strip():
         raise NarrationFailed("generation_failed", "O Narrador não continuou a resposta; ela foi mantida.")
     message = await asyncio.to_thread(keep, store.STATUS_DONE, addition)
+    await _update_board(provider, journey, plan.reply.scene_id, message)  # a resposta inteira, como nova
     if found and plan.reply.allow_proposal:
         async for event in _proposal_events(provider, journey, cancel):
             yield event
@@ -793,6 +842,7 @@ async def run_accept(
         world_place_ids=world_ids,
         names=state.place_names,
     )
+    await _update_board(provider, journey, int(scene["id"]), message)
     after = await asyncio.to_thread(load_state, journey)
     yield "done", {
         "reason": "completed",

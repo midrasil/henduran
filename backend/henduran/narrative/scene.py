@@ -28,12 +28,13 @@ from typing import Any, TypeVar
 
 from henduran.db.connection import Database, utc_now_iso
 from henduran.narrative.context import MARKER
-from henduran.narrative.periods import DAY_PERIODS
+from henduran.narrative.periods import DAY_PERIODS, PERIOD_LABELS
 from henduran.providers.base import ChatMessage
 from henduran.rules.creation import FieldError, check_text
 from henduran.storage import events as event_store
 from henduran.storage import places as place_store
 from henduran.storage import proposals as proposal_store
+from henduran.storage import scene_board as board_store
 from henduran.storage import scenes as store
 from henduran.storage.errors import StorageError
 
@@ -434,6 +435,20 @@ def active_ambition_id(db: Any) -> int | None:
     return None if row is None else int(row[0])
 
 
+def _create_board(
+    tx: Any, scene_id: int, participants: Iterable[str], place_name: str | None, day_period: str, now: str
+) -> None:
+    """Grava o Quadro inicial da Cena (ADR-078, item 2): o jogador, os participantes, o lugar e o período."""
+    board = board_store.initial_board(
+        scene_id=scene_id,
+        player_name=board_store.player_name(tx),
+        participants=participants,
+        place=place_name,
+        moment=PERIOD_LABELS.get(day_period, day_period),
+    )
+    board_store.write_board(tx, scene_id, board, now=now)
+
+
 def open_scene_with_opening(
     db: Database,
     *,
@@ -444,7 +459,8 @@ def open_scene_with_opening(
     narration: str,
     place_name: str | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Grava, numa só transação, a Cena inicial aberta, a mensagem de abertura e o evento ``cena_aberta``.
+    """Grava, numa só transação, a Cena inicial aberta, a mensagem de abertura, o Quadro inicial da Cena
+    (ADR-078) e o evento ``cena_aberta``.
 
     Recusa ``abertura_existente`` se a Jornada já tiver histórico (a Cena inicial
     só existe uma vez) e ``cena_ja_aberta`` se houver Cena aberta.
@@ -480,6 +496,7 @@ def open_scene_with_opening(
         )
         scene = store.get_scene(tx, scene_id)
         assert scene is not None
+        _create_board(tx, scene_id, proposal.participants, place_name, day_period, now)
         event_store.insert_event(
             tx,
             event_store.SCENE_OPENED,
@@ -504,7 +521,7 @@ def open_scene_from_proposal(
     """Aceita a proposta pendente ``proposal_id`` numa só transação.
 
     Grava o lugar novo (se houver), a Cena aberta (título, lugar, período, motivo,
-    participantes e a Ambição ativa), a mensagem de abertura, a proposta ``aceita``,
+    participantes e a Ambição ativa), a mensagem de abertura, a proposta ``aceita``, o Quadro inicial,
     o lugar atual (``current_place_id`` e ``location``) e os eventos ``lugar`` (se o
     lugar mudou) e ``cena_aberta``. ``names``: id → nome dos lugares (Mundo e Jornada).
     """
@@ -563,6 +580,7 @@ def open_scene_from_proposal(
             now=now,
         )
         proposal_store.decide(tx, proposal_id, proposal_store.ACCEPTED, now, scene_id)
+        _create_board(tx, scene_id, pending["participants"], names[place_id], day_period, now)
         meta = tx.query_one("SELECT current_place_id FROM journey_meta")
         previous = None if meta is None else meta["current_place_id"]
         if previous != place_id:

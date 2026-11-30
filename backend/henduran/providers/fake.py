@@ -16,7 +16,7 @@ import asyncio
 import json
 import re
 from collections import deque
-from collections.abc import AsyncIterator, Iterable
+from collections.abc import AsyncIterator, Callable, Iterable
 
 from henduran.providers.base import ChatMessage, NarratorProvider
 
@@ -34,6 +34,10 @@ DEFAULT_SCENE_PROPOSAL = {
     "participants": ["Uma figura de teste"],
 }
 DEFAULT_SCENE_SUMMARY = {"summary": "Resumo de teste do provedor falso: a Cena chegou ao fim."}
+BOARD_SCHEMA_TITLE = "quadro_da_cena"  # henduran.narrative.board.SCHEMA_TITLE
+BOARD_NO_CHANGE = {
+    "place": "", "moment": "", "weather": "", "present": [], "left": [], "new_threads": [], "resolved_threads": [],
+}
 DEFAULT_PLACE_NAME = "Lugar de teste"
 
 
@@ -114,6 +118,8 @@ def default_completion(json_schema: dict | None, messages: list[ChatMessage] | N
         return json.dumps(fill_completion(json_schema or {}), ensure_ascii=False)
     if (json_schema or {}).get("title") == "melhorar_texto":
         return json.dumps({"text": improve_completion(messages or [])}, ensure_ascii=False)
+    if (json_schema or {}).get("title") == BOARD_SCHEMA_TITLE:
+        return json.dumps(BOARD_NO_CHANGE, ensure_ascii=False)
     properties = (json_schema or {}).get("properties", {})
     if "summary" in properties:
         return json.dumps(DEFAULT_SCENE_SUMMARY, ensure_ascii=False)
@@ -131,6 +137,11 @@ class FakeNarratorProvider(NarratorProvider):
     ``completions``: respostas de ``complete``, consumidas em ordem (inclusive
     inválidas, para testar as novas tentativas); esgotadas, volta ao JSON padrão.
     ``stream_calls`` e ``complete_calls`` guardam as mensagens recebidas.
+
+    O extrator do Quadro da Cena (esquema ``quadro_da_cena``, ADR-078) roda em segundo plano
+    depois das respostas da Cena; para não disputar os roteiros acima, ele tem a fila e o
+    registro próprios: ``board_completions`` (str, ou um chamável ``(mensagens) -> str``;
+    esgotada, devolve uma atualização vazia, que não muda nada) e ``board_calls``.
     """
 
     name = "fake"
@@ -142,6 +153,7 @@ class FakeNarratorProvider(NarratorProvider):
         *,
         completions: Iterable[str] = (),
         propose: bool = False,
+        board_completions: Iterable[str | Callable[[list[ChatMessage]], str]] = (),
     ) -> None:
         if delay < 0:
             raise ValueError("delay não pode ser negativo")
@@ -150,6 +162,8 @@ class FakeNarratorProvider(NarratorProvider):
         self.completions: deque[str] = deque(completions)
         self.stream_calls: list[list[ChatMessage]] = []
         self.complete_calls: list[tuple[list[ChatMessage], dict | None]] = []
+        self.board_completions: deque[str | Callable[[list[ChatMessage]], str]] = deque(board_completions)
+        self.board_calls: list[list[ChatMessage]] = []
         self._proposals = 0
 
     @property
@@ -187,6 +201,13 @@ class FakeNarratorProvider(NarratorProvider):
             yield word if index == len(words) - 1 else word + " "
 
     async def complete(self, messages: list[ChatMessage], *, json_schema: dict | None = None) -> str:
+        if (json_schema or {}).get("title") == BOARD_SCHEMA_TITLE:
+            self.board_calls.append([dict(m) for m in messages])  # type: ignore[misc]
+            await asyncio.sleep(0)
+            if self.board_completions:
+                item = self.board_completions.popleft()
+                return item(messages) if callable(item) else item
+            return default_completion(json_schema, messages)
         self.complete_calls.append(([dict(m) for m in messages], json_schema))  # type: ignore[misc]
         await asyncio.sleep(0)
         if self.completions:
