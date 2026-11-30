@@ -8,7 +8,7 @@ Registro cronológico, cumulativo e conciso da execução do projeto. Este arqui
 - Decisões: filtros e ocultos no menu do funil; Downloads é a biblioteca (o que pode ou não ser carregado); tela Modelos usa a largura total e sem faixa de céu (`app__panel--models`, `app__sky--modelos` oculta); lista da esquerda sem overflow-x, nome em uma linha com dica. Limites provisórios das skills e etiqueta +18 aprovados como estão. Registrados o modelo ajustado (LoRA) e a referência Hidden Door em `05-narrador-ia.md` (PR #57).
 - Arquivos principais: `app/src/components/ModelsView.tsx`, `app/src/components/models/` (`ModelsPane`, `LibraryCard`, `PcDialog`, `RepoDialog`, `ListTools`, `SkillsPane`, `StatusHeader`, `Models.css`), `app/src/styles/shell.css`, `app/src/App.tsx`, `docs/ui-ux/14-modelos.md`.
 - Validação: `npm run typecheck` limpo; frontend 369 testes passando (39 arquivos); capturas lado a lado com o protótipo e medição de overflow no Edge headless. Backend sem mudança. Não verificados: Tauri real, leitor de tela, DPI de 125% a 200%.
-- Entrega: branch `feat/modelos-layout-mundos` (PR no link abaixo).
+- Entrega: branch `feat/modelos-layout-mundos` ([PR #58](https://github.com/midrasil/henduran/pull/58)).
 - Executor: Claude (planejador) e dev
 
 ## 2026-11-29 — `modelos-skills` (claude, com o dev)
