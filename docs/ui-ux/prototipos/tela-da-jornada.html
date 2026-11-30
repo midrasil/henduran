@@ -708,6 +708,7 @@ function fmt(text) {
 }
 const fmtP = (text) => { const m = String(text).match(/^([A-ZÀ-Ý][\wÀ-ÿ-]{1,24}):\s+(?=["“*])/); return m && m[1] in SPEAKERS ? ' class="dlgp"' : ""; };
 function msgHTML(m, i, list, o = {}) {
+  if (rvLoading(m, o)) return `<article class="msg narr rv-loading" role="status" aria-label="O Narrador está escrevendo"><div class="rv-quill" aria-hidden="true"><span class="qink"></span><span class="qq">${IC.quill}</span></div></article>`;
   const lastNarr = m.r === "n" && list.slice(i + 1).every((x) => x.r !== "n");
   const a = (act, icon, tip) => `<button data-act="${act}" data-tip="${tip}" aria-label="${tip}">${icon}</button>`;
   const acts = (m.doubt && S.dbt && S.dbt.status !== "aberta" ? a("doubt", IC.doubt, "Ver a dúvida de continuidade") : "") + a("copy", IC.copy, "Copiar") + (!o.readonly && lastNarr && !S.streaming ? a("regen", IC.regen, "Regenerar") : "") + (!o.readonly && m.cut ? a("cont", IC.cont, "Continuar") : "");
@@ -825,6 +826,7 @@ function renderStage() {
   const cv = $("#skyband"); if (cv) { skyInto(cv, per, 4); ditherTo(cv, "#f5dbbb", 5); }
   const win = $("#skywin"); if (win) skyInto(win, per, 3);
   const log = $("#mainlog"); if (log) log.scrollTop = log.scrollHeight;
+  rvKick();
   wireComposer();
   const tf = $('[data-form="title"]'); if (tf) { const inp = $("#titlein"); inp.focus(); inp.select();
     tf.addEventListener("submit", (e) => { e.preventDefault(); const v = inp.value.trim(); if (v) { openScene().title = v; S.log.push({ scene: openScene().n, at: "Dia 1 · " + PLABEL[S.period], k: "Renomeada", t: v }); } S.editTitle = false; render(); });
@@ -1514,15 +1516,21 @@ function rvParas(m, o) {
   if (!m.gated || m.r !== "n" || o.readonly || o.aduran || S.viewing != null || m.settled) return plain();
   if (S.rvMode === "off") return m.t.slice(0, m.readyP ?? m.t.length).map((p) => `<p${fmtP(p)}>${fmt(p)}</p>`).join("");
   const st = rvState(m);
-  if (!st.ready && !st.done) return `<div class="rv-typing" role="status" aria-label="O Narrador está escrevendo"><i></i><i></i><i></i><span>escrevendo…</span></div>`;
+  if (!st.ready && !st.done) return "";
   const fresh = m.fresh; m.fresh = 0;
+  if (!m.uid) m.uid = S._uid = (S._uid || 0) + 1;
   return st.segs.slice(0, st.rev).map((g, k) => {
+    const key = `${m.uid}:${k}`;
+    if (fresh && k === st.rev - 1 && rvMotion()) S.rvTyp = { key, pos: 0 };
+    const typing = S.rvTyp && S.rvTyp.key === key;
     const html = g.paras.map((t, j) => { const raw = j === 0 && rvNamed(g.v) ? `${g.v}: ${t}` : t; return `<p${j === 0 ? fmtP(raw) : ""}>${fmt(raw)}</p>`; }).join("");
-    return `<div class="rvseg ${g.v === "N" ? "narr" : "voz"} ${fresh && k === st.rev - 1 ? "new" : ""}" data-voice="${g.v}">${html}</div>`;
+    return `<div class="rvseg ${g.v === "N" ? "narr" : "voz"} ${typing ? "rvtyping" : ""}" data-voice="${g.v}">${html}</div>`;
   }).join("");
 }
+function rvLoading(m, o) { if (!rvGated(m, o)) return false; const st = rvState(m); return !st.ready && !st.done; }
+const rvMotion = () => !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 function rvMsg() { const s = S.state === "cena" && S.center === "cena" && S.viewing == null ? openScene() : null; const m = s && s.msgs[s.msgs.length - 1]; return rvGated(m) ? m : null; }
-function rvPending() { const m = rvMsg(); if (!m) return false; const st = rvState(m); return st.rev < st.total || !st.done; }
+function rvPending() { const m = rvMsg(); if (!m) return false; const st = rvState(m); return st.rev < st.total || !st.done || !!S.rvTyp; }
 function rvPlaceholder() { return "Continue lendo para poder responder…"; }
 function rvHint() { return "O campo libera quando você ler tudo · Enter ou espaço continua"; }
 function rvBar(m, o) {
@@ -1536,8 +1544,8 @@ function rvBar(m, o) {
     ${can && st.ready - st.rev > 1 ? `<button class="rv-all" data-rv="all" data-tip="Mostrar o que já está escrito, de uma vez">Mostrar tudo</button>` : ""}</div>`;
 }
 function rvRepaint(focus) { renderStage(); const log = $("#mainlog"); if (log) log.scrollTop = log.scrollHeight; if (focus) { const b = $(".rv-next"); if (b) b.focus(); else { const t = $("#ta"); if (t && !t.disabled) t.focus(); } } }
-function rvNext() { const m = rvMsg(); if (!m) return; const st = rvState(m); if (st.rev < st.ready) { m.rev = st.rev + 1; m.fresh = 1; rvRepaint(true); } }
-function rvAll() { const m = rvMsg(); if (!m) return; m.all = true; m.fresh = 0; rvRepaint(true); }
+function rvNext() { const m = rvMsg(); if (!m) return; if (S.rvTyp) { S.rvTyp = null; rvRepaint(true); return; } const st = rvState(m); if (st.rev < st.ready) { m.rev = st.rev + 1; m.fresh = 1; rvRepaint(true); } }
+function rvAll() { const m = rvMsg(); if (!m) return; S.rvTyp = null; m.all = true; m.fresh = 0; rvRepaint(true); }
 function rvStartDemo(list) {
   if (S.dbt && S.dbt.status === "aberta") S.dbt.status = "respondida"; /* a demonstração não mistura a dúvida de continuidade */
   list.forEach((x) => { if (x.gated) x.settled = true; });
@@ -1550,6 +1558,23 @@ function rvStartDemo(list) {
     renderStage();
   };
   clearInterval(S._timer); S._timer = setInterval(tick, S.rvSlow ? 6000 : 2200);
+}
+/* Máquina de escrever: o trecho que acabou de aparecer é "escrito" letra a letra, com cursor. Continua entre redesenhos (S.rvTyp.pos). */
+function rvKick() {
+  clearInterval(S._rvT); S._rvT = null;
+  const t = S.rvTyp; if (!t) return;
+  const seg = document.querySelector(".rvseg.rvtyping"); if (!seg) { S.rvTyp = null; return; }
+  const walker = document.createTreeWalker(seg, NodeFilter.SHOW_TEXT), nodes = []; let n;
+  while ((n = walker.nextNode())) { if (n.parentElement.closest(".spk")) continue; nodes.push({ n, full: n.textContent }); }
+  const total = nodes.reduce((a, x) => a + x.full.length, 0);
+  const cur = document.createElement("span"); cur.className = "rv-cur"; cur.setAttribute("aria-hidden", "true"); cur.textContent = "▍";
+  const paint = () => { let left = t.pos, last = nodes[0]; nodes.forEach((x) => { const c = Math.max(0, Math.min(x.full.length, left)); x.n.textContent = x.full.slice(0, c); if (c > 0) last = x; left -= x.full.length; }); if (last) last.n.after(cur); };
+  paint();
+  const dur = Math.min(2800, Math.max(700, total * 16)), step = Math.max(1, Math.ceil(total / (dur / 24)));
+  S._rvT = setInterval(() => {
+    t.pos += step; paint(); const log = $("#mainlog"); if (log) log.scrollTop = log.scrollHeight;
+    if (t.pos >= total) { clearInterval(S._rvT); S._rvT = null; S.rvTyp = null; rvRepaint(true); }
+  }, 24);
 }
 function rvDialog() {
   const O = [["on", "Ligada", "Cada trecho do Narrador e cada fala de um personagem aparecem separados. Você continua quando quiser; o campo de escrita só libera depois que o Narrador terminar e você ler tudo."], ["off", "Desligada", "O texto da resposta aparece inteiro, como sempre, e você já pode responder."]];
@@ -1597,10 +1622,19 @@ $("#cogmenu").insertAdjacentHTML("afterbegin", `<button role="menuitem" data-rv=
 .rv-next:disabled { opacity: .45; cursor: default; box-shadow: none; }
 .rv-next { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 22px 4px 12px; background: var(--purple-600, #5b3a8c); color: var(--gold-200, #f0d890); border: 3px solid var(--ink-950, #1a1018); box-shadow: 3px 3px 0 var(--brown-700, #6b4a2b); font: inherit; cursor: pointer; }
 .rv-next b { font-size: var(--fs-sm); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
-@media (prefers-reduced-motion: no-preference) { .rvseg.new { animation: rvin .45s ease-out; } } @keyframes rvin { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: no-preference) { .rv-next:not(:disabled) .rv-ico svg { animation: rvnudge 1.4s steps(2) infinite; } } @keyframes rvnudge { 50% { transform: translateX(3px); } }
-.rv-typing { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; font-family: var(--font-pixel); font-size: var(--fs-xs); color: var(--brown-700, #6b4a2b); } .rv-typing i { width: 8px; height: 8px; background: var(--brown-700, #6b4a2b); display: inline-block; } .rv-typing span { margin-left: 4px; }
-@media (prefers-reduced-motion: no-preference) { .rv-typing i { animation: rvdot 1.2s steps(1) infinite; } .rv-typing i:nth-child(2) { animation-delay: .2s; } .rv-typing i:nth-child(3) { animation-delay: .4s; } } @keyframes rvdot { 0%, 60% { opacity: .25; transform: none; } 30% { opacity: 1; transform: translateY(-3px); } }
+.rvseg.rvtyping p:empty { display: none; }
+.rv-cur { display: inline-block; margin-left: 1px; color: var(--brown-700, #6b4a2b); font-style: normal; animation: blink 1s steps(1) infinite; }
+.msg.rv-loading { align-self: center; width: 100%; display: flex; justify-content: center; padding: 22px 0 14px; background: none; border: 0; box-shadow: none; }
+.rv-quill { position: relative; width: 120px; height: 44px; }
+.rv-quill .qink { position: absolute; left: 4px; bottom: 6px; height: 4px; width: 80px; background: repeating-linear-gradient(90deg, var(--brown-700, #6b4a2b) 0 10px, transparent 10px 16px); }
+.rv-quill .qq { position: absolute; left: 0; bottom: 4px; width: 30px; height: 30px; color: var(--red-800, #8a1c12); } .rv-quill .qq svg { width: 100%; height: 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .rv-quill .qink { width: 0; overflow: hidden; animation: qwrite 2.6s steps(5, end) infinite; }
+  .rv-quill .qq { animation: qmove 2.6s steps(5, end) infinite; }
+  .rv-quill .qq svg { animation: qbob .52s steps(2, end) infinite; }
+}
+@keyframes qwrite { from { width: 0; } to { width: 86px; } } @keyframes qmove { from { transform: translateX(0); } to { transform: translateX(86px); } } @keyframes qbob { 0% { transform: translateY(0); } 50% { transform: translateY(-3px); } 100% { transform: translateY(0); } }
 .rv-next:hover { background: var(--purple-800, #3d2760); } .rv-next:focus-visible { outline: 3px solid var(--gold-400, #c9962e); outline-offset: 3px; }
 .rv-ico { display: grid; place-items: center; width: 24px; height: 24px; background: var(--ink-950, #1a1018); color: var(--gold-400, #c9962e); } .rv-ico svg { width: 14px; height: 14px; }
 .rv-all { background: none; border: 0; padding: 2px 6px; color: var(--brown-700, #6b4a2b); font: inherit; font-size: 11px; text-decoration: underline; cursor: pointer; opacity: .85; } .rv-all:hover { opacity: 1; }

@@ -2,6 +2,17 @@
 
 Registro cronológico, cumulativo e conciso da execução do projeto. Este arquivo documenta o que aconteceu; `docs/backlog.md` continua sendo a lista autoritativa e ordenada de pendências.
 
+## 2026-11-30 — `prototipo-leitura-por-trechos` (claude)
+
+- **Protótipo da leitura da resposta da Cena por trechos** (inspirada no Hidden Door), aprovado pelo responsável: item 2.12 do `09-tela-da-jornada.md` e `prototipos/tela-da-jornada.html`. Um trecho por voz; **Continuar** no meio do chat (sem contador nem marcas de progresso); campo de escrita bloqueado enquanto o Narrador gera ou houver trecho não lido; **ligada por padrão** e só nas Cenas (o Aduran segue com texto normal); histórico, Copiar e Regenerar com o texto completo.
+- Iterações de design registradas: padrão ligado; botão chamado **Continuar**; narração curta colada a uma fala fica com a fala (até 60 caracteres); animações finais: pena de pixel escrevendo antes do primeiro trecho (sem texto), trecho "escrito" na tela com cursor a cada clique (Continuar durante a escrita completa o trecho), seta do botão com movimento leve; movimento reduzido deixa tudo parado.
+- Decisão em aberto para a implementação: onde guardar a opção (recomendado: preferência do app todo, no armazenamento de configurações existente). Ideia futura registrada: leitura por batidas (o Narrador gera trecho a trecho, com Reserva de Dados e interrupção do jogador), com ADR próprio.
+- Plano para o dev (a mandar): divisão em trechos (módulo puro ao lado de `messageMarkup.ts`), botão Continuar, streaming com indicador e botão desabilitado, bloqueio do campo (e do Melhorar texto), máquina de escrever com Continuar que completa, pena de carregamento, opção Ligada/Desligada em Opções, testes e conferência visual; sem mudança de backend.
+- Arquivos: `docs/ui-ux/09-tela-da-jornada.md`, `docs/ui-ux/10-prototipagem.md`, `docs/ui-ux/prototipos/tela-da-jornada.html`.
+- Validação: capturas no Edge headless de cada estado (pena, escrita em andamento, trechos revelados, botão desabilitado); o movimento das animações não foi verificado por captura estática.
+- Entrega: [PR #60](https://github.com/midrasil/henduran/pull/60) (protótipo e especificação) e PR_PLACEHOLDER (animações finais), branches `docs/prototipo-revelacao-trechos` e `docs/prototipo-revelacao-animacoes`.
+- Executor: Claude (planejador)
+
 ## 2026-11-30 — `chat-formatacao-texto` (claude, com o dev)
 
 - **Formatação do texto do chat, só nas Cenas** (item 2.10 do `09-tela-da-jornada.md`): marcas `"fala"` (— fala, itálico, travessão que fecha só quando há texto depois) e `*ação*` (itálico), texto sem marca do jogador como ação, escape do texto do modelo; menu `/` (fala, ação, ajuda) no campo; botão **Melhorar texto** só com ícone, com Desfazer, via `POST /narrator/improve` (SSE, não grava nada, fora do histórico); convenção das marcas nos prompts do Narrador da Cena e da abertura.
