@@ -435,14 +435,24 @@ def active_ambition_id(db: Any) -> int | None:
     return None if row is None else int(row[0])
 
 
+CastWriter = Callable[[Any, int, str, str], list[str]]
+
+
 def _create_board(
-    tx: Any, scene_id: int, participants: Iterable[str], place_name: str | None, day_period: str, now: str
+    tx: Any,
+    scene_id: int,
+    participants: Iterable[str],
+    place_name: str | None,
+    day_period: str,
+    now: str,
+    cast_names: Iterable[str] = (),
 ) -> None:
-    """Grava o Quadro inicial da Cena (ADR-078, item 2): o jogador, os participantes, o lugar e o período."""
+    """Grava o Quadro inicial da Cena (ADR-078, item 2): o jogador, o elenco (ADR-080), os
+    participantes, o lugar e o período."""
     board = board_store.initial_board(
         scene_id=scene_id,
         player_name=board_store.player_name(tx),
-        participants=participants,
+        participants=[*cast_names, *participants],
         place=place_name,
         moment=PERIOD_LABELS.get(day_period, day_period),
     )
@@ -458,9 +468,11 @@ def open_scene_with_opening(
     opening_tone: str | None,
     narration: str,
     place_name: str | None = None,
+    cast: CastWriter | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Grava, numa só transação, a Cena inicial aberta, a mensagem de abertura, o Quadro inicial da Cena
-    (ADR-078) e o evento ``cena_aberta``.
+    """Grava, numa só transação, a Cena inicial aberta, a mensagem de abertura, o elenco (``cast``:
+    grava os NPCs e devolve os nomes; ADR-080), o Quadro inicial da Cena (ADR-078) e o evento
+    ``cena_aberta``.
 
     Recusa ``abertura_existente`` se a Jornada já tiver histórico (a Cena inicial
     só existe uma vez) e ``cena_ja_aberta`` se houver Cena aberta.
@@ -496,7 +508,8 @@ def open_scene_with_opening(
         )
         scene = store.get_scene(tx, scene_id)
         assert scene is not None
-        _create_board(tx, scene_id, proposal.participants, place_name, day_period, now)
+        cast_names = cast(tx, scene_id, place_id, now) if cast is not None else []
+        _create_board(tx, scene_id, proposal.participants, place_name, day_period, now, cast_names)
         event_store.insert_event(
             tx,
             event_store.SCENE_OPENED,
@@ -517,6 +530,7 @@ def open_scene_from_proposal(
     narration: str,
     world_place_ids: Iterable[str],
     names: Mapping[str, str],
+    cast: CastWriter | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """Aceita a proposta pendente ``proposal_id`` numa só transação.
 
@@ -580,7 +594,8 @@ def open_scene_from_proposal(
             now=now,
         )
         proposal_store.decide(tx, proposal_id, proposal_store.ACCEPTED, now, scene_id)
-        _create_board(tx, scene_id, pending["participants"], names[place_id], day_period, now)
+        cast_names = cast(tx, scene_id, place_id, now) if cast is not None else []
+        _create_board(tx, scene_id, pending["participants"], names[place_id], day_period, now, cast_names)
         meta = tx.query_one("SELECT current_place_id FROM journey_meta")
         previous = None if meta is None else meta["current_place_id"]
         if previous != place_id:

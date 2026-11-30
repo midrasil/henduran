@@ -17,6 +17,22 @@ inteiro (o atual com as mudanças aplicadas), e o motor confere:
   fio corrigido nunca é resolvido pelo extrator (a proposta sobre ela é ignorada, sem erro);
 - fios resolvidos têm de ser números de fios em aberto do Quadro.
 
+**Registros da Cena** (ADR-080, item 4: na mesma chamada, para não somar outra chamada por turno),
+no máximo :data:`RECORDS_MAX` de cada por resposta, devolvidos em ``records``:
+
+- ``new_npcs``: NPCs improvisados pelo Narrador (nome, papel e, opcional, o gênero quando o texto o
+  deixa claro: ``mulher``, ``homem`` ou vazio), com a mesma regra de nomes; quem já está registrado é
+  ignorado (a ficha dele nunca é sobrescrita). O motor sorteia o resto (o gênero só se vier vazio); a
+  ficha fica a da reserva por tabela até a troca de Cena, quando o Criador de NPCs a escreve
+  (:mod:`henduran.services.npcs`).
+- ``npc_memories``: o que um NPC registrado (ou um dos ``new_npcs`` desta resposta) passou a saber ou
+  lembrar, com a confiança (``viu``, ``ouviu dizer`` ou ``suspeita``). O personagem do jogador não é NPC.
+- ``knowledge``: o que a **personagem do jogador** descobriu ("O que sei"), por assunto, com a origem
+  (``viu``, ``ouviu dizer`` ou ``suspeita``).
+
+O extrator só **acrescenta** registros: memórias e fatos repetidos não entram de novo, e o que o
+jogador corrigiu nunca é alterado.
+
 Resposta fora disso volta ao modelo com o motivo, como nas outras propostas
 (:class:`~henduran.narrative.scene.InvalidProposal`). Texto vazio num campo mantém o valor
 anterior. O Quadro tem procedência "narrada" e não leva números de regra.
@@ -34,6 +50,8 @@ from typing import Any
 from henduran.narrative.fill import FillPlan, _load, _object_schema
 from henduran.narrative.scene import InvalidProposal
 from henduran.providers.base import ChatMessage
+from henduran.storage.npcs import CONFIDENCES, KNOWLEDGE_MAX, MEMORY_MAX, ROLE_MAX, SUBJECT_MAX
+from henduran.storage.npcs import NAME_MAX as NPC_NAME_MAX
 from henduran.storage.scene_board import (
     HOLDING_MAX,
     MOMENT_MAX,
@@ -59,7 +77,14 @@ PLAYER_TEXT_MAX = 4000  # a mensagem do jogador no pedido
 REPLY_TEXT_MAX = 8000  # a resposta do Narrador no pedido (o fim dela, se for maior)
 TEXT_START = "<<<"
 TEXT_END = ">>>"
-FIELDS = ("place", "moment", "weather", "present", "left", "new_threads", "resolved_threads")
+RECORDS_MAX = 3  # NPCs novos, memórias e fatos por resposta (cada um)
+FIELDS = ("place", "moment", "weather", "present", "left", "new_threads", "resolved_threads", "new_npcs",
+          "npc_memories", "knowledge")
+NEW_NPC_FIELDS = ("name", "role")
+NEW_NPC_OPTIONAL = ("gender",)
+GENDERS = ("mulher", "homem")
+MEMORY_FIELDS = ("npc", "text", "confidence")
+KNOWLEDGE_FIELDS = ("subject", "text", "origin")
 PERSON_FIELDS = ("name", *STATE_FIELDS)
 _LIMITS = {"posture": POSTURE_MAX, "position": POSITION_MAX, "holding": HOLDING_MAX, "mood": MOOD_MAX}
 
@@ -79,10 +104,18 @@ SYSTEM = (
     '- "resolved_threads": os números dos fios em aberto que a resposta resolveu.\n'
     '- "place", "moment" e "weather": onde exatamente a Cena está agora, o momento (dentro do período do dia '
     "informado; o período só muda pelo jogo) e o clima ou a atmosfera. Texto vazio mantém o valor anterior.\n"
+    '- "new_npcs": pessoas novas que o Narrador apresentou pelo nome e que não estão entre os NPCs registrados, '
+    'com "name", "role" (o papel ou a ocupação, curto) e "gender" ("mulher" ou "homem" se o texto deixar '
+    'claro; senão ""). Até 3.\n'
+    '- "npc_memories": o que um NPC registrado (ou um de "new_npcs") ficou sabendo ou passou a lembrar nesta '
+    'resposta, com "npc" (o nome), "text" (curto) e "confidence" ("viu", "ouviu dizer" ou "suspeita"). Até 3.\n'
+    '- "knowledge": o que a personagem do jogador descobriu nesta resposta, com "subject" (o assunto, curto), '
+    '"text" (o fato, curto) e "origin" ("viu", "ouviu dizer" ou "suspeita"). Até 3. Só o que é novo e importante.\n'
     "- Nada de números de regra (vida, vontade, dano) nem de testes.\n"
     "- Responda somente com o objeto JSON pedido, sem comentários nem texto fora dele."
 )
 LABEL_BOARD = "Quadro atual:"
+LABEL_NPCS = "NPCs registrados presentes:"
 LABEL_PLAYER = "Última mensagem do jogador:"
 LABEL_REPLY = "Resposta do Narrador:"
 LABEL_NO_PLAYER = "(nenhuma)"
@@ -111,6 +144,21 @@ def schema() -> dict[str, Any]:
             "new_threads": {"type": "array", "maxItems": NEW_THREADS_MAX,
                             "items": {"type": "string", "minLength": 1, "maxLength": THREAD_MAX}},
             "resolved_threads": {"type": "array", "maxItems": OPEN_THREADS_MAX, "items": {"type": "integer"}},
+            "new_npcs": {"type": "array", "maxItems": RECORDS_MAX, "items": _object_schema({
+                "name": {"type": "string", "minLength": 1, "maxLength": NPC_NAME_MAX},
+                "role": {"type": "string", "minLength": 1, "maxLength": ROLE_MAX},
+                "gender": {"type": "string", "enum": [*GENDERS, ""]},
+            }, required=list(NEW_NPC_FIELDS))},
+            "npc_memories": {"type": "array", "maxItems": RECORDS_MAX, "items": _object_schema({
+                "npc": {"type": "string", "minLength": 1, "maxLength": NPC_NAME_MAX},
+                "text": {"type": "string", "minLength": 1, "maxLength": MEMORY_MAX},
+                "confidence": {"type": "string", "enum": list(CONFIDENCES)},
+            })},
+            "knowledge": {"type": "array", "maxItems": RECORDS_MAX, "items": _object_schema({
+                "subject": {"type": "string", "minLength": 1, "maxLength": SUBJECT_MAX},
+                "text": {"type": "string", "minLength": 1, "maxLength": KNOWLEDGE_MAX},
+                "origin": {"type": "string", "enum": list(CONFIDENCES)},
+            })},
         }),
     }
 
@@ -165,8 +213,12 @@ def prepare(
     reply_text: str,
     player_name: str | None,
     participants: Iterable[str] = (),
+    npc_names: Iterable[str] = (),
 ) -> FillPlan:
-    """Monta o pedido ao extrator e a validação da resposta sobre ``board`` (o Quadro atual)."""
+    """Monta o pedido ao extrator e a validação da resposta sobre ``board`` (o Quadro atual).
+
+    ``npc_names``: os nomes de todos os NPCs registrados na Jornada.
+    """
     reply_text = reply_text or ""
     participants = [p for p in participants if isinstance(p, str)]
     allowed = {name_key(p["name"]) for p in board["present"]}
@@ -174,6 +226,9 @@ def prepare(
     if player_name:
         allowed.add(name_key(player_name))
     reply_key = name_key(reply_text)
+    registered = {name_key(n): n for n in npc_names if isinstance(n, str) and n.strip()}
+    player_key = name_key(player_name) if player_name else None
+    present_npcs = [registered[name_key(p["name"])] for p in board["present"] if name_key(p["name"]) in registered]
     open_ids = {int(t["id"]) for t in board["threads"] if t["status"] == THREAD_OPEN and t.get("id") is not None}
 
     known = sorted({p["name"] for p in board["present"]} | set(participants) | ({player_name} if player_name else set()))
@@ -182,6 +237,7 @@ def prepare(
     user = "\n\n".join([
         f"{LABEL_BOARD}\n{board_text(board)}",
         "Nomes conhecidos: " + (", ".join(known) if known else "(nenhum)"),
+        f"{LABEL_NPCS} " + (", ".join(present_npcs) if present_npcs else "(nenhum)"),
         f"{LABEL_PLAYER}\n{TEXT_START}\n{shown_player}\n{TEXT_END}",
         f"{LABEL_REPLY}\n{TEXT_START}\n{shown_reply}\n{TEXT_END}",
         LABEL_REQUEST,
@@ -245,9 +301,79 @@ def prepare(
             raise InvalidProposal(
                 f"O Quadro teria mais de {OPEN_THREADS_MAX} fios em aberto; resolva fios ou não crie novos."
             )
+        merged["records"] = _records(data, allowed=allowed, reply_key=reply_key, registered=registered,
+                                     player_key=player_key)
         return merged
 
     return FillPlan(kind=KIND, messages=messages, schema=schema(), parse=parse)
+
+
+def _items(value: Any, field: str, keys: tuple[str, ...], optional: tuple[str, ...] = ()) -> list[dict[str, Any]]:
+    out = []
+    for i, item in enumerate(_list(value, field, RECORDS_MAX)):
+        if not isinstance(item, dict) or not set(keys) <= set(item) <= set(keys) | set(optional):
+            raise InvalidProposal(f"'{field}[{i}]' deve ser um objeto com exatamente as chaves {', '.join(keys)}"
+                                  + (f" (e, opcional, {', '.join(optional)})." if optional else "."))
+        out.append(item)
+    return out
+
+
+def _choice(value: Any, field: str) -> str:
+    if value not in CONFIDENCES:
+        raise InvalidProposal(f"'{field}' deve ser um de: {', '.join(CONFIDENCES)}.")
+    return value
+
+
+def _records(
+    data: dict[str, Any], *, allowed: set[str], reply_key: str, registered: dict[str, str], player_key: str | None
+) -> dict[str, list[dict[str, str]]]:
+    """Valida ``new_npcs``, ``npc_memories`` e ``knowledge`` (no máximo :data:`RECORDS_MAX` de cada)."""
+    new_npcs: list[dict[str, str]] = []
+    new_keys: set[str] = set()
+    for i, item in enumerate(_items(data["new_npcs"], "new_npcs", NEW_NPC_FIELDS, NEW_NPC_OPTIONAL)):
+        name = _line(item["name"], f"new_npcs[{i}].name", NPC_NAME_MAX, required=True)
+        role = _line(item["role"], f"new_npcs[{i}].role", ROLE_MAX, required=True)
+        gender = item.get("gender") or ""
+        if gender not in (*GENDERS, ""):
+            raise InvalidProposal(f"'new_npcs[{i}].gender' deve ser 'mulher', 'homem' ou vazio.")
+        key = name_key(name)
+        if key == player_key:
+            raise InvalidProposal(f"'{name}' é o personagem do jogador, não um NPC.")
+        if key in new_keys:
+            raise InvalidProposal(f"'{name}' aparece duas vezes em 'new_npcs'.")
+        if key not in allowed and key not in registered and not _mentioned(key, reply_key):
+            raise InvalidProposal(
+                f"'{name}' não aparece no texto da resposta do Narrador nem entre os nomes conhecidos; "
+                "não invente pessoas."
+            )
+        new_keys.add(key)
+        if key not in registered:  # já registrado: ignorado (a ficha dele não muda)
+            new_npcs.append({"name": name, "role": role, "gender": gender})
+    memories: list[dict[str, str]] = []
+    for i, item in enumerate(_items(data["npc_memories"], "npc_memories", MEMORY_FIELDS)):
+        name = _line(item["npc"], f"npc_memories[{i}].npc", NPC_NAME_MAX, required=True)
+        key = name_key(name)
+        if key == player_key:
+            raise InvalidProposal(
+                f"'{name}' é o personagem do jogador; o que ele descobre vai em 'knowledge', não em 'npc_memories'."
+            )
+        if key not in registered and key not in new_keys:
+            raise InvalidProposal(
+                f"'{name}' não é um NPC registrado; se ele apareceu no texto agora, registre-o em 'new_npcs'."
+            )
+        memories.append({
+            "npc": registered.get(key, name),
+            "text": _line(item["text"], f"npc_memories[{i}].text", MEMORY_MAX, required=True),
+            "confidence": _choice(item["confidence"], f"npc_memories[{i}].confidence"),
+        })
+    facts: list[dict[str, str]] = []
+    for i, item in enumerate(_items(data["knowledge"], "knowledge", KNOWLEDGE_FIELDS)):
+        facts.append({
+            "subject": _line(item["subject"], f"knowledge[{i}].subject", SUBJECT_MAX, required=True),
+            "text": _line(item["text"], f"knowledge[{i}].text", KNOWLEDGE_MAX, required=True),
+            "origin": _choice(item["origin"], f"knowledge[{i}].origin"),
+        })
+    return {"new_npcs": new_npcs, "npc_memories": memories, "knowledge": facts}
 
 
 def merge(
@@ -299,7 +425,7 @@ def merge(
 def empty_update() -> dict[str, Any]:
     """Uma resposta válida que não muda nada (o provedor falso a devolve por padrão)."""
     return {"place": "", "moment": "", "weather": "", "present": [], "left": [], "new_threads": [],
-            "resolved_threads": []}
+            "resolved_threads": [], "new_npcs": [], "npc_memories": [], "knowledge": []}
 
 
 __all__ = [
@@ -308,6 +434,7 @@ __all__ = [
     "NEW_THREADS_MAX",
     "OPEN_THREADS_MAX",
     "PRESENT_MAX",
+    "RECORDS_MAX",
     "SCHEMA_TITLE",
     "SYSTEM",
     "board_text",

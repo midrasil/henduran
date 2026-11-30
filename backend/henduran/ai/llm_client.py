@@ -28,11 +28,17 @@ import json
 import logging
 import re
 from collections.abc import AsyncIterator
+from contextvars import ContextVar
 from typing import Any
 
 import httpx
 
 log = logging.getLogger("henduran.llm")
+
+# Uso de tokens informado pelo servidor na última ``chat`` da tarefa atual (``{"prompt_tokens",
+# "completion_tokens", ...}`` ou ``None``). Por contexto, e não no cliente: o Narrador e os agentes
+# internos usam o mesmo cliente ao mesmo tempo (medição dos agentes, ADR-080, item 4).
+LAST_USAGE: ContextVar[dict | None] = ContextVar("henduran_llm_last_usage", default=None)
 
 DEFAULT_TIMEOUT = httpx.Timeout(900.0, connect=10.0)
 
@@ -315,9 +321,12 @@ class LLMClient:
         if resp.status_code != 200:
             raise self._server_error(resp.status_code, resp.text)
         try:
-            text = resp.json()["choices"][0]["message"]["content"] or ""
+            body = resp.json()
+            text = body["choices"][0]["message"]["content"] or ""
         except (KeyError, IndexError, TypeError, ValueError) as exc:
             raise LLMError("Resposta inesperada do servidor do modelo.") from exc
+        usage = body.get("usage") if isinstance(body, dict) else None
+        LAST_USAGE.set(usage if isinstance(usage, dict) else None)
         if not isinstance(text, str):
             raise LLMError("Resposta inesperada do servidor do modelo.")
         return strip_think(text).strip()

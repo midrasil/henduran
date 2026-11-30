@@ -25,6 +25,12 @@ Aduran não usa a convenção (texto normal; decisão do responsável em 2026-11
 O Narrador da Cena recebe o **Quadro da Cena** (ADR-078, item 2; :func:`board_brief`) no fim do
 bloco de sistema, com a regra "se o texto contradiz o Quadro, o Quadro vence". O Aduran e o
 contexto de abertura não o recebem.
+
+**Fichas de NPC** (ADR-078, item 6; ADR-080): o Narrador da Cena (e a abertura da Cena) recebe as
+fichas dos NPCs do elenco presentes (:func:`npc_sheets_brief`, no máximo :data:`SHEETS_MAX`, cada uma
+com cerca de :data:`SHEET_CHARS` caracteres, inclusive o segredo) logo antes do Quadro, com a ordem de
+usar o elenco em vez de criar gente nova sem necessidade. O Aduran recebe a lista curta de todos os
+NPCs (:func:`npc_roster_brief`, até :data:`ROSTER_MAX`) e a ficha completa dos citados na conversa.
 """
 
 from __future__ import annotations
@@ -106,6 +112,31 @@ BOARD_LABELS = {
     "holding": "segura",
     "mood": "humor",
     "threads": "Fios em aberto:",
+}
+
+# Fichas de NPC (ADR-078, item 6; ADR-080). Textos isolados (ADR-079).
+SHEETS_MAX = 4  # fichas no contexto do Narrador da Cena
+SHEET_CHARS = 600  # cerca de 150 tokens por ficha
+ROSTER_MAX = 30  # NPCs na lista curta do Aduran
+CAST_HEADING = "Elenco da Cena (fichas mantidas pelo jogo):"
+CAST_RULE = (
+    "Quando a Cena pedir alguém, use estas pessoas; não crie gente nova sem necessidade. Mantenha a voz, os "
+    "traços, a atitude e o que cada uma sabe. Os segredos são só para você: não os revele sem um motivo na história."
+)
+ROSTER_HEADING = "NPCs conhecidos na Jornada (nome, papel, onde costuma estar; só referência):"
+MENTIONED_HEADING = "Fichas dos NPCs citados na conversa (só referência):"
+SHEET_LABELS = {
+    "voice": "Voz",
+    "sample_line": "Fala",
+    "wants": "Quer",
+    "fears": "Teme",
+    "secret": "Segredo",
+    "memories": "Lembra",
+    "mannerisms": "Trejeitos",
+    "never_would": "Nunca faria",
+    "appearance": "Aparência",
+    "state": "Estado",
+    "attitude": "atitude com o personagem do jogador",
 }
 
 SCENE_INSTRUCTIONS = (
@@ -285,6 +316,55 @@ def board_brief(board: dict[str, Any] | None) -> str | None:
     return "\n".join(lines)
 
 
+def npc_sheet(npc: dict[str, Any], budget: int = SHEET_CHARS) -> str:
+    """A ficha narrativa de um NPC para o prompt, com cerca de ``budget`` caracteres: a identidade sempre;
+    depois os campos em ordem de importância, enquanto couberem. Nada de números de regra."""
+    L = SHEET_LABELS
+    about = [npc.get("role") or "", ", ".join(x for x in (npc.get("gender"), npc.get("age")) if x)]
+    about += [", ".join(npc.get("traits") or [])]
+    if npc.get("attitude"):
+        about.append(f"{L['attitude']}: {npc['attitude']}")
+    head = f"- {npc.get('name', '')} (" + "; ".join(a for a in about if a) + ")"
+    parts: list[str] = []
+    memories = "; ".join(f"{m['text']} ({m['confidence']})" for m in npc.get("memories") or [])
+    for key in ("voice", "sample_line", "wants", "fears", "secret", "memories", "mannerisms", "never_would",
+                "appearance", "state"):
+        value = memories if key == "memories" else (npc.get(key) or "")
+        if not value:
+            continue
+        piece = f'{L[key]}: "{value}"' if key == "sample_line" else f"{L[key]}: {value}"
+        if len(head) + sum(len(p) + 3 for p in parts) + len(piece) + 3 <= budget:
+            parts.append(piece)
+    return head + ("\n  " + " | ".join(parts) if parts else "")
+
+
+def npc_sheets_brief(npcs: Iterable[dict[str, Any]], *, heading: str = CAST_HEADING, rule: str | None = CAST_RULE,
+                     limit: int = SHEETS_MAX) -> str | None:
+    """As fichas dos NPCs (no máximo ``limit``), ou ``None`` sem NPCs."""
+    items = list(npcs)[:limit]
+    if not items:
+        return None
+    lines = [heading]
+    if rule:
+        lines.append(rule)
+    lines += [npc_sheet(n) for n in items]
+    return "\n".join(lines)
+
+
+def npc_roster_brief(npcs: Iterable[dict[str, Any]], place_names: dict[str, str], limit: int = ROSTER_MAX) -> str | None:
+    """A lista curta de NPCs para o Aduran (nome, papel e onde costuma estar), ou ``None`` sem NPCs."""
+    items = list(npcs)
+    if not items:
+        return None
+    lines = [ROSTER_HEADING]
+    for n in items[:limit]:
+        where = place_names.get(n.get("home_place_id") or "")
+        lines.append(f"- {n.get('name', '')} ({n.get('role', '')}" + (f"; {where}" if where else "") + ")")
+    if len(items) > limit:
+        lines.append(f"(e mais {len(items) - limit})")
+    return "\n".join(lines)
+
+
 def history_messages(history: Iterable[dict[str, Any]]) -> list[ChatMessage]:
     """Converte o histórico gravado (já filtrado) em mensagens do provedor.
 
@@ -323,6 +403,9 @@ def chat_context(
     scene_reference_messages: Iterable[dict[str, Any]] = (),
     description: str | None = None,
     board: dict[str, Any] | None = None,
+    npcs: Iterable[dict[str, Any]] = (),
+    roster: Iterable[dict[str, Any]] = (),
+    mentioned: Iterable[dict[str, Any]] = (),
 ) -> list[ChatMessage]:
     """Contexto de uma resposta no canal atual: Narrador da Cena se ``scene``, senão Aduran.
 
@@ -330,12 +413,16 @@ def chat_context(
     ``scene_reference`` (há Cena aberta e o jogador fala com o Aduran), ele recebe só o
     resumo da Cena e as últimas mensagens dela, como referência, e a ordem de não narrá-la.
     ``board``: o Quadro da Cena (ADR-078), no **fim** do bloco de sistema, só com ``scene``;
-    o Aduran nunca o recebe.
+    o Aduran nunca o recebe. ``npcs``: as fichas dos NPCs presentes (Narrador da Cena), logo antes
+    do Quadro. ``roster`` e ``mentioned``: a lista de NPCs e as fichas dos citados (Aduran).
     """
     places = list(places)
     if scene is not None:
         parts = [SCENE_INSTRUCTIONS, _COMMON_LIMITS, FORMAT_CONVENTION, *_state_block(world, character, day_period, previous, date=date, description=description)]
         parts.append(scene_brief(scene, world, places))
+        sheets = npc_sheets_brief(npcs)
+        if sheets:
+            parts.append(sheets)
         brief = board_brief(board)
         if brief:
             parts.append(brief)
@@ -352,8 +439,27 @@ def chat_context(
             ]
             if lines:
                 parts.append("Últimas mensagens da Cena (só referência):\n" + "\n\n".join(lines))
+        parts += _aduran_npcs(world, places, roster, mentioned)
     system: ChatMessage = {"role": "system", "content": "\n\n".join(parts)}
     return [system, *history_messages(history)]
+
+
+def _aduran_npcs(
+    world: dict[str, Any] | None,
+    places: Iterable[dict[str, Any]],
+    roster: Iterable[dict[str, Any]],
+    mentioned: Iterable[dict[str, Any]],
+) -> list[str]:
+    names = {p["id"]: p.get("name", "") for p in (world or {}).get("places", []) if isinstance(p, dict) and "id" in p}
+    names.update({p["id"]: p.get("name", "") for p in places if "id" in p})
+    out = []
+    listed = npc_roster_brief(roster, names)
+    if listed:
+        out.append(listed)
+    sheets = npc_sheets_brief(mentioned, heading=MENTIONED_HEADING, rule=None)
+    if sheets:
+        out.append(sheets)
+    return out
 
 
 def continue_messages(base: list[ChatMessage], partial: str) -> list[ChatMessage]:
@@ -415,6 +521,8 @@ def aduran_proposal_context(
     date: dict[str, Any] | None = None,
     replacing: dict[str, Any] | None = None,
     description: str | None = None,
+    roster: Iterable[dict[str, Any]] = (),
+    mentioned: Iterable[dict[str, Any]] = (),
 ) -> list[ChatMessage]:
     """Proposta de Cena do Aduran (depois da marcação): título, lugar, motivo e participantes, em JSON.
 
@@ -430,6 +538,7 @@ def aduran_proposal_context(
     if current_place is not None:
         parts.append(_place_line(current_place))
     parts.append(known_places_brief(world, places))
+    parts += _aduran_npcs(world, places, roster, mentioned)
     system: ChatMessage = {"role": "system", "content": "\n\n".join(parts)}
     request = (
         "A ação que o jogador declarou pede uma Cena. Proponha essa Cena, coerente com o que o jogador disse que o "
@@ -455,10 +564,12 @@ def opening_narration_context(
     date: dict[str, Any] | None = None,
     initial: bool = True,
     description: str | None = None,
+    npcs: Iterable[dict[str, Any]] = (),
 ) -> list[ChatMessage]:
     """Etapa 2 da abertura: o texto de abertura, a partir da Cena validada.
 
     ``initial``: a Cena inicial da Jornada; senão, uma Cena aceita a partir da proposta do Aduran.
+    ``npcs``: as fichas do elenco da Cena (ADR-080), no fim do bloco de sistema.
     """
     parts = [
         SCENE_INSTRUCTIONS,
@@ -469,6 +580,9 @@ def opening_narration_context(
     ]
     if tone is not None:
         parts.append(f"Tom de partida: {tone.name} — {tone.description}")
+    sheets = npc_sheets_brief(npcs)
+    if sheets:
+        parts.append(sheets)
     if initial:
         request = (
             "Escreva o texto de abertura desta Cena inicial, em segunda pessoa, apresentando o lugar, o momento e a "
@@ -515,6 +629,13 @@ __all__ = [
     "BOARD_HEADING",
     "BOARD_LABELS",
     "BOARD_RULE",
+    "CAST_HEADING",
+    "CAST_RULE",
+    "MENTIONED_HEADING",
+    "ROSTER_HEADING",
+    "ROSTER_MAX",
+    "SHEETS_MAX",
+    "SHEET_CHARS",
     "CONTINUE_CUE",
     "FORMAT_CONVENTION",
     "MARKER",
@@ -529,6 +650,9 @@ __all__ = [
     "description_brief",
     "history_messages",
     "known_places_brief",
+    "npc_roster_brief",
+    "npc_sheet",
+    "npc_sheets_brief",
     "opening_narration_context",
     "opening_proposal_context",
     "place_by_id",

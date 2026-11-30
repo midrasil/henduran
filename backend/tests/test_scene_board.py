@@ -2,7 +2,7 @@
 
 O extrator roda em segundo plano depois de cada resposta concluída do Narrador da Cena; os
 testes de integração chamam o serviço direto (``run_reply``, ``run_regenerate``,
-``run_continue``) e esperam a atualização com ``wait_pending``. O provedor falso tem uma fila
+``run_continue``) e esperam a atualização com ``wait_pending`` (e o Criador de NPCs com ``wait_idle``). O provedor falso tem uma fila
 própria para o extrator (``board_completions``) e registra os pedidos em ``board_calls``.
 """
 
@@ -24,6 +24,7 @@ from henduran.narrative.scene import InvalidProposal
 from henduran.providers.base import ProviderUnavailable
 from henduran.providers.fake import FakeNarratorProvider
 from henduran.services import narration
+from henduran.services import npcs as npc_service
 from henduran.services import scene_board as board_service
 from henduran.services.fill import run_fill
 from henduran.storage import scene_board as board_store
@@ -38,7 +39,7 @@ PLAYER = "Ilsa Corvalho"  # tests/drafts.py
 def update(**changes) -> str:
     """Resposta do extrator: nada muda, exceto ``changes``."""
     data = {"place": "", "moment": "", "weather": "", "present": [], "left": [], "new_threads": [],
-            "resolved_threads": []}
+            "resolved_threads": [], "new_npcs": [], "npc_memories": [], "knowledge": []}
     data.update(changes)
     return json.dumps(data, ensure_ascii=False)
 
@@ -70,6 +71,8 @@ async def reply(provider, journey, text: str = "Olho em volta.", channel=None, c
 
 
 async def settle(journey, scene_id: int) -> None:
+    assert await board_service.wait_pending(journey, scene_id, timeout=10)
+    assert await npc_service.wait_idle(journey, timeout=10)
     assert await board_service.wait_pending(journey, scene_id, timeout=10)
 
 
@@ -149,7 +152,9 @@ def test_jornada_em_0007_com_cena_aberta_migra_para_0008(env, monkeypatch):  # n
     original = mig_mod.MIGRATIONS_ROOT
     upto7 = paths.root.parent / "sets"
     shutil.copytree(original, upto7, ignore=shutil.ignore_patterns("__pycache__"))
-    (upto7 / "journey" / "0008_scene_board.sql").unlink()
+    for later in (upto7 / "journey").glob("*.sql"):
+        if int(later.name[:4]) >= 8:
+            later.unlink()
     monkeypatch.setattr(mig_mod, "MIGRATIONS_ROOT", upto7)
     _, summary = create(journeys)
     with journeys.open_journey(summary.id) as journey:
@@ -160,7 +165,7 @@ def test_jornada_em_0007_com_cena_aberta_migra_para_0008(env, monkeypatch):  # n
                                  status="concluida", now="t")
     monkeypatch.setattr(mig_mod, "MIGRATIONS_ROOT", original)
     with journeys.open_journey(summary.id) as journey:
-        assert journey.db.query_one("SELECT MAX(version) FROM schema_migrations")[0] == 8
+        assert journey.db.query_one("SELECT MAX(version) FROM schema_migrations")[0] == mig_mod.latest_version("journey")
         scene = store.open_scene(journey.db)
         assert board_store.load_board(journey.db, sid) is None
         # Sem Quadro gravado: o serviço usa o inicial (sem gravar), com o lugar do Mundo.
@@ -440,7 +445,9 @@ async def test_continuar_atualiza_como_resposta_nova(env):  # noqa: F811
         assert undo["message_id"] == target["id"] and undo["data"]["message_id"] is None
 
 
-async def test_uma_atualizacao_por_vez_e_espera_maxima(env, monkeypatch):  # noqa: F811
+async def test_proxima_mensagem_cancela_a_atualizacao_e_ela_e_refeita(env):  # noqa: F811
+    """ADR-080: a próxima mensagem cancela a atualização pendente (nada dela é gravado) e a próxima
+    atualização cobre a resposta que ficou sem atualização."""
     _, _, journeys = env
     _, summary = create(journeys)
     release = asyncio.Event()
@@ -448,34 +455,68 @@ async def test_uma_atualizacao_por_vez_e_espera_maxima(env, monkeypatch):  # noq
 
     class Slow(FakeNarratorProvider):
         async def complete(self, messages, *, json_schema=None):
-            if (json_schema or {}).get("title") == board_engine.SCHEMA_TITLE:
+            if (json_schema or {}).get("title") == board_engine.SCHEMA_TITLE and not release.is_set():
                 order.append("inicio")
                 await release.wait()
-                order.append("fim")
+                order.append("fim")  # nunca chega: a tarefa é cancelada antes
             return await super().complete(messages, json_schema=json_schema)
 
     with journeys.open_journey(summary.id) as journey:
         sid = open_scene(journey)["id"]
-        provider = Slow(delay=0, reply="Resposta.", board_completions=[
-            update(present=[person("Bruna", posture="de pé")]), update(present=[person("Bruna", mood="calma")]),
+        provider = Slow(delay=0, reply="Bruna se levanta.", board_completions=[
+            update(present=[person("Bruna", posture="de pé")]),  # seria a da 1ª resposta (cancelada)
         ])
-        await reply(provider, journey)
+        await reply(provider, journey, "Olho para Bruna.")
         await asyncio.sleep(0.05)
         assert order == ["inicio"]
-        monkeypatch.setattr(board_service, "BOARD_WAIT_S", 0.2)
+        first = store.last_message(journey.db, store.CHANNEL_SCENE, sid)
         started = time.monotonic()
-        plan = await asyncio.to_thread(narration.prepare_reply, journey, "De novo.", None)
-        # A espera padrão vem da constante; aqui ela é curta para o teste.
-        events = [e async for e in narration.run_reply(provider, journey, plan, asyncio.Event())]
+        provider.reply = "Ela pega a caneca."
+        events = await reply(provider, journey, "Espero.")
         assert events[-1][1]["reason"] == "completed"
-        assert 0.15 <= time.monotonic() - started < 3
-        assert "postura: de pé" not in system_of(provider.stream_calls[-1])  # seguiu com o Quadro disponível
-        assert order == ["inicio"]  # a segunda atualização espera a primeira
+        assert time.monotonic() - started < 2  # não esperou a atualização pendente
+        assert order == ["inicio"] and board_store.load_board(journey.db, sid)["revision"] == 0  # nada gravado
+        assert "postura: de pé" not in system_of(provider.stream_calls[-1])
         release.set()
         await settle(journey, sid)
-        assert order == ["inicio", "fim", "inicio", "fim"]
-        bruna = by_name(board_store.load_board(journey.db, sid))["Bruna"]
-        assert bruna["posture"] == "de pé" and bruna["mood"] == "calma"
+        # A atualização seguinte lê as duas respostas (a cancelada e a nova) numa chamada só.
+        last = provider.board_calls[-1][1]["content"]
+        assert "Bruna se levanta." in last and "Ela pega a caneca." in last and "Olho para Bruna." in last
+        board = board_store.load_board(journey.db, sid)
+        assert board["message_id"] == store.last_message(journey.db, store.CHANNEL_SCENE, sid)["id"] != first["id"]
+        assert by_name(board)["Bruna"]["posture"] == "de pé"
+
+
+async def test_resposta_cancelada_depois_do_cancelamento_refaz_a_atualizacao(env):  # noqa: F811
+    _, _, journeys = env
+    _, summary = create(journeys)
+    release = asyncio.Event()
+
+    class Slow(FakeNarratorProvider):
+        async def complete(self, messages, *, json_schema=None):
+            if (json_schema or {}).get("title") == board_engine.SCHEMA_TITLE and not release.is_set():
+                await release.wait()
+            return await super().complete(messages, json_schema=json_schema)
+
+    with journeys.open_journey(summary.id) as journey:
+        sid = open_scene(journey)["id"]
+        provider = Slow(delay=0, reply="Bruna se levanta.", board_completions=[
+            update(present=[person("Bruna", posture="de pé")]),
+        ])
+        await reply(provider, journey, "Olho.")
+        await asyncio.sleep(0.05)
+        first = store.last_message(journey.db, store.CHANNEL_SCENE, sid)
+        release.set()
+        provider.reply, provider._delay = "palavra " * 40, 0.02
+        cancel = asyncio.Event()
+        plan = await asyncio.to_thread(narration.prepare_reply, journey, "De novo.", None)
+        async for name, _ in narration.run_reply(provider, journey, plan, cancel):
+            if name == "token":
+                cancel.set()
+        await asyncio.sleep(0.05)
+        await settle(journey, sid)
+        board = board_store.load_board(journey.db, sid)
+        assert board["message_id"] == first["id"] and by_name(board)["Bruna"]["posture"] == "de pé"
 
 
 async def test_continuidade_de_pe_por_15_turnos(env):  # noqa: F811
@@ -539,7 +580,7 @@ async def test_falha_do_extrator_na_abertura_nao_a_afeta(env):  # noqa: F811
         assert events[-1][1]["reason"] == "completed"
         sid = events[-1][1]["scene"]["id"]
         await settle(journey, sid)
-        assert len(provider.board_calls) == 3  # 1 + 2 novas tentativas, todas recusadas
+        assert len(provider.board_calls) == 2  # 1 + 1 nova tentativa (ADR-080, item 4), ambas recusadas
         board = board_store.load_board(journey.db, sid)
         assert board["revision"] == 0 and board["message_id"] is None  # o Quadro inicial ficou
         assert [m["content"] for m in store.all_messages(journey.db)] == ["Você chega à estalagem."]
@@ -605,7 +646,8 @@ def test_api_quadro_da_cena_aberta(make):  # noqa: F811
     scene = history(srv)["scene"]
     body = call(srv, "GET", "/journeys/current/scene/board").json()
     assert body["scene_id"] == scene["id"] and body["board"]["provenance"] == "narrada"
-    assert [p["name"] for p in body["board"]["present"]] == [PLAYER, "Uma figura de teste"]
+    present = [p["name"] for p in body["board"]["present"]]
+    assert present[:2] == [PLAYER, "Uma figura de teste"] and len(present) == 3  # + um NPC sorteado (elenco)
     # A abertura atualiza o Quadro em segundo plano (a figura aparece no texto dela).
     opening_id = history(srv)["messages"][0]["id"]
     deadline = time.monotonic() + 10

@@ -2,6 +2,16 @@
 
 Registro cronológico, cumulativo e conciso da execução do projeto. Este arquivo documenta o que aconteceu; `docs/backlog.md` continua sendo a lista autoritativa e ordenada de pendências.
 
+## 2026-11-30 — `npcs-diario` rodada 1 (claude, com o dev)
+
+- **NPCs, memórias e "O que sei", só backend.** O motor monta o elenco da Cena (até 3: participantes, os do lugar e os sorteados por tabela, com semente); o agente **Criador de NPCs** escreve a ficha narrativa em segundo plano, com reserva por tabela; o extrator do Quadro, na mesma chamada, registra os improvisados (com gênero quando o texto diz), as memórias dos NPCs e o "O que sei", desfeitos ao regenerar; cancelar em vez de esperar 5 s; fichas dos presentes no prompt da Cena e lista e fichas dos citados para o Aduran; medição em log; `agents_profile`; API do Diário (NPCs, ficha, edição, segredo, "O que sei", anotações).
+- **Decisões do responsável:** teste com modelo real adiado para a máquina pessoal; primeira entrega só narrativa (sem Stats); NPCs e "O que sei" pelo extrator do Quadro; inspirado no Hidden Door, NPCs nascem no motor com o agente Criador (**ADR-080, agentes internos do motor**, com orçamento de processamento); elenco de até 3 NPCs; perfil leve automático pelo hardware; tabelas de `elenco-da-cena.md` (só mulher e homem por enquanto; pesos e ligação com as religiões depois); improvisados recebem o Criador só na troca de Cena; extrator com 1 nova tentativa; 2 traços sorteados, até 3 editados.
+- **Decisões do dev, registradas:** correções por campo (`corrected` em JSON); memórias com a mesma origem do "O que sei"; elenco sorteado antes da narração; nome do NPC não editável; a API devolve o segredo e a tela o esconde.
+- Arquivos: `backend/henduran/narrative/` (`cast.py`, `cast_tables.py`, `npc_maker.py`, `board.py`, `context.py`, `scene.py`), `services/` (`npcs.py`, `scene_board.py`, `narration.py`, `fill.py`), `storage/npcs.py`, `db/migrations/journey/0009_npcs.sql`, `ai/llm_client.py`, `providers/fake.py`, `settings.py`, `api/app.py`, testes; docs (ADR-078, ADR-080, `elenco-da-cena.md`, `09-tela-da-jornada.md`, `modelo-de-dados-jogo.md`, `backend/README.md`, backlog).
+- Validação: suíte do backend com 874 passando, 1 pulado e 1 falha intermitente em `test_bloqueio_contra_outro_processo_e_liberado_ao_matar` (passou sozinho; código não tocado); conferência do planejador: 70 testes (NPCs, Quadro e o de bloqueio) passando. Não testado com modelo real.
+- Entrega: PR_LINK, branch `feat/npcs-diario`.
+- Executor: Claude (planejador) e dev
+
 ## 2026-11-30 — `quadro-da-cena` (claude, com o dev)
 
 - **Fatia 1 do ADR-078 (Quadro da Cena), só backend:** o motor guarda lugar/clima, presenças (postura, posição, segura, humor) e fios em aberto; uma chamada extra e pequena em JSON, depois de cada resposta concluída e depois da abertura, propõe as mudanças e o motor valida (nomes só do jogador, participantes, já no Quadro ou citados na resposta; linhas `corrected` nunca alteradas). O Quadro entra no fim do prompt da Cena ("o Quadro vence"); Aduran e abertura não o recebem. Sem campo "Sabe" (ADR-078, item 6).
