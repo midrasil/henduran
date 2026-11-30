@@ -2,6 +2,13 @@
 
 Registro cronológico, cumulativo e conciso da execução do projeto. Este arquivo documenta o que aconteceu; `docs/backlog.md` continua sendo a lista autoritativa e ordenada de pendências.
 
+## 2026-11-30 — `handoff-pos-prs-64-65` (claude)
+
+- **Handoff atualizado:** os PRs #64 (rodada 1 dos NPCs) e #65 (rodada 2, Diário) constam como integrados à main; removida a pendência de integrar o #64 antes do #65 e renumerado o próximo passo.
+- Arquivos: `docs/context/handoff.md`, `docs/context/jornal.md`.
+- Validação: só documentação; integração dos PRs conferida no `git log` da main.
+- Executor: Claude (planejador)
+
 ## 2026-11-30 — `diario-frontend`, rodada 2 dos NPCs (claude, com o dev)
 
 - **Descoberta por blocos e Diário.** Backend: migração `0010` (descobertas por NPC e bloco, com Cena e mensagem; "espiados" separados, com o antigo `secret_revealed` migrado), extrator do Quadro com `discoveries` (até 3 por turno, desfeitas ao regenerar), linha "a personagem ainda não conhece: …" nas fichas do Narrador da Cena, rota `POST /npcs/{id}/peek` no lugar de `/secret`. Frontend: botão Diário no cabeçalho da Ficha e `DiaryDialog` (Anotações, O que sei, NPCs que conheço com Narrativa e Stats "ainda não definido"), blocos escondido, espiado e descoberto, popup "Tem certeza?".
