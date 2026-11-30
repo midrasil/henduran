@@ -29,6 +29,9 @@ no máximo :data:`RECORDS_MAX` de cada por resposta, devolvidos em ``records``:
   lembrar, com a confiança (``viu``, ``ouviu dizer`` ou ``suspeita``). O personagem do jogador não é NPC.
 - ``knowledge``: o que a **personagem do jogador** descobriu ("O que sei"), por assunto, com a origem
   (``viu``, ``ouviu dizer`` ou ``suspeita``).
+- ``discoveries``: os blocos da ficha de um NPC (``personalidade``, ``motivacoes`` ou ``segredo``) que a
+  resposta mostrou claramente à personagem (descoberta por blocos, decisão de 2026-11-30). O NPC tem de
+  ser registrado (ou um dos ``new_npcs`` desta resposta); bloco já descoberto é ignorado pelo motor.
 
 O extrator só **acrescenta** registros: memórias e fatos repetidos não entram de novo, e o que o
 jogador corrigiu nunca é alterado.
@@ -50,7 +53,7 @@ from typing import Any
 from henduran.narrative.fill import FillPlan, _load, _object_schema
 from henduran.narrative.scene import InvalidProposal
 from henduran.providers.base import ChatMessage
-from henduran.storage.npcs import CONFIDENCES, KNOWLEDGE_MAX, MEMORY_MAX, ROLE_MAX, SUBJECT_MAX
+from henduran.storage.npcs import BLOCK_NAMES, CONFIDENCES, KNOWLEDGE_MAX, MEMORY_MAX, ROLE_MAX, SUBJECT_MAX
 from henduran.storage.npcs import NAME_MAX as NPC_NAME_MAX
 from henduran.storage.scene_board import (
     HOLDING_MAX,
@@ -79,12 +82,13 @@ TEXT_START = "<<<"
 TEXT_END = ">>>"
 RECORDS_MAX = 3  # NPCs novos, memórias e fatos por resposta (cada um)
 FIELDS = ("place", "moment", "weather", "present", "left", "new_threads", "resolved_threads", "new_npcs",
-          "npc_memories", "knowledge")
+          "npc_memories", "knowledge", "discoveries")
 NEW_NPC_FIELDS = ("name", "role")
 NEW_NPC_OPTIONAL = ("gender",)
 GENDERS = ("mulher", "homem")
 MEMORY_FIELDS = ("npc", "text", "confidence")
 KNOWLEDGE_FIELDS = ("subject", "text", "origin")
+DISCOVERY_FIELDS = ("name", "block")
 PERSON_FIELDS = ("name", *STATE_FIELDS)
 _LIMITS = {"posture": POSTURE_MAX, "position": POSITION_MAX, "holding": HOLDING_MAX, "mood": MOOD_MAX}
 
@@ -111,6 +115,9 @@ SYSTEM = (
     'resposta, com "npc" (o nome), "text" (curto) e "confidence" ("viu", "ouviu dizer" ou "suspeita"). Até 3.\n'
     '- "knowledge": o que a personagem do jogador descobriu nesta resposta, com "subject" (o assunto, curto), '
     '"text" (o fato, curto) e "origin" ("viu", "ouviu dizer" ou "suspeita"). Até 3. Só o que é novo e importante.\n'
+    '- "discoveries": só quando a resposta do Narrador mostra claramente à personagem um aspecto de um NPC '
+    'registrado: "name" (o nome) e "block": "personalidade" (o jeito de ser, de falar, os traços), "motivacoes" '
+    '(o que ele quer ou teme) ou "segredo" (o segredo dele). Na dúvida, não marque. Até 3.\n'
     "- Nada de números de regra (vida, vontade, dano) nem de testes.\n"
     "- Responda somente com o objeto JSON pedido, sem comentários nem texto fora dele."
 )
@@ -158,6 +165,10 @@ def schema() -> dict[str, Any]:
                 "subject": {"type": "string", "minLength": 1, "maxLength": SUBJECT_MAX},
                 "text": {"type": "string", "minLength": 1, "maxLength": KNOWLEDGE_MAX},
                 "origin": {"type": "string", "enum": list(CONFIDENCES)},
+            })},
+            "discoveries": {"type": "array", "maxItems": RECORDS_MAX, "items": _object_schema({
+                "name": {"type": "string", "minLength": 1, "maxLength": NPC_NAME_MAX},
+                "block": {"type": "string", "enum": list(BLOCK_NAMES)},
             })},
         }),
     }
@@ -327,7 +338,7 @@ def _choice(value: Any, field: str) -> str:
 def _records(
     data: dict[str, Any], *, allowed: set[str], reply_key: str, registered: dict[str, str], player_key: str | None
 ) -> dict[str, list[dict[str, str]]]:
-    """Valida ``new_npcs``, ``npc_memories`` e ``knowledge`` (no máximo :data:`RECORDS_MAX` de cada)."""
+    """Valida ``new_npcs``, ``npc_memories``, ``knowledge`` e ``discoveries`` (no máximo :data:`RECORDS_MAX` de cada)."""
     new_npcs: list[dict[str, str]] = []
     new_keys: set[str] = set()
     for i, item in enumerate(_items(data["new_npcs"], "new_npcs", NEW_NPC_FIELDS, NEW_NPC_OPTIONAL)):
@@ -373,7 +384,22 @@ def _records(
             "text": _line(item["text"], f"knowledge[{i}].text", KNOWLEDGE_MAX, required=True),
             "origin": _choice(item["origin"], f"knowledge[{i}].origin"),
         })
-    return {"new_npcs": new_npcs, "npc_memories": memories, "knowledge": facts}
+    found: list[dict[str, str]] = []
+    seen: set[tuple[str, str]] = set()
+    for i, item in enumerate(_items(data["discoveries"], "discoveries", DISCOVERY_FIELDS)):
+        name = _line(item["name"], f"discoveries[{i}].name", NPC_NAME_MAX, required=True)
+        key = name_key(name)
+        if key == player_key:
+            raise InvalidProposal(f"'{name}' é o personagem do jogador, não um NPC.")
+        if key not in registered and key not in new_keys:
+            raise InvalidProposal(f"'{name}' não é um NPC registrado; só NPCs registrados têm ficha a descobrir.")
+        block = item["block"]
+        if block not in BLOCK_NAMES:
+            raise InvalidProposal(f"'discoveries[{i}].block' deve ser um de: {', '.join(BLOCK_NAMES)}.")
+        if (key, block) not in seen:
+            seen.add((key, block))
+            found.append({"name": registered.get(key, name), "block": block})
+    return {"new_npcs": new_npcs, "npc_memories": memories, "knowledge": facts, "discoveries": found}
 
 
 def merge(
@@ -425,7 +451,7 @@ def merge(
 def empty_update() -> dict[str, Any]:
     """Uma resposta válida que não muda nada (o provedor falso a devolve por padrão)."""
     return {"place": "", "moment": "", "weather": "", "present": [], "left": [], "new_threads": [],
-            "resolved_threads": [], "new_npcs": [], "npc_memories": [], "knowledge": []}
+            "resolved_threads": [], "new_npcs": [], "npc_memories": [], "knowledge": [], "discoveries": []}
 
 
 __all__ = [

@@ -81,3 +81,13 @@ Implementa o item 6 (só a parte **narrativa**) conforme o ADR-080 e `docs/main/
 - **API** (`backend/README.md`): lista do Diário com filtros (`todos`, `nesta_cena`, `fora_da_cena`), ficha (o segredo vem sempre, com `secret_revealed`; **a interface o esconde**), "O que sei" por assunto, correção da ficha, revelar/esconder o segredo e anotações.
 - **Diferença do protótipo (item 2.9)**: o protótipo mostra "3 traços"; o elenco aprovado sorteia **2 traços** (dois eixos, um polo de cada). O jogador pode editar até 3. A conferir com o responsável.
 - **Pendente**: descoberta dos Stats (fatia 3), relações e atitude ao longo da história, estado atual preenchido pelo motor, edição de memórias e fatos, recuperação por relevância.
+
+## Nota de implementação — rodada 2: descoberta por blocos e Diário na interface (2026-11-30, branch `feat/diario-frontend`)
+
+**Decisão do responsável (2026-11-30), no estilo do Hidden Door:** a ficha do NPC se abre conforme a personagem descobre na Cena. Sempre visíveis: nome, papel, aparência, onde costuma estar, atitude com você, memórias e estado atual. Escondidos até descobertos, **por bloco**: `personalidade` (traços, voz, trejeitos, fala de exemplo, o que nunca faria), `motivacoes` (quer, teme) e `segredo`. Sem edição da ficha nesta rodada; anotar e espiar, sim.
+
+- **Dados** (`journey/0010`): `npc_discoveries` (bloco descoberto, com a Cena e a resposta de origem) e `npc_peeks` (blocos espiados no Diário; substitui `secret_revealed`, migrado para o bloco `segredo`). **Descobrir** é estado narrativo; **espiar** é só da interface (spoiler).
+- **Extrator do Quadro** (mesma chamada): `discoveries` (`{name, block}`, até 3), só quando a resposta mostra claramente aquele aspecto à personagem; o motor aceita só NPC registrado (ou improvisado na mesma resposta) e bloco válido; bloco já descoberto é ignorado sem erro. Regenerar a resposta desfaz as descobertas dela.
+- **Prompt**: na ficha de cada NPC presente, o Narrador da Cena recebe uma linha com os blocos que a personagem ainda não conhece ("não trate como sabido por ela"). O Aduran não muda (recebe as fichas inteiras, sem a linha).
+- **API**: a lista e a ficha trazem `discovered` (blocos com a Cena), `peeked` e `little_known`; `POST /journeys/current/npcs/{id}/peek` substitui `/secret` (removida). As escritas do Diário não disputam mais a vaga da narração.
+- **Interface**: `09-tela-da-jornada.md`, item 2.9, "Estado da implementação (rodada 2)".

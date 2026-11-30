@@ -32,6 +32,11 @@
   width: min(100%, 920px);
 }
 
+/* Janelas largas de consulta (Diário). */
+.dialog--xl {
+  width: min(100%, 1120px);
+}
+
 .dialog--danger {
   --frame-inner: var(--color-danger-text);
 }

@@ -88,6 +88,7 @@ def ingredients_sheet(ingredients: cast_engine.Ingredients) -> dict[str, Any]:
         "home_place_id": None, **{f: "" for f in npc_store.SHEET_FIELDS},
         "wants": ingredients.wants, "fears": ingredients.fears, "mannerisms": ingredients.mannerism,
         "memories": [],
+        "unknown_blocks": list(npc_store.BLOCK_NAMES),  # NPC novo: a personagem ainda não conhece nada dele
     }
 
 
@@ -153,7 +154,14 @@ MEMORIES_IN_PROMPT = 3
 
 
 def with_memories(db: Any, npc: dict[str, Any], limit: int = MEMORIES_IN_PROMPT) -> dict[str, Any]:
-    return {**npc, "memories": npc_store.memories(db, int(npc["id"]), limit=limit)}
+    """A ficha para o prompt: com as últimas memórias e os blocos que a personagem ainda não conhece
+    (``unknown_blocks``; o Narrador da Cena não deve tratá-los como sabidos)."""
+    found = npc_store.discoveries(db, int(npc["id"]))
+    return {
+        **npc,
+        "memories": npc_store.memories(db, int(npc["id"]), limit=limit),
+        "unknown_blocks": [b for b in npc_store.BLOCK_NAMES if b not in found],
+    }
 
 
 def present_sheets(journey: OpenJourney, board: dict[str, Any] | None, limit: int = 4) -> list[dict[str, Any]]:
@@ -177,7 +185,7 @@ def mentioned_sheets(journey: OpenJourney, texts: Iterable[str], limit: int = 4)
     found = []
     for npc in npc_store.list_npcs(journey.db):
         if re.search(rf"(?<!\w){re.escape(npc['name_key'])}(?!\w)", joined):
-            found.append(with_memories(journey.db, npc))
+            found.append({**with_memories(journey.db, npc), "unknown_blocks": []})  # o Aduran sabe tudo
             if len(found) >= limit:
                 break
     return found
@@ -351,7 +359,23 @@ def _present_keys(journey: OpenJourney) -> set[str]:
     return {cast_engine.name_key(p["name"]) for p in board["present"] if not p.get("is_player")}
 
 
-def _card(npc: dict[str, Any], names: dict[str, str], present: set[str]) -> dict[str, Any]:
+def _scene_numbers(db: Any) -> dict[int, int]:
+    """id → número da Cena (a ordem, como no título "Cena N" das Cenas sem título)."""
+    rows = db.query_all("SELECT id, (SELECT COUNT(*) FROM scenes s2 WHERE s2.id <= scenes.id) AS number FROM scenes")
+    return {int(r["id"]): int(r["number"]) for r in rows}
+
+
+def _discovery_state(db: Any, npc_id: int, numbers: dict[int, int]) -> dict[str, Any]:
+    found = npc_store.discoveries(db, npc_id)
+    discovered = [
+        {"block": b, "scene_id": found[b]["scene_id"], "scene_number": numbers.get(found[b]["scene_id"] or -1),
+         "created_at": found[b]["created_at"]}
+        for b in npc_store.BLOCK_NAMES if b in found
+    ]
+    return {"discovered": discovered, "peeked": npc_store.peeks(db, npc_id), "little_known": not discovered}
+
+
+def _card(npc: dict[str, Any], names: dict[str, str], present: set[str], discovery: dict[str, Any]) -> dict[str, Any]:
     return {
         "id": npc["id"],
         "name": npc["name"],
@@ -364,6 +388,7 @@ def _card(npc: dict[str, Any], names: dict[str, str], present: set[str]) -> dict
         "in_scene": npc["name_key"] in present,
         "last_seen_scene_id": npc["last_seen_scene_id"],
         "last_seen_at": npc["last_seen_at"],
+        **discovery,
     }
 
 
@@ -375,7 +400,9 @@ def npcs_view(journey: OpenJourney, filter_: str = "todos") -> dict[str, Any]:
                            [{"field": "filter", "code": "filtro_invalido", "message": "Filtro desconhecido."}])
     names = engine.place_names(journey.world_content(), place_store.journey_places(journey.db))
     present = _present_keys(journey)
-    cards = [_card(n, names, present) for n in npc_store.list_npcs(journey.db)]
+    numbers = _scene_numbers(journey.db)
+    cards = [_card(n, names, present, _discovery_state(journey.db, int(n["id"]), numbers))
+             for n in npc_store.list_npcs(journey.db)]
     if filter_ == "nesta_cena":
         cards = [c for c in cards if c["in_scene"]]
     elif filter_ == "fora_da_cena":
@@ -391,8 +418,9 @@ def _need_npc(journey: OpenJourney, npc_id: int, db: Any = None) -> dict[str, An
 
 
 def npc_view(journey: OpenJourney, npc_id: int) -> dict[str, Any]:
-    """``{npc}``: a ficha narrativa completa. **O segredo vem sempre** (com ``secret_revealed``): a
-    interface o esconde até o jogador pedir para revelar (item 2.9)."""
+    """``{npc}``: a ficha narrativa completa. **Todos os blocos vêm sempre** (com ``discovered``,
+    ``peeked`` e ``little_known``): a interface esconde os blocos que a personagem ainda não descobriu,
+    até o jogador espiar (decisão de 2026-11-30; item 2.9)."""
     npc = _need_npc(journey, npc_id)
     names = engine.place_names(journey.world_content(), place_store.journey_places(journey.db))
     scene = store.open_scene(journey.db)
@@ -401,13 +429,14 @@ def npc_view(journey: OpenJourney, npc_id: int) -> dict[str, Any]:
     if board:
         presence = next((dict(p) for p in board["present"]
                          if not p.get("is_player") and cast_engine.name_key(p["name"]) == npc["name_key"]), None)
-    card = _card(npc, names, set() if presence is None else {npc["name_key"]})
+    numbers = _scene_numbers(journey.db)
+    card = _card(npc, names, set() if presence is None else {npc["name_key"]},
+                 _discovery_state(journey.db, npc_id, numbers))
     return {
         "npc": {
             **card,
             "traits": npc["traits"],
             **{f: npc[f] for f in npc_store.SHEET_FIELDS},
-            "secret_revealed": npc["secret_revealed"],
             "sheet_source": npc["sheet_source"],
             "sheet_pending": npc["sheet_pending"],
             "corrected": npc["corrected"],
@@ -416,7 +445,8 @@ def npc_view(journey: OpenJourney, npc_id: int) -> dict[str, Any]:
             "created_at": npc["created_at"],
             "updated_at": npc["updated_at"],
             "presence": presence,  # o estado narrado no Quadro da Cena aberta, se ele está nela
-            "memories": npc_store.memories(journey.db, npc_id),
+            "memories": [{**m, "scene_number": numbers.get(m["scene_id"] or -1)}
+                         for m in npc_store.memories(journey.db, npc_id)],
             "notes": npc_store.notes(journey.db, npc_id),
         }
     }
@@ -425,10 +455,14 @@ def npc_view(journey: OpenJourney, npc_id: int) -> dict[str, Any]:
 def knowledge_view(journey: OpenJourney) -> dict[str, Any]:
     """``{subjects: [{subject, items}]}``: o "O que sei", agrupado por assunto (ordem da primeira descoberta)."""
     groups: dict[str, dict[str, Any]] = {}
+    numbers = _scene_numbers(journey.db)
     for item in npc_store.knowledge(journey.db):
         key = cast_engine.name_key(item["subject"])
         group = groups.setdefault(key, {"subject": item["subject"], "items": []})
-        group["items"].append({k: item[k] for k in ("id", "text", "origin", "scene_id", "corrected", "created_at")})
+        group["items"].append({
+            **{k: item[k] for k in ("id", "text", "origin", "scene_id", "corrected", "created_at")},
+            "scene_number": numbers.get(item["scene_id"] or -1),
+        })
     return {"subjects": list(groups.values())}
 
 
@@ -499,14 +533,20 @@ def edit_npc(journey: OpenJourney, npc_id: int, body: dict[str, Any]) -> dict[st
     return npc_view(journey, npc_id)
 
 
-def set_secret(journey: OpenJourney, npc_id: int, revealed: Any) -> dict[str, Any]:
-    """Revela (``True``) ou esconde (``False``) o segredo no Diário. Devolve ``{npc}``."""
-    if not isinstance(revealed, bool):
-        raise DiaryInvalid("valor_invalido", "'revealed' deve ser verdadeiro ou falso.",
-                           [{"field": "revealed", "code": "tipo_invalido", "message": "Deve ser true ou false."}])
+def set_peek(journey: OpenJourney, npc_id: int, block: Any, peeked: Any) -> dict[str, Any]:
+    """Espia (``peeked`` verdadeiro) ou esconde de novo um bloco no Diário. Só da interface (spoiler):
+    não muda o que a personagem sabe nem o que o Narrador recebe. Devolve ``{npc}``."""
+    errors = []
+    if block not in npc_store.BLOCK_NAMES:
+        errors.append({"field": "block", "code": "valor_invalido",
+                       "message": f"Deve ser um de: {', '.join(npc_store.BLOCK_NAMES)}."})
+    if not isinstance(peeked, bool):
+        errors.append({"field": "peeked", "code": "tipo_invalido", "message": "Deve ser true ou false."})
+    if errors:
+        raise DiaryInvalid("valor_invalido", "O pedido para espiar tem erros.", errors)
     with journey.db.transaction() as tx:
         _need_npc(journey, npc_id, tx)
-        npc_store.set_secret_revealed(tx, npc_id, revealed)
+        npc_store.set_peek(tx, npc_id, block, peeked, utc_now_iso())
     return npc_view(journey, npc_id)
 
 
@@ -581,7 +621,7 @@ __all__ = [
     "present_sheets",
     "resume",
     "roster",
-    "set_secret",
+    "set_peek",
     "update_note",
     "wait_idle",
 ]

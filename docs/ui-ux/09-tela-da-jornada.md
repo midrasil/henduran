@@ -120,6 +120,18 @@ O jogador escolhe uma imagem do computador, **recorta** num enquadramento de per
   - **Stats**: patamar, atributos, perícias e trilhas (Vida e Vontade). **Escondidos do jogador até ele descobrir**: o que foi descoberto aparece com o valor e a origem; o resto, como "?". Um texto diz quantas informações foram descobertas. **Os valores do protótipo são de exemplo**: a ficha de regras (sem Capacidades) vem da fatia 3 do Astra.
   - Um NPC pouco conhecido mostra "Você ainda não sabe" nos campos que o jogador não descobriu.
 - **Segredos e stats escondidos**: cada bloco tem um botão **só de ícone** (olho) com dica; revelar abre um popup **"Tem certeza?"** (revelar é spoiler e não dá para desler) com **Cancelar** (foco inicial) e **Revelar mesmo assim**. O olho riscado esconde de novo, sem confirmação. Esc e o fundo fecham só o popup.
+- **Estado da implementação (rodada 2, 2026-11-30):** implementado em `app/src/screens/journey/DiaryDialog.tsx` (cliente `app/src/api/diary.ts`; rotas em `backend/README.md`). Botão **Diário** (só ícone, dica "Diário", nome acessível "Abrir o diário") no cabeçalho da Ficha, à esquerda do de expandir; janela "Diário de {personagem}" no molde da Ficha completa, com as três abas verticais. Cada aba recarrega os dados ao ser aberta, e a ficha do NPC ao trocar de NPC ou de filtro; erros aparecem com **Tentar de novo**. O Diário lê o banco pelo serviço e funciona sem modelo. **Descoberta por blocos** (decisão do responsável em 2026-11-30, no estilo do Hidden Door): sempre visíveis o nome, o papel, a aparência, onde costuma estar, a atitude com você, as memórias e o estado atual; **escondidos até descobertos**, por bloco, a **personalidade e voz** (traços, voz, trejeitos, fala de exemplo, o que nunca faria), as **motivações** (quer, teme) e o **segredo**. Um bloco descoberto aparece normal, com "Descoberto na Cena N"; um não descoberto mostra "Você ainda não sabe." e o olho; espiado, o conteúdo com a nota de spoiler e o olho riscado. "Pouco conhecido" = nenhum bloco descoberto. "Cena N" é o número da Cena na ordem da Jornada (o mesmo do título "Cena N" das Cenas sem título); sem número, o id. Diferenças do protótipo:
+  - **sem relações com outros NPCs**: em Relações, só "Com você" (a atitude);
+  - **um segredo só** (não uma lista), e ele é um dos blocos a descobrir, não um quadro dentro de Motivações;
+  - **memórias numa lista só** ("O que sabe e lembra", com a confiança e a Cena), sem separar conhecimentos de lembranças do jogador;
+  - **data e hora reais** nas anotações (criada e, se for o caso, editada), não "Dia 1 · Noite";
+  - **várias anotações por NPC** (lista + nova), não um campo único; as anotações sobre um NPC também aparecem na aba Anotações;
+  - **sem edição da ficha** nesta rodada (vem depois, com acréscimo ao protótipo); só anotar e espiar;
+  - **sem o "ver ficha" do Estado da Cena** (o painel Estado da Cena ainda não existe na interface);
+  - a **descoberta é detectada pelo extrator do Quadro** (estado narrativo, com a Cena e a resposta de origem; regenerar a desfaz), e **espiar é separado de descobrir** (só da interface; não muda o que a personagem sabe nem o que o Narrador recebe);
+  - **Stats**: só o texto "Ainda não definido: a ficha de regras do NPC vem da fatia 3 do Astra.", sem os valores de exemplo nem o olho dos stats;
+  - a **voz** entrou no bloco de personalidade (o protótipo não a mostrava);
+  - a nota do rodapé diz que o Narrador da Cena recebe as fichas de quem está presente (sem citar stats).
 
 ### 2.10 Formatação do texto do chat (narração, fala e ação) e campo de escrita
 

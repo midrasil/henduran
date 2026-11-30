@@ -53,11 +53,18 @@ ORIGIN_CAST = "elenco"
 ORIGIN_IMPROVISED = "improviso"
 MEMORY_BY_EXTRACTOR = "extrator"
 MEMORY_BY_PLAYER = "jogador"
+# Blocos da ficha que a personagem descobre aos poucos (journey/0010; decisão de 2026-11-30).
+BLOCKS: dict[str, tuple[str, ...]] = {
+    "personalidade": ("traits", "voice", "mannerisms", "sample_line", "never_would"),
+    "motivacoes": ("wants", "fears"),
+    "segredo": ("secret",),
+}
+BLOCK_NAMES = tuple(BLOCKS)
 
 _NPC_COLUMNS = (
     "id, name, name_key, role, gender, age, traits, attitude, home_place_id, "
     + ", ".join(SHEET_FIELDS)
-    + ", sheet_source, sheet_pending, corrected, secret_revealed, origin, origin_scene_id, origin_message_id, "
+    + ", sheet_source, sheet_pending, corrected, origin, origin_scene_id, origin_message_id, "
     "last_seen_scene_id, last_seen_at, created_at, updated_at"
 )
 
@@ -76,7 +83,6 @@ def _npc(row: Any) -> dict[str, Any]:
     out["traits"] = json.loads(out["traits"])
     out["corrected"] = json.loads(out["corrected"])
     out["sheet_pending"] = bool(out["sheet_pending"])
-    out["secret_revealed"] = bool(out["secret_revealed"])
     return out
 
 
@@ -212,8 +218,39 @@ def update_fields(tx: _Writer, npc_id: int, changes: dict[str, Any], now: str) -
     )
 
 
-def set_secret_revealed(tx: _Writer, npc_id: int, revealed: bool) -> None:
-    tx.execute("UPDATE npcs SET secret_revealed = ? WHERE id = ?", (int(revealed), npc_id))
+# ------------------------------------------------------------------ descobertas e espiados (journey/0010)
+def discoveries(db: _Reader, npc_id: int) -> dict[str, dict[str, Any]]:
+    """``{bloco: {scene_id, message_id, created_at}}``: os blocos que a personagem já descobriu."""
+    rows = db.query_all(
+        "SELECT block, scene_id, message_id, created_at FROM npc_discoveries WHERE npc_id = ? ORDER BY id", (npc_id,)
+    )
+    return {r["block"]: {k: r[k] for k in ("scene_id", "message_id", "created_at")} for r in rows}
+
+
+def add_discovery(
+    tx: _Writer, npc_id: int, block: str, *, scene_id: int | None, message_id: int | None, now: str
+) -> bool:
+    """Marca o bloco como descoberto (já descoberto: nada muda). ``True`` se gravou."""
+    if tx.query_one("SELECT 1 FROM npc_discoveries WHERE npc_id = ? AND block = ?", (npc_id, block)):
+        return False
+    tx.execute(
+        "INSERT INTO npc_discoveries (npc_id, block, scene_id, message_id, created_at) VALUES (?, ?, ?, ?, ?)",
+        (npc_id, block, scene_id, message_id, now),
+    )
+    return True
+
+
+def peeks(db: _Reader, npc_id: int) -> list[str]:
+    """Os blocos que o jogador espiou no Diário (na ordem de :data:`BLOCK_NAMES`)."""
+    got = {r["block"] for r in db.query_all("SELECT block FROM npc_peeks WHERE npc_id = ?", (npc_id,))}
+    return [b for b in BLOCK_NAMES if b in got]
+
+
+def set_peek(tx: _Writer, npc_id: int, block: str, peeked: bool, now: str) -> None:
+    if peeked:
+        tx.execute("INSERT OR IGNORE INTO npc_peeks (npc_id, block, created_at) VALUES (?, ?, ?)", (npc_id, block, now))
+    else:
+        tx.execute("DELETE FROM npc_peeks WHERE npc_id = ? AND block = ?", (npc_id, block))
 
 
 # ------------------------------------------------------------------ escrita: memórias e fatos
@@ -248,12 +285,13 @@ def add_knowledge(
 
 
 def undo_message(tx: _Writer, message_id: int) -> dict[str, int]:
-    """Desfaz o que a resposta ``message_id`` registrou (regenerar): memórias, fatos e NPCs improvisados.
+    """Desfaz o que a resposta ``message_id`` registrou (regenerar): descobertas, memórias, fatos e NPCs improvisados.
 
     Um improvisado só é apagado se o jogador não o corrigiu, não o anotou e ele não tem memórias de
     outras respostas; senão, fica (sem a resposta de origem). Devolve as contagens apagadas.
     """
     out = {
+        "discoveries": tx.execute("DELETE FROM npc_discoveries WHERE message_id = ?", (message_id,)),
         "memories": tx.execute("DELETE FROM npc_memories WHERE message_id = ? AND corrected = 0", (message_id,)),
         "knowledge": tx.execute("DELETE FROM player_knowledge WHERE message_id = ? AND corrected = 0", (message_id,)),
         "npcs": 0,
@@ -291,6 +329,8 @@ def delete_note(tx: _Writer, note_id: int) -> bool:
 __all__ = [
     "AGES",
     "ATTITUDES",
+    "BLOCKS",
+    "BLOCK_NAMES",
     "CONFIDENCES",
     "EDITABLE_FIELDS",
     "GENDERS",
@@ -319,7 +359,10 @@ __all__ = [
     "memories",
     "notes",
     "pending_sheets",
-    "set_secret_revealed",
+    "add_discovery",
+    "discoveries",
+    "peeks",
+    "set_peek",
     "touch_seen",
     "undo_message",
     "update_fields",

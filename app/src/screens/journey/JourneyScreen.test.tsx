@@ -760,3 +760,21 @@ describe("Leitura da resposta da Cena por trechos", () => {
     expect(input()).toBeEnabled();
   });
 });
+
+describe("Diário no cabeçalho da Ficha", () => {
+  it("o botão só de ícone fica à esquerda do de expandir e abre o Diário com o nome da personagem", async () => {
+    const { user } = setup();
+    const ficha = screen.getByRole("complementary", { name: "Ficha resumida" });
+    const buttons = within(ficha).getAllByRole("button").map((b) => b.getAttribute("aria-label"));
+    expect(buttons.indexOf("Abrir o diário")).toBeGreaterThanOrEqual(0);
+    expect(buttons.indexOf("Abrir o diário")).toBeLessThan(buttons.indexOf("Abrir a ficha completa"));
+    const open = within(ficha).getByRole("button", { name: "Abrir o diário" });
+    expect(open).toHaveAttribute("data-tip", "Diário");
+    expect(open.textContent).toBe("");
+    await user.click(open);
+    const dialog = await screen.findByRole("dialog", { name: /^Diário de / });
+    expect(within(dialog).getByRole("tab", { name: "Anotações" })).toHaveAttribute("aria-selected", "true");
+    await user.click(within(dialog).getByRole("button", { name: "Fechar" }));
+    expect(screen.queryByRole("dialog", { name: /^Diário de / })).not.toBeInTheDocument();
+  });
+});

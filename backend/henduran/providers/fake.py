@@ -37,7 +37,7 @@ DEFAULT_SCENE_SUMMARY = {"summary": "Resumo de teste do provedor falso: a Cena c
 BOARD_SCHEMA_TITLE = "quadro_da_cena"  # henduran.narrative.board.SCHEMA_TITLE
 BOARD_NO_CHANGE = {
     "place": "", "moment": "", "weather": "", "present": [], "left": [], "new_threads": [], "resolved_threads": [],
-    "new_npcs": [], "npc_memories": [], "knowledge": [],
+    "new_npcs": [], "npc_memories": [], "knowledge": [], "discoveries": [],
 }
 NPC_SCHEMA_TITLE = "criador_de_npc"  # henduran.narrative.npc_maker.SCHEMA_TITLE
 DEFAULT_PLACE_NAME = "Lugar de teste"

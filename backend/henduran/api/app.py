@@ -1492,10 +1492,14 @@ def create_app(
         return record_id_of(raw, "anotacao_nao_encontrada", "Anotação não encontrada.")
 
     async def diary_write(work: Callable, *args) -> dict:
-        """Escrita do Diário: exclusiva na Jornada, como as outras escritas da tela (409 durante a narração)."""
+        """Escrita do Diário (anotações, espiar, correção da ficha). Não disputa a vaga da narração: o jogador
+        pode anotar ou espiar enquanto o Narrador responde (cada escrita é uma transação curta, e o motor
+        confere as correções dentro das transações dele). Só espera as operações de Ponto de retorno."""
         journey = current_journey()
+        if journey.id in point_operations:
+            raise _http_error("ponto_em_andamento", "Aguarde a operação de Ponto de retorno.", 409)
         try:
-            return await exclusive(journey.id, work, journey, *args)
+            return await asyncio.to_thread(work, journey, *args)
         except npc_service.DiaryInvalid as exc:
             raise invalid(exc.code, str(exc), exc.errors) from exc
         except (StorageError, DatabaseError) as exc:
@@ -1511,7 +1515,8 @@ def create_app(
 
     @app.get("/journeys/current/npcs/{npc_id}", dependencies=auth)
     async def journeys_npc(npc_id: str) -> dict:
-        """A ficha narrativa completa; o segredo vem sempre, com ``secret_revealed`` (a interface o esconde)."""
+        """A ficha narrativa completa; todos os blocos vêm sempre, com ``discovered``/``peeked`` (a interface
+        esconde os não descobertos até o jogador espiar)."""
         return await read_view(npc_service.npc_view, npc_id_of(npc_id))
 
     @app.patch("/journeys/current/npcs/{npc_id}", dependencies=auth)
@@ -1521,12 +1526,12 @@ def create_app(
         body = await read_json(request, npc_service.npc_store.EDITABLE_FIELDS)
         return await diary_write(npc_service.edit_npc, number, body)
 
-    @app.post("/journeys/current/npcs/{npc_id}/secret", dependencies=auth)
-    async def journeys_npc_secret(npc_id: str, request: Request) -> dict:
-        """``{revealed: true|false}``: revela ou esconde o segredo no Diário."""
+    @app.post("/journeys/current/npcs/{npc_id}/peek", dependencies=auth)
+    async def journeys_npc_peek(npc_id: str, request: Request) -> dict:
+        """``{block, peeked: true|false}``: espia ou esconde de novo um bloco da ficha (só da interface)."""
         number = npc_id_of(npc_id)
-        body = await read_json(request, ("revealed",))
-        return await diary_write(npc_service.set_secret, number, body.get("revealed"))
+        body = await read_json(request, ("block", "peeked"))
+        return await diary_write(npc_service.set_peek, number, body.get("block"), body.get("peeked"))
 
     @app.get("/journeys/current/knowledge", dependencies=auth)
     async def journeys_knowledge() -> dict:
