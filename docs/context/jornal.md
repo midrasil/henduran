@@ -10,7 +10,7 @@ Registro cronológico, cumulativo e conciso da execução do projeto. Este arqui
 - Plano para o dev (a mandar): divisão em trechos (módulo puro ao lado de `messageMarkup.ts`), botão Continuar, streaming com indicador e botão desabilitado, bloqueio do campo (e do Melhorar texto), máquina de escrever com Continuar que completa, pena de carregamento, opção Ligada/Desligada em Opções, testes e conferência visual; sem mudança de backend.
 - Arquivos: `docs/ui-ux/09-tela-da-jornada.md`, `docs/ui-ux/10-prototipagem.md`, `docs/ui-ux/prototipos/tela-da-jornada.html`.
 - Validação: capturas no Edge headless de cada estado (pena, escrita em andamento, trechos revelados, botão desabilitado); o movimento das animações não foi verificado por captura estática.
-- Entrega: [PR #60](https://github.com/midrasil/henduran/pull/60) (protótipo e especificação) e PR_PLACEHOLDER (animações finais), branches `docs/prototipo-revelacao-trechos` e `docs/prototipo-revelacao-animacoes`.
+- Entrega: [PR #60](https://github.com/midrasil/henduran/pull/60) (protótipo e especificação) e [PR #61](https://github.com/midrasil/henduran/pull/61) (animações finais), branches `docs/prototipo-revelacao-trechos` e `docs/prototipo-revelacao-animacoes`.
 - Executor: Claude (planejador)
 
 ## 2026-11-30 — `chat-formatacao-texto` (claude, com o dev)
