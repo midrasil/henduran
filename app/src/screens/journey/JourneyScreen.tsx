@@ -1,21 +1,23 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ReturnPoints } from "../ReturnPoints";
 
-import type { BackendInfo } from "../../api/backend";
-import { ENGINE_ERROR_CODES } from "../../api/chatStream";
+import { BackendError, type BackendInfo } from "../../api/backend";
+import { chatErrorMessage, ENGINE_ERROR_CODES, isAbortError, StreamError } from "../../api/chatStream";
 import type { EngineStatus } from "../../api/engine";
 import { fetchPortraitImage, fetchScene, portraitErrorMessage, uploadPortrait, type ArcScene, type JourneyMessage } from "../../api/journeyScreen";
+import { requestImprovedText } from "../../api/improveText";
 import type { CreationRules, JourneySnapshot, MessageChannel, OpenJourneySummary, PortraitCrop, PortraitInfo, SceneView } from "../../api/journeys";
 import { engineNoticeText } from "../../components/EngineNotice";
 import { useJourneySession, type LiveStream } from "../../hooks/useJourneySession";
 import { describeError, toPeriod } from "../../lib/format";
-import { Button, Composer, Dialog, PERIOD_LABEL, PeriodIcon, PixelIcon, prefersReducedMotion, Tabs, type PixelIconName } from "../../ui";
+import { Button, Composer, Dialog, PERIOD_LABEL, PeriodIcon, PixelIcon, prefersReducedMotion, Tabs, type ComposerImprove, type PixelIconName } from "../../ui";
 import { ArcsColumn } from "./ArcsColumn";
 import { EditJourneyDialog } from "./EditJourneyDialog";
 import { EventLog } from "./EventLog";
 import { FullSheetDialog } from "./FullSheetDialog";
 import { JourneyTopBar, modelReady } from "./JourneyTopBar";
 import { calendarText } from "./journeyText";
+import { FormatHelp } from "./FormatHelp";
 import { MessageList, type ViewMessage } from "./MessageList";
 import { PortraitDialog } from "./PortraitDialog";
 import { ProposalCard } from "./ProposalCard";
@@ -53,7 +55,8 @@ export interface PortraitRetry {
 type Center = "cena" | "aduran" | "log";
 type View = "loading" | "pending" | "cena" | "aduran" | "log" | "readonly";
 type Side = "arcos" | "chat" | "ficha";
-type Modal = "world" | "sheet" | "portrait" | "close" | "menu" | "edit" | "points" | null;
+type Modal = "world" | "sheet" | "portrait" | "close" | "menu" | "edit" | "points" | "format" | null;
+type DraftKey = "cena" | "aduran";
 
 const SIDE_PREFIX = "jornada-col";
 const SIDES: { id: Side; label: string }[] = [
@@ -69,6 +72,13 @@ const defaultCopy = (text: string) =>
 
 function toView(m: JourneyMessage): ViewMessage {
   return { key: `m${m.id}`, id: m.id, role: m.role, content: m.content, interrupted: m.status === "cancelada", streaming: false };
+}
+
+/** Erro do Melhorar texto em português; o texto do campo nunca muda quando falha. */
+function improveErrorText(err: unknown): string {
+  const known = err instanceof BackendError || err instanceof StreamError;
+  const message = known ? chatErrorMessage(err.code, err.message || "O Narrador não respondeu.") : "O serviço do Narrador não respondeu.";
+  return /não mudou/i.test(message) ? message : `${message} Seu texto não mudou.`;
 }
 
 const separated = (previous: string, addition: string) =>
@@ -152,7 +162,12 @@ export function JourneyScreen({ info, snapshot, rules, engine, onEngineProblem, 
   const [arcsCollapsed, setArcsCollapsed] = useState(false);
   const [modal, setModal] = useState<Modal>(null);
   const [pointBusy, setPointBusy] = useState(false);
-  const [drafts, setDrafts] = useState<Record<"cena" | "aduran", string>>({ cena: "", aduran: "" });
+  const [drafts, setDrafts] = useState<Record<DraftKey, string>>({ cena: "", aduran: "" });
+  // Melhorar texto (só no chat da Cena): pedido em curso, texto anterior (Desfazer) e erro.
+  const [improving, setImproving] = useState<DraftKey | null>(null);
+  const [improved, setImproved] = useState<{ key: DraftKey; previous: string } | null>(null);
+  const [improveError, setImproveError] = useState<{ key: DraftKey; message: string } | null>(null);
+  const improveAbort = useRef<AbortController | null>(null);
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleDraft, setTitleDraft] = useState("");
   const [titleError, setTitleError] = useState<string | null>(null);
@@ -274,6 +289,8 @@ export function JourneyScreen({ info, snapshot, rules, engine, onEngineProblem, 
     };
   }, [info, portrait !== null, portraitVersion]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => () => improveAbort.current?.abort(), []);
+
   useEffect(() => {
     if (!toast) return;
     const timer = setTimeout(() => setToast(null), 1900);
@@ -309,15 +326,80 @@ export function JourneyScreen({ info, snapshot, rules, engine, onEngineProblem, 
 
   const onPage = view === "cena" || view === "pending";
   const channel: MessageChannel = onPage ? "cena" : "fora_de_cena";
-  const draftKey = onPage ? "cena" : "aduran";
+  const draftKey: DraftKey = onPage ? "cena" : "aduran";
+
+  const clearImprove = (key: DraftKey) => {
+    setImproved((v) => (v?.key === key ? null : v));
+    setImproveError((v) => (v?.key === key ? null : v));
+  };
 
   const submit = () => {
     const text = drafts[draftKey];
-    if (!text.trim() || session.streaming) return;
+    if (!text.trim() || session.streaming || improving === draftKey) return;
+    clearImprove(draftKey);
     setDrafts((d) => ({ ...d, [draftKey]: "" }));
     void session.send(text, channel);
     composerRef.current?.focus();
   };
+
+  /** Melhorar texto: o modelo reescreve o campo; o resultado substitui o texto, com Desfazer, e nunca é enviado sozinho. */
+  const improveDraft = async () => {
+    const key = draftKey;
+    const text = drafts[key];
+    if (!text.trim() || !ready || session.streaming || improving !== null) return;
+    const controller = new AbortController();
+    improveAbort.current = controller;
+    setImproving(key);
+    setImproved(null);
+    setImproveError(null);
+    try {
+      const result = await requestImprovedText(info, text, controller.signal);
+      if (controller.signal.aborted || result === null) return;
+      setDrafts((d) => ({ ...d, [key]: result }));
+      setImproved({ key, previous: text });
+    } catch (err) {
+      if (controller.signal.aborted || isAbortError(err)) return;
+      setImproveError({ key, message: improveErrorText(err) });
+    } finally {
+      if (improveAbort.current === controller) improveAbort.current = null;
+      setImproving((current) => (current === key ? null : current));
+      composerRef.current?.focus();
+    }
+  };
+
+  const undoImprove = () => {
+    if (!improved) return;
+    const { key, previous } = improved;
+    setDrafts((d) => ({ ...d, [key]: previous }));
+    setImproved(null);
+    composerRef.current?.focus();
+  };
+
+  const improveReason = !ready
+    ? "Sem modelo carregado"
+    : session.streaming
+      ? "Aguarde o fim da resposta do Narrador"
+      : !drafts[draftKey].trim()
+        ? "Escreva algo para melhorar"
+        : null;
+  const improveProps: ComposerImprove = {
+    onClick: () => void improveDraft(),
+    disabledReason: improveReason,
+    busy: improving === draftKey,
+  };
+
+  let improveHint: ReactNode | undefined;
+  if (improving === draftKey) improveHint = "O Narrador está melhorando o texto…";
+  else if (improved?.key === draftKey)
+    improveHint = (
+      <>
+        Texto melhorado: revise antes de enviar.
+        <button type="button" className="composer__link" onClick={undoImprove}>
+          Desfazer
+        </button>
+      </>
+    );
+  else if (improveError?.key === draftKey) improveHint = <span className="composer__error">{improveError.message}</span>;
 
   const accept = async () => {
     setPendingProposal("accept");
@@ -485,16 +567,27 @@ export function JourneyScreen({ info, snapshot, rules, engine, onEngineProblem, 
         ref={composerRef}
         label={onPage ? "Mensagem para o Narrador da Cena" : "Mensagem para o Aduran"}
         value={disabled ? "" : drafts[draftKey]}
-        onChange={(v) => setDrafts((d) => ({ ...d, [draftKey]: v }))}
+        onChange={(v) => {
+          clearImprove(draftKey);
+          setDrafts((d) => ({ ...d, [draftKey]: v }));
+        }}
         onSubmit={submit}
         onStop={session.cancel}
         streaming={session.streaming && !disabled}
         disabled={disabled}
         placeholder={placeholder}
-        {...(hint !== undefined ? { hint } : {})}
+        formatting={onPage}
+        {...(onPage ? { onFormatHelp: () => setModal("format") } : {})}
+        {...(onPage && !disabled ? { improve: improveProps } : {})}
+        {...(hint !== undefined ? { hint } : onPage && !disabled && improveHint !== undefined ? { hint: improveHint } : {})}
       />
     </div>
   );
+
+  const closeFormatHelp = () => {
+    setModal(null);
+    composerRef.current?.focus();
+  };
 
   const redo = (ch: MessageChannel) => ({
     onRegenerate: () => void session.regenerate(ch),
@@ -656,6 +749,7 @@ export function JourneyScreen({ info, snapshot, rules, engine, onEngineProblem, 
           messages={composeMessages(aduranMessages, live, "fora_de_cena")}
           narratorName="Aduran"
           playerName={characterName}
+          formatting={false}
           busy={session.streaming}
           onCopy={copy}
           {...redo("fora_de_cena")}
@@ -842,6 +936,16 @@ export function JourneyScreen({ info, snapshot, rules, engine, onEngineProblem, 
           onJourneyChanged?.(saved);
         }}
       />
+
+      <Dialog
+        open={modal === "format"}
+        onClose={closeFormatHelp}
+        title="Formatação do texto"
+        description="O texto do chat usa três estilos. O Narrador segue a mesma convenção; o que você escreve também."
+        actions={<Button onClick={closeFormatHelp}>Fechar</Button>}
+      >
+        <FormatHelp />
+      </Dialog>
 
       <WorldDialog open={modal === "world"} onClose={() => setModal(null)} info={info} world={snapshot.world.content} characterName={characterName} />
 

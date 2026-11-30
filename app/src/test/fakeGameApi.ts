@@ -193,6 +193,8 @@ export interface FakeGameOptions extends FakeScreenOptions {
   createResponse?: () => Response;
   /** Resposta de `POST /narrator/fill` (padrão: um resultado válido de teste para o pedido). */
   fillResponse?: (body: FillBody, init: RequestInit) => Response | Promise<Response>;
+  /** Resposta de `POST /narrator/improve` (padrão: o texto com "(melhorado)" no fim). */
+  improveResponse?: (body: { text: string }, init: RequestInit) => Response | Promise<Response>;
 }
 
 /** Corpo de `POST /narrator/fill` (o que os testes conferem). */
@@ -307,6 +309,13 @@ export function createFakeGameApi(options: FakeGameOptions = {}) {
       const b = body as FillBody;
       if (options.fillResponse) return options.fillResponse(b, init);
       return sseResponse([sse("start", { id: "g-fill" }), sse("done", { reason: "completed", kind: b.kind, result: fakeFillResult(b) })]);
+    }
+    if (method === "POST" && path === "/narrator/improve") {
+      record();
+      const b = body as { text: string };
+      if (options.improveResponse) return options.improveResponse(b, init);
+      const result = { text: `${b.text.trim()} (melhorado)` };
+      return sseResponse([sse("start", { id: "g-improve" }), sse("done", { reason: "completed", kind: "improve", result })]);
     }
     if (method === "POST" && path === "/worlds/validate") {
       return jsonResponse(fakeValidateWorld((body as { content: WorldContent }).content));

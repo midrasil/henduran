@@ -2,6 +2,15 @@
 
 Registro cronológico, cumulativo e conciso da execução do projeto. Este arquivo documenta o que aconteceu; `docs/backlog.md` continua sendo a lista autoritativa e ordenada de pendências.
 
+## 2026-11-30 — `chat-formatacao-texto` (claude, com o dev)
+
+- **Formatação do texto do chat, só nas Cenas** (item 2.10 do `09-tela-da-jornada.md`): marcas `"fala"` (— fala, itálico, travessão que fecha só quando há texto depois) e `*ação*` (itálico), texto sem marca do jogador como ação, escape do texto do modelo; menu `/` (fala, ação, ajuda) no campo; botão **Melhorar texto** só com ícone, com Desfazer, via `POST /narrator/improve` (SSE, não grava nada, fora do histórico); convenção das marcas nos prompts do Narrador da Cena e da abertura.
+- Decisões: o chat do **Aduran mantém texto normal** (sem marcas, sem menu `/`, sem Melhorar texto, sem a convenção no prompt); o chip "quem fala" fica para depois do Diário; prompts em português até o ADR-079 ser fixado. Ideia nova registrada: **revelação por trechos** nas Cenas (inspirada no Hidden Door), em duas versões: apresentação (opcional, botão "Seguir", sem custo de IA; a prototipar) e estrutural (Narrador gera por batidas, com Reserva de Dados e interrupção do jogador; futura, com ADR).
+- Arquivos principais: `app/src/screens/journey/messageMarkup.ts`, `MessageList.tsx`, `FormatHelp.tsx`, `JourneyScreen.tsx`, `app/src/ui/Composer/`, `app/src/api/improveText.ts`, `backend/henduran/narrative/improve.py`, `narrative/context.py`, `api/app.py`.
+- Validação: `npm run typecheck` limpo; frontend 397 passando (40 arquivos); backend 806 passando e 1 pulado. Teste instável da Nova Jornada observado. Não verificados: Tauri real, modelo local real, leitor de tela, DPI.
+- Entrega: [PR #59](https://github.com/midrasil/henduran/pull/59), branch `feat/chat-formatacao-texto`.
+- Executor: Claude (planejador) e dev
+
 ## 2026-11-29 — `modelos-layout-mundos` (claude, com o dev)
 
 - **Rodada 3 da tela Modelos:** layout na linguagem de Mundos, aprovado em protótipo (`prototipos/modelos.html`, `14-modelos.md` seção 11; estado na seção 12). Duas abas (Modelos e Skills); esquerda só com o que não foi baixado (lupa, funil e globo só com ícone); direita = cartão Downloads com cards Todos/Baixando/Baixados e **Carregar do computador** em diálogo; Skills com acervo à esquerda e ativas/importadas à direita; pílulas de estado no cabeçalho; diálogo estreito empilha.

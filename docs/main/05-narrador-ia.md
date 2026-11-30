@@ -52,7 +52,7 @@ Implementado em 2026-11-24 (ADR-077, item 3): `POST /narrator/fill` (contrato em
 
 ## 6.2 Convenção de formatação do texto
 
-O Narrador e o jogador escrevem com marcas leves (`"fala"` e `*ação*`); o resto é narração, e `Nome: "fala"` indica quem fala (`09-tela-da-jornada.md`, item 2.10). O prompt do Narrador deve dizer a convenção em poucas linhas (custo de tokens desprezível) e que **pensamentos de personagens não são expressos no chat**. A formatação é só visual: o motor e o extrator tratam o conteúdo, e o texto do modelo é sempre escapado.
+No chat da Cena, o Narrador e o jogador escrevem com marcas leves (`"fala"` e `*ação*`); o resto é narração, e `Nome: "fala"` indica quem fala (`09-tela-da-jornada.md`, item 2.10). O prompt do Narrador da Cena deve dizer a convenção em poucas linhas (custo de tokens desprezível) e que **pensamentos de personagens não são expressos no chat**. A formatação é só visual: o motor e o extrator tratam o conteúdo, e o texto do modelo é sempre escapado. O chat do Aduran mantém texto normal, sem a convenção no prompt (decisão do responsável em 2026-11-30).
 
 **Melhorar texto (jogador):** chamada extra e pequena ao modelo que reescreve a mensagem do jogador sem mudar o que o personagem faz ou diz e sem inventar fatos; o jogador revisa antes de enviar e pode desfazer. Não faz parte do histórico nem do contexto da Cena.
 

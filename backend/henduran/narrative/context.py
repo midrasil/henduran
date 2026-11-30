@@ -15,6 +15,12 @@ marcação :data:`MARKER` no fim da resposta (ADR-076, item 17); o serviço a re
 e pede a proposta estruturada (:func:`aduran_proposal_context`). Durante uma Cena,
 o Aduran recebe só um resumo dela, como referência; o que se fala com ele nunca
 entra no contexto do Narrador da Cena.
+
+As instruções que geram texto do chat da Cena (Narrador da Cena e abertura) trazem a
+convenção de marcas (:data:`FORMAT_CONVENTION`: ``"fala"``, ``*ação*``, o resto é narração,
+sem pensamentos no chat; ``09-tela-da-jornada.md``, item 2.10). A formatação é só visual:
+o texto gravado e o que vai no contexto continuam com as marcas, como foram escritos. O chat do
+Aduran não usa a convenção (texto normal; decisão do responsável em 2026-11-30).
 """
 
 from __future__ import annotations
@@ -48,6 +54,12 @@ _COMMON_LIMITS = (
     "- Não inicie combate nesta fase do jogo.\n"
     "- Seu texto não muda o estado do jogo: abrir ou encerrar uma Cena, mudar de lugar ou passar o tempo "
     "só acontecem pelo jogo, não pela sua narração. O período do dia é o informado abaixo; não o mude."
+)
+
+FORMAT_CONVENTION = (
+    "Formatação do texto do chat (a mesma para você e para o jogador):\n"
+    '- Fala de personagem entre aspas: "assim". Ação entre asteriscos: *assim*. O resto é narração, sem marca.\n'
+    "- Pensamentos de personagens não são expressos no chat: nem os do personagem do jogador nem os dos outros."
 )
 
 ADURAN_INSTRUCTIONS = (
@@ -273,7 +285,7 @@ def chat_context(
     """
     places = list(places)
     if scene is not None:
-        parts = [SCENE_INSTRUCTIONS, _COMMON_LIMITS, *_state_block(world, character, day_period, previous, date=date, description=description)]
+        parts = [SCENE_INSTRUCTIONS, _COMMON_LIMITS, FORMAT_CONVENTION, *_state_block(world, character, day_period, previous, date=date, description=description)]
         parts.append(scene_brief(scene, world, places))
     else:
         parts = [ADURAN_INSTRUCTIONS, ADURAN_DURING_SCENE if scene_reference is not None else ADURAN_PROPOSE_RULE]
@@ -399,6 +411,7 @@ def opening_narration_context(
     parts = [
         SCENE_INSTRUCTIONS,
         _COMMON_LIMITS,
+        FORMAT_CONVENTION,
         *_state_block(world, character, scene.get("day_period"), previous, date=date, description=description),
         scene_brief(scene, world, places),
     ]
@@ -448,6 +461,7 @@ __all__ = [
     "ADURAN_INSTRUCTIONS",
     "ADURAN_PROPOSE_RULE",
     "CONTINUE_CUE",
+    "FORMAT_CONVENTION",
     "MARKER",
     "RECENT_MESSAGES",
     "RECENT_SUMMARIES",

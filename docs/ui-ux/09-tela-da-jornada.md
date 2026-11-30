@@ -123,7 +123,7 @@ O jogador escolhe uma imagem do computador, **recorta** num enquadramento de per
 
 ### 2.10 Formatação do texto do chat (narração, fala e ação) e campo de escrita
 
-**Estado:** protótipo aprovado em 2026-11-24 (estilo "A · Simples"), com a aparência de livro de RPG. Vale para o chat da Cena e para o do Aduran.
+**Estado:** protótipo aprovado em 2026-11-24 (estilo "A · Simples"), com a aparência de livro de RPG. Vale só para o chat da Cena; o chat do Aduran mantém texto normal (decisão do responsável em 2026-11-30).
 
 - **Convenção de marcas**, a mesma para o Narrador e para o jogador (as marcas são o que o modelo escreve e o jogador digita; a conversão para o visual é só da interface):
   - **Narração**: sem marca, serifa normal.
@@ -137,6 +137,11 @@ O jogador escolhe uma imagem do computador, **recorta** num enquadramento de per
 - **Acessibilidade**: o destaque não depende só de cor (ADR-068); cada tipo difere pela forma (travessão, itálico, chip); o menu **/** e o botão Melhorar texto têm nome acessível e funcionam pelo teclado.
 - **Se o modelo esquecer as marcas**, o trecho aparece como narração comum, sem erro; o teste de continuidade pode medir a aderência à convenção.
 - Estilos descartados no protótipo: faixa lateral, placa de nome (card) e duas colunas.
+- **Estado da implementação (rodada 1, 2026-11-29):** implementado no chat da Cena, menos o chip "quem fala" (depende do registro de NPCs e do Diário; `Nome: "fala"` aparece como texto e a fala só com o travessão). As marcas são lidas por `app/src/screens/journey/messageMarkup.ts` e postas em elementos React (o texto nunca vira HTML); copiar, regenerar, continuar, o motor e o contexto usam o texto original. O Melhorar texto chama `POST /narrator/improve` (`backend/README.md`), que não grava nada; o motor recusa a resposta que cria ou apaga falas ou perde as ações marcadas. A convenção entra nos prompts do Narrador da Cena e da abertura da Cena. O chat do Aduran (Fora de Cena e durante a Cena) mostra as mensagens como foram escritas, sem interpretar as marcas, sem o menu `/` e sem Melhorar texto, com a dica "Enter envia · Shift+Enter pula linha"; o prompt do Aduran não traz a convenção. Diferenças do protótipo:
+  - o texto **sem marca do jogador** aparece em **itálico** (conta como ação), como pede a convenção; no protótipo ele ficava em letra normal;
+  - quando o travessão **fecha** a fala, o **ponto final, a vírgula ou o ponto e vírgula** antes dele saem (`"Tu é feio macho." Em seguida` vira `— Tu é feio macho — Em seguida`), como no exemplo da convenção; interrogação, exclamação e reticências ficam. O protótipo mantinha o ponto;
+  - aspas curvas (`“fala”`) também valem como fala; `**assim**` (negrito do Markdown que o modelo às vezes escreve) aparece como ação; par vazio (`""`, `**`) e marca ainda aberta ficam como texto;
+  - o botão Melhorar texto tem nome acessível fixo ("Melhorar texto") e a dica (`title`) diz o motivo quando está desabilitado (campo vazio, sem modelo, resposta do Narrador em curso); enquanto trabalha, o campo fica só leitura e o envio, indisponível. Em erro, a mensagem aparece sob o campo e o texto não muda;
 
 ### 2.11 Pontos de retorno
 

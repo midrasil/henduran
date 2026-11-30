@@ -18,7 +18,7 @@ export { RadioGroup, type RadioGroupProps, type RadioOption } from "./RadioGroup
 export { Select, type SelectOption, type SelectProps } from "./Select/Select";
 export { Stepper, type StepItem, type StepperProps } from "./Stepper/Stepper";
 export { TrailBoxes, trailText, type TrailBoxesProps } from "./TrailBoxes/TrailBoxes";
-export { Composer, COMPOSER_MAX_HEIGHT, growTextArea, type ComposerProps } from "./Composer/Composer";
+export { Composer, COMPOSER_FORMAT_HINT, COMPOSER_HINT, COMPOSER_MAX_HEIGHT, growTextArea, type ComposerImprove, type ComposerProps } from "./Composer/Composer";
 export {
   CrackIcon,
   PERIOD_ART,

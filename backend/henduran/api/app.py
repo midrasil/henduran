@@ -35,6 +35,10 @@ Narrador na Jornada aberta (ADR-076), com os mesmos eventos e o mesmo cancelamen
   ``/journeys/current/portrait``). ``GET /journeys/{id}/portrait``: o retrato sem abrir a Jornada (menu).
   Contrato completo em ``backend/README.md``.
 
+Pedidos únicos ao Narrador, validados pelo motor e **sem gravar nada** (SSE: ``start`` e ``done`` com
+``result``, ou ``error``; cancelamento por ``/chat/{id}/cancel``): ``POST /narrator/fill`` (Nova Jornada,
+ADR-077) e ``POST /narrator/improve`` (``{text}`` → ``result: {text}``, Melhorar texto do campo de escrita).
+
 Skills (tela Modelos, aba Skills; ``henduran.ai.skills``): ``GET /skills``, ``GET /skills/{origem}/{pasta}``,
 ``POST /skills/{origem}/{pasta}/enabled``, ``DELETE /skills/importada/{pasta}`` e a importação em dois
 passos (prévia e confirmação) do GitHub (``/skills/import/github/preview`` e ``/skills/import/github``) e
@@ -71,6 +75,7 @@ from henduran.db.connection import Database, DatabaseError
 from henduran.db.migrations import schema_version
 from henduran.providers.base import NarratorProvider, ProviderUnavailable
 from henduran.narrative import fill as fill_engine
+from henduran.narrative import improve as improve_engine
 from henduran.narrative.scene import ProposalRejected
 from henduran.rules.creation import creation_catalog, preview_derived, validate_character
 from henduran.services import narration
@@ -468,6 +473,29 @@ def create_app(
             plan = fill_engine.prepare(body)
         except fill_engine.FillInvalid as exc:
             raise invalid(exc.code, str(exc), exc.error_dicts()) from exc
+        return plan_stream(
+            plan,
+            rejected="O Narrador não conseguiu sugerir uma resposta válida. Nada mudou; tente de novo.",
+            failed="Falha ao pedir a sugestão do Narrador.",
+        )
+
+    # ------------------------------------------------- Melhorar texto (09-tela-da-jornada.md, item 2.10)
+    @app.post("/narrator/improve", dependencies=auth)
+    async def narrator_improve(request: Request) -> StreamingResponse:
+        """Reescreve o texto do campo de escrita (SSE: ``start``, ``done`` com ``result`` ou ``error``). Nada é gravado."""
+        body = await read_json(request, improve_engine.REQUEST_FIELDS)
+        try:
+            plan = improve_engine.prepare(body)
+        except fill_engine.FillInvalid as exc:
+            raise invalid(exc.code, str(exc), exc.error_dicts()) from exc
+        return plan_stream(
+            plan,
+            rejected="O Narrador não conseguiu melhorar o texto. Seu texto não mudou; tente de novo.",
+            failed="Falha ao pedir ao Narrador para melhorar o texto.",
+        )
+
+    def plan_stream(plan: fill_engine.FillPlan, *, rejected: str, failed: str) -> StreamingResponse:
+        """Pedido único ao Narrador, validado pelo motor e sem gravar nada (``/narrator/fill`` e ``/narrator/improve``)."""
         generation_id = str(uuid.uuid4())
         cancel = asyncio.Event()
         generations[generation_id] = cancel
@@ -486,19 +514,13 @@ def create_app(
             except ProviderUnavailable as exc:
                 yield _sse("error", {"message": str(exc), "code": exc.code})
             except ProposalRejected as exc:
-                logger.warning("sugestão recusada: %s", exc.reasons)
-                yield _sse(
-                    "error",
-                    {
-                        "message": "O Narrador não conseguiu sugerir uma resposta válida. Nada mudou; tente de novo.",
-                        "code": exc.code,
-                    },
-                )
+                logger.warning("proposta recusada (%s): %s", plan.kind, exc.reasons)
+                yield _sse("error", {"message": rejected, "code": exc.code})
             except FillTimeout as exc:
                 yield _sse("error", {"message": str(exc), "code": exc.code})
             except Exception:  # noqa: BLE001 — o erro vira evento, sem vazar detalhes
-                logger.exception("falha na sugestão %s", generation_id)
-                yield _sse("error", {"message": "Falha ao pedir a sugestão do Narrador.", "code": "generation_failed"})
+                logger.exception("falha no pedido %s (%s)", generation_id, plan.kind)
+                yield _sse("error", {"message": failed, "code": "generation_failed"})
             finally:
                 cancel.set()
                 generations.pop(generation_id, None)
