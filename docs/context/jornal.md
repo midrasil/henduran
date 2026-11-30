@@ -9,7 +9,7 @@ Registro cronológico, cumulativo e conciso da execução do projeto. Este arqui
 - **Decisões do dev, registradas:** correções por campo (`corrected` em JSON); memórias com a mesma origem do "O que sei"; elenco sorteado antes da narração; nome do NPC não editável; a API devolve o segredo e a tela o esconde.
 - Arquivos: `backend/henduran/narrative/` (`cast.py`, `cast_tables.py`, `npc_maker.py`, `board.py`, `context.py`, `scene.py`), `services/` (`npcs.py`, `scene_board.py`, `narration.py`, `fill.py`), `storage/npcs.py`, `db/migrations/journey/0009_npcs.sql`, `ai/llm_client.py`, `providers/fake.py`, `settings.py`, `api/app.py`, testes; docs (ADR-078, ADR-080, `elenco-da-cena.md`, `09-tela-da-jornada.md`, `modelo-de-dados-jogo.md`, `backend/README.md`, backlog).
 - Validação: suíte do backend com 874 passando, 1 pulado e 1 falha intermitente em `test_bloqueio_contra_outro_processo_e_liberado_ao_matar` (passou sozinho; código não tocado); conferência do planejador: 70 testes (NPCs, Quadro e o de bloqueio) passando. Não testado com modelo real.
-- Entrega: PR_LINK, branch `feat/npcs-diario`.
+- Entrega: [PR #64](https://github.com/midrasil/henduran/pull/64), branch `feat/npcs-diario`.
 - Executor: Claude (planejador) e dev
 
 ## 2026-11-30 — `quadro-da-cena` (claude, com o dev)
