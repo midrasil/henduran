@@ -1,6 +1,6 @@
 # Handoff — estado atual do Henduran
 
-Atualizado em 2026-11-30 após a tarefa `diario-frontend` (rodada 2 dos NPCs; branch `feat/diario-frontend`, PR: PR_LINK, **empilhado sobre o [PR #64](https://github.com/midrasil/henduran/pull/64)**, da rodada 1, branch `feat/npcs-diario`; integrar o #64 primeiro). Os PRs #57 a #63 já foram integrados (Modelos rodadas 2 e 3, formatação do chat, leitura por trechos e Quadro da Cena). Este é o handoff do **desenvolvedor principal** (Claude: planejamento, protótipos, ADRs e rodadas com o dev). Os ajustes e tarefas menores do opencode ficam em [`handoff-opencode.md`](handoff-opencode.md); cada um escreve só no seu e lê os dois ao retomar.
+Atualizado em 2026-11-30 após a tarefa `diario-frontend` (rodada 2 dos NPCs; branch `feat/diario-frontend`, [PR #65](https://github.com/midrasil/henduran/pull/65), **empilhado sobre o [PR #64](https://github.com/midrasil/henduran/pull/64)**, da rodada 1, branch `feat/npcs-diario`; integrar o #64 primeiro). Os PRs #57 a #63 já foram integrados (Modelos rodadas 2 e 3, formatação do chat, leitura por trechos e Quadro da Cena). Este é o handoff do **desenvolvedor principal** (Claude: planejamento, protótipos, ADRs e rodadas com o dev). Os ajustes e tarefas menores do opencode ficam em [`handoff-opencode.md`](handoff-opencode.md); cada um escreve só no seu e lê os dois ao retomar.
 
 ## Estado
 
@@ -51,4 +51,4 @@ Atualizado em 2026-11-30 após a tarefa `diario-frontend` (rodada 2 dos NPCs; br
 
 ## Próximo passo recomendado
 
-⭐ (1) Revisar e integrar o PR #64 e depois o PR da rodada 2; (2) na máquina do trabalho, sem modelo: protótipo da edição da ficha do NPC e o chip "quem fala"; (3) na máquina pessoal, o roteiro de teste com modelo real (Quadro e NPCs) e, se estiver bom, a tela do Estado da Cena; (4) `id_slot` e o perfil leve automático (precisam de medição real); (5) fatias 2 e 3 do Astra.
+⭐ (1) Revisar e integrar o PR #64 e depois o [PR #65](https://github.com/midrasil/henduran/pull/65); (2) na máquina do trabalho, sem modelo: protótipo da edição da ficha do NPC e o chip "quem fala"; (3) na máquina pessoal, o roteiro de teste com modelo real (Quadro e NPCs) e, se estiver bom, a tela do Estado da Cena; (4) `id_slot` e o perfil leve automático (precisam de medição real); (5) fatias 2 e 3 do Astra.

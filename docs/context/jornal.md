@@ -9,7 +9,7 @@ Registro cronológico, cumulativo e conciso da execução do projeto. Este arqui
 - **Decisões do dev, registradas:** voz no bloco personalidade; "Cena N" pelo número da Cena; anotações e espiar não esperam a narração; coluna `secret_revealed` mantida sem uso; o visual segue a Ficha completa do app (Fechar no rodapé).
 - Arquivos: `backend/henduran/db/migrations/journey/0010_npc_discoveries.sql`, `storage/npcs.py`, `narrative/board.py`, `narrative/context.py`, `services/npcs.py`, `services/scene_board.py`, `api/app.py`, `providers/fake.py`, testes; `app/src/api/diary.ts`, `app/src/screens/journey/DiaryDialog.*`, `SheetSummary.tsx`, `JourneyScreen.tsx`, `app/src/ui/Dialog/`, `app/src/ui/icons.tsx`; docs (`09-tela-da-jornada.md` 2.9, ADR-078, `modelo-de-dados-jogo.md`, `backend/README.md`).
 - Validação: backend 879 passando e 1 pulado; `npm run typecheck` limpo; frontend 426 passando e 2 falhas por tempo que passam isoladas (teste instável da Nova Jornada e um da leitura com movimento reduzido); testes do Diário (7) conferidos pelo planejador; capturas lado a lado com o protótipo no Edge headless. Não verificado no Tauri nem com modelo real.
-- Entrega: PR_LINK (empilhado sobre o PR #64), branch `feat/diario-frontend`.
+- Entrega: [PR #65](https://github.com/midrasil/henduran/pull/65) (empilhado sobre o PR #64), branch `feat/diario-frontend`.
 - Executor: Claude (planejador) e dev
 
 ## 2026-11-30 — `npcs-diario` rodada 1 (claude, com o dev)
