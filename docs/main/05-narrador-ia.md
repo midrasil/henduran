@@ -34,6 +34,8 @@ O contexto de uma geração deve priorizar:
 
 Memória narrativa e estado oficial são diferentes. Rumores, suposições, mentiras de NPCs e fatos confirmados não podem ser misturados indistintamente. A troca de LLM não pode apagar a continuidade do mundo.
 
+**Quadro da Cena — fatia 1 implementada (2026-11-30, só backend; ADR-078, "Nota de implementação").** O motor guarda o estado narrativo da Cena aberta (lugar, momento e clima; quem está presente, com postura, posição, o que segura e humor; fios em aberto), com procedência "narrada" e sem números de regra. Depois de cada resposta concluída do Narrador da Cena (inclusive a abertura da Cena), uma chamada pequena com JSON de esquema fixo propõe as mudanças, em segundo plano; o motor valida (tamanhos, nomes que existem no Quadro, na Cena ou no texto, linhas corrigidas intocadas) e grava. O Quadro entra no fim do prompt do Narrador da Cena com a regra "se o texto contradiz o Quadro, o Quadro vence"; o Aduran não o recebe. Ainda sem painel, correção pelo jogador nem dúvida de continuidade.
+
 ## 5. Skills
 
 Skills podem fornecer instruções especializadas de interpretação, estilo, geração de acontecimentos ou consulta, mas **não substituem o motor de regras**. Estudar o sistema `SKILL.md` do Caliope como referência. **Decidido em 2026-11-24** (ADR-078, item 7): skills por Cena, até 3, texto completo das ativas, modo automático (filtro por código no acervo local e escolha do modelo) e manual, prioridade abaixo das regras e do Cânone. **Idioma:** instruções e skills em inglês, resposta em português (ADR-079). Política de scripts: **nunca executados**. Conteúdo de skill importado não deve ter permissão implícita para executar código ou alterar arquivos.

@@ -21,6 +21,10 @@ convenção de marcas (:data:`FORMAT_CONVENTION`: ``"fala"``, ``*ação*``, o re
 sem pensamentos no chat; ``09-tela-da-jornada.md``, item 2.10). A formatação é só visual:
 o texto gravado e o que vai no contexto continuam com as marcas, como foram escritos. O chat do
 Aduran não usa a convenção (texto normal; decisão do responsável em 2026-11-30).
+
+O Narrador da Cena recebe o **Quadro da Cena** (ADR-078, item 2; :func:`board_brief`) no fim do
+bloco de sistema, com a regra "se o texto contradiz o Quadro, o Quadro vence". O Aduran e o
+contexto de abertura não o recebem.
 """
 
 from __future__ import annotations
@@ -87,6 +91,22 @@ ADURAN_DURING_SCENE = (
     "dela e nada do que se fala aqui acontece nela. Use o resumo abaixo só como referência para responder às "
     "dúvidas do jogador. Não proponha Cenas agora."
 )
+
+# Quadro da Cena (ADR-078, item 2). Textos isolados: o idioma das instruções internas ainda está em aberto (ADR-079).
+BOARD_HEADING = "Quadro da Cena (estado narrativo atual, mantido pelo jogo):"
+BOARD_RULE = "Se o texto das mensagens contradiz o Quadro, o Quadro vence."
+BOARD_LABELS = {
+    "place": "Lugar",
+    "moment": "Momento",
+    "weather": "Clima",
+    "present": "Presentes:",
+    "player": "personagem do jogador",
+    "posture": "postura",
+    "position": "posição",
+    "holding": "segura",
+    "mood": "humor",
+    "threads": "Fios em aberto:",
+}
 
 SCENE_INSTRUCTIONS = (
     "Você é o Narrador da Cena no Henduran, um RPG solo. Há uma Cena aberta: descreva o ambiente, os "
@@ -239,6 +259,32 @@ def _state_block(
     return parts
 
 
+def board_brief(board: dict[str, Any] | None) -> str | None:
+    """O Quadro da Cena para o fim do prompt do Narrador da Cena (``None`` sem Quadro).
+
+    Campos vazios ficam de fora; só os fios em aberto entram. Nada de números de regra.
+    """
+    if not board:
+        return None
+    L = BOARD_LABELS
+    lines = [BOARD_HEADING, BOARD_RULE]
+    for key in ("place", "moment", "weather"):
+        if board.get(key):
+            lines.append(f"{L[key]}: {board[key]}")
+    present = board.get("present") or []
+    if present:
+        lines.append(L["present"])
+        for p in present:
+            who = f"{p['name']} ({L['player']})" if p.get("is_player") else p["name"]
+            state = "; ".join(f"{L[f]}: {p[f]}" for f in ("posture", "position", "holding", "mood") if p.get(f))
+            lines.append(f"- {who}" + (f": {state}" if state else ""))
+    threads = [t["text"] for t in board.get("threads") or [] if t.get("status") == "aberto"]
+    if threads:
+        lines.append(L["threads"])
+        lines += [f"- {t}" for t in threads]
+    return "\n".join(lines)
+
+
 def history_messages(history: Iterable[dict[str, Any]]) -> list[ChatMessage]:
     """Converte o histórico gravado (já filtrado) em mensagens do provedor.
 
@@ -276,17 +322,23 @@ def chat_context(
     scene_reference: dict[str, Any] | None = None,
     scene_reference_messages: Iterable[dict[str, Any]] = (),
     description: str | None = None,
+    board: dict[str, Any] | None = None,
 ) -> list[ChatMessage]:
     """Contexto de uma resposta no canal atual: Narrador da Cena se ``scene``, senão Aduran.
 
     Fora de Cena, sem Cena aberta, o Aduran recebe a regra da marcação de proposta. Com
     ``scene_reference`` (há Cena aberta e o jogador fala com o Aduran), ele recebe só o
     resumo da Cena e as últimas mensagens dela, como referência, e a ordem de não narrá-la.
+    ``board``: o Quadro da Cena (ADR-078), no **fim** do bloco de sistema, só com ``scene``;
+    o Aduran nunca o recebe.
     """
     places = list(places)
     if scene is not None:
         parts = [SCENE_INSTRUCTIONS, _COMMON_LIMITS, FORMAT_CONVENTION, *_state_block(world, character, day_period, previous, date=date, description=description)]
         parts.append(scene_brief(scene, world, places))
+        brief = board_brief(board)
+        if brief:
+            parts.append(brief)
     else:
         parts = [ADURAN_INSTRUCTIONS, ADURAN_DURING_SCENE if scene_reference is not None else ADURAN_PROPOSE_RULE]
         parts += [_COMMON_LIMITS, *_state_block(world, character, day_period, previous, date=date, description=description)]
@@ -460,6 +512,9 @@ __all__ = [
     "ADURAN_DURING_SCENE",
     "ADURAN_INSTRUCTIONS",
     "ADURAN_PROPOSE_RULE",
+    "BOARD_HEADING",
+    "BOARD_LABELS",
+    "BOARD_RULE",
     "CONTINUE_CUE",
     "FORMAT_CONVENTION",
     "MARKER",
@@ -467,6 +522,7 @@ __all__ = [
     "RECENT_SUMMARIES",
     "SCENE_INSTRUCTIONS",
     "aduran_proposal_context",
+    "board_brief",
     "chat_context",
     "character_brief",
     "continue_messages",

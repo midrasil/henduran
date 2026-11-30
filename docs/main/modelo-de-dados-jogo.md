@@ -1,13 +1,13 @@
 # Modelo de dados de jogo
 
-**Estado:** reflete o código em `backend/henduran/db/migrations/` (Jornada até a `0007`, Mundo até a `0002`, app na `0001`). Decisões de base: ADR-050, ADR-074, ADR-075, ADR-076 e ADR-077.
+**Estado:** reflete o código em `backend/henduran/db/migrations/` (Jornada até a `0008`, Mundo até a `0002`, app na `0001`). Decisões de base: ADR-050, ADR-074, ADR-075, ADR-076, ADR-077 e ADR-078 (Quadro da Cena, fatia 1).
 
 ## Onde os dados moram
 
 | Banco | Caminho | Conteúdo hoje |
 | --- | --- | --- |
 | App | `henduran.db` | preferências (`settings`) e metadados (`app_meta`); `last_journey_id` aponta a última Jornada jogada. Sem dados de jogo. |
-| Jornada | `journeys\<id>\journey.db` | resumo da Jornada, o personagem, as Cenas, o histórico do chat, os lugares descobertos, as propostas de Cena e o Log (abaixo). Anexos em `journeys\<id>\assets\` (hoje, só o retrato). |
+| Jornada | `journeys\<id>\journey.db` | resumo da Jornada, o personagem, as Cenas, o histórico do chat, os lugares descobertos, as propostas de Cena, o Log e o Quadro da Cena (abaixo). Anexos em `journeys\<id>\assets\` (hoje, só o retrato). |
 | Mundo | `worlds\<id>\world.db` | metadados e versões do Mundo, com o conteúdo em JSON (esquema v1). |
 
 A Jornada só **lê** o Mundo (anexado em modo leitura); nenhuma operação grava nos dois bancos ao mesmo tempo (ADR-075, item 4). A criação de uma Jornada num **Mundo novo** grava primeiro o Mundo e depois a Jornada, cada um na sua transação, com compensação (remoção das pastas) se uma etapa falhar. Num **Mundo salvo** (ADR-077, item 5), nada é gravado no `world.db`: a Jornada é fixada na última versão dele, que é só lida; uma falha remove só a pasta da Jornada.
@@ -27,12 +27,16 @@ A Jornada só **lê** o Mundo (anexado em modo leitura); nenhuma operação grav
 | `places` | lugares descobertos na Jornada (ADR-076, item 13; o `world.db` é só leitura): `id` (`j-<n>`, no formato dos ids do Mundo e sem colidir com eles), `name` (1 a 100, único entre Mundo e Jornada sem diferenciar maiúsculas), `type` (1 a 40), `description` (0 a 1000), `scene_id` (a Cena em que o lugar apareceu), `created_at`. Os lugares do Mundo continuam só no `world.db`. |
 | `scene_proposals` | propostas de Cena do Aduran (ADR-076, itens 12 e 17): `status` `pendente`, `aceita`, `recusada` ou `substituida`, `title` (1 a 80), o lugar **conhecido** (`place_id`) **ou** um lugar **novo** (`new_place_name`, `new_place_type`, `new_place_description`), `motive`, `participants` (array JSON), `scene_id` (a Cena aberta ao aceitar), `created_at`, `decided_at` (nulo só enquanto pendente). No máximo uma pendente (índice único parcial). |
 | `events` | Log da Jornada (ADR-076, item 14): `kind` `cena_aberta`, `cena_encerrada` (com o resumo), `lugar` (troca do lugar atual) ou `cena_renomeada`, `scene_id` (quando houver), `data` (objeto JSON com os textos para exibir: título, nome do lugar, resumo, título anterior), o momento da Jornada quando aconteceu (`day_period`, `calendar_year`, `calendar_month`, `calendar_day`) e `created_at`. A `0004` grava os eventos retroativos (aberta e encerrada) das Cenas que já existiam, com o título "Cena N". |
+| `scene_board` | Quadro da Cena (ADR-078, item 2; `0008`): uma linha por Cena (`scene_id`), com `place` (até 200), `moment` (até 120) e `weather` (clima ou atmosfera, até 120), texto narrado (vazio = não informado; o lugar e o período oficiais continuam em `scenes` e `journey_meta`), `message_id` (a resposta do Narrador que fez a última atualização; nulo = Quadro inicial), `revision` (sobe a cada escrita; o motor descarta uma atualização calculada sobre um Quadro que já mudou) e `updated_at`. Procedência sempre "narrada", nunca oficial; sem números de regra. |
+| `scene_presence` | quem está presente no Quadro: `name` (1 a 200; único por Cena), `is_player` (no máximo um por Cena), `posture` (até 80), `position` (até 120), `holding` (até 120), `mood` (até 80) e `corrected` (0 ou 1: corrigido pelo jogador; o extrator nunca altera nem remove a linha). Não há campo "Sabe" (ADR-078, item 6). |
+| `scene_threads` | fios em aberto da Cena: `text` (1 a 200), `status` `aberto` ou `resolvido` (os resolvidos continuam gravados) e `corrected` (o extrator não resolve um fio corrigido). |
+| `scene_board_undo` | por Cena, o estado do Quadro antes da última resposta que o atualizou (`message_id`, `data`: objeto JSON até 20.000 caracteres, `created_at`). Regenerar essa resposta restaura este estado e roda o extrator de novo; continuar a mesma resposta mantém o estado de antes dela. |
 
 O tamanho das trilhas (Vida = 3 + Vigor; Vontade = 3 + Determinação) não é gravado: é derivado dos Atributos pelo motor.
 
 **Data no calendário do Mundo** (ADR-076, item 16). Na criação, o ano é o `calendar.year` do Mundo; o motor sorteia o mês (peso igual entre os meses) e depois o dia (peso igual entre os dias do mês). Jornadas criadas antes da `0004` recebem, ao abrir (com o Mundo anexado), o dia 1 do mês 1 do ano do calendário, e os eventos retroativos recebem a mesma data. A data só muda quando existir o ADR de passagem de tempo. O **dia da semana** não é gravado; é calculado: `dia_absoluto = (ano − calendar.year) × dias_do_ano + soma dos dias dos meses anteriores + (dia − 1)` e `dia_da_semana = weekdays[dia_absoluto mod nº de dias da semana]` (o dia 1 do mês 1 do ano do calendário é o primeiro dia da lista; `henduran/narrative/calendar.py`).
 
-Cenas, resumos, títulos, lugares, propostas e eventos só são gravados por operações validadas do motor (`henduran/narrative/scene.py`); o texto narrado nunca altera estado (ADR-076, item 7). O modo da Jornada (Fora de Cena ou Em Cena) não é gravado à parte: é Em Cena quando há uma Cena `aberta`.
+Cenas, resumos, títulos, lugares, propostas e eventos só são gravados por operações validadas do motor (`henduran/narrative/scene.py`); o texto narrado nunca altera estado (ADR-076, item 7). O Quadro da Cena é gravado pelo motor ao abrir a Cena (o personagem do jogador, os participantes, o lugar e o período) e depois de cada resposta concluída do Narrador da Cena (inclusive a abertura), a partir da proposta validada do extrator (`henduran/narrative/board.py` e `henduran/services/scene_board.py`); Cenas abertas antes da `0008` recebem o Quadro inicial na primeira atualização. O modo da Jornada (Fora de Cena ou Em Cena) não é gravado à parte: é Em Cena quando há uma Cena `aberta`.
 
 ## `world.db`
 
