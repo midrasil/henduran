@@ -33,6 +33,23 @@ export function displayName(name: string): string {
   return name.replace(/\.gguf$/i, "");
 }
 
+/** Nome curto para a pílula do Narrador: sem `.gguf` e sem a quantização no fim (ela aparece ao lado). */
+export function shortModelName(name: string, quant: string | null | undefined): string {
+  const base = displayName(name);
+  if (!quant) return base;
+  const escaped = quant.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const short = base.replace(new RegExp(`[-_. ]${escaped}$`, "i"), "");
+  return short || base;
+}
+
+/** Nome curto da placa de vídeo para a pílula do PC ("NVIDIA GeForce RTX 3060" vira "RTX 3060"). */
+export function shortGpuName(name: string): string {
+  const clean = name.replace(/\s*\((?:R|TM)\)/gi, "").replace(/\s+/g, " ").trim();
+  const match =
+    /^(?:NVIDIA )?GeForce (.+)$/i.exec(clean) ?? /^(?:AMD )?Radeon (RX .+)$/i.exec(clean) ?? /^Intel (Arc .+)$/i.exec(clean);
+  return match?.[1] ?? clean;
+}
+
 export function describe(error: unknown): string {
   return error instanceof Error && error.message ? error.message : "falha desconhecida";
 }
@@ -50,10 +67,11 @@ export const CONTEXT_OPTIONS = [4096, 8192, 16384, 32768] as const;
 export const SKILLS_NOTE =
   "Skills são instruções de texto (pastas com SKILL.md) que orientam o Narrador. Scripts e outros arquivos executáveis nunca são executados.";
 
+/** Origem e licenças do acervo (fica na dica do cartão Skills ativas e importadas). */
+export const SKILLS_LICENSE_NOTE = "O acervo do sistema vem do Caliope; as licenças de cada skill são mostradas e preservadas.";
+
 /** Endereço do diretório skills.sh (o app não abre o navegador; o jogador copia o endereço). */
 export const SKILLS_SH_URL = "https://skills.sh";
-
-export type SkillsFilter = "todas" | "ativas" | "sistema" | "importadas";
 
 /** Rótulo da origem no cartão: "Do sistema · Caliope" ou "Importada · …". */
 export function skillOriginLabel(source: "sistema" | "importada", kind?: string): string {

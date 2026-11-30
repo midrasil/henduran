@@ -1,61 +1,219 @@
-/* Tela Modelos (docs/ui-ux/14-modelos.md; protótipo docs/ui-ux/prototipos/modelos.html).
-   Cabeçalho com três quadros de estado e um cartão de pergaminho com abas. Tokens do ADR-069;
-   tudo quebra em coluna única em telas estreitas (reflow até 320 px, ADR-068). */
+/* Tela Modelos (docs/ui-ux/14-modelos.md, seção 11; protótipo docs/ui-ux/prototipos/modelos.html).
+   Faixa de cabeçalho com o estado em pílulas, abas escuras e, em cada aba, a lista à esquerda e o
+   cartão de pergaminho à direita (linguagem da tela de Mundos). Abaixo de ~900 px de largura do
+   conteúdo (por exemplo, no diálogo Configurar modelo), lista e cartão empilham, cada um com rolagem
+   própria. Tokens do ADR-069. */
 
 .mdl {
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-/* ----------------------------------------------------------- cabeçalho de estado */
-
-.mdl-status {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-  gap: var(--space-2);
-}
-
-.mdl-box {
-  display: grid;
-  align-content: start;
-  gap: 4px;
-  min-width: 0;
-  padding: var(--space-1) var(--space-2);
-  background: var(--color-surface);
-  border: 3px solid var(--color-frame-dark);
-}
-
-.mdl-box__title {
-  font-family: var(--font-serif);
-  font-size: var(--font-size-md);
-  color: var(--color-accent);
-}
-
-.mdl-box__main,
-.mdl-box__line {
-  font-family: var(--font-serif);
-  font-size: var(--font-size-md);
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.mdl-box__line {
+  /* As consultas de largura (@container) olham a largura da própria tela, não a da janela. */
+  container-type: inline-size;
   display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  min-height: 36rem;
+  /* Como no protótipo: rótulos, meta e botões em fonte pixel; títulos e nomes em Crimson Pro. */
+  font-family: var(--font-pixel);
+  font-size: var(--font-size-sm);
+}
+
+/* ------------------------------------------------------------------ botões */
+
+/* Botões da tela no desenho do protótipo aprovado: borda de 3 px e sombra dura de 3 px
+   (no lugar da moldura em pixel do kit), 44 px (36 px no tamanho pequeno). */
+.mdl .btn,
+.mdl-dlg-list .btn {
+  gap: var(--space-1);
+  min-height: var(--target-primary);
+  padding: 6px 18px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  border: 3px solid var(--color-secondary-hover);
+  box-shadow: 3px 3px 0 0 var(--color-shadow);
+}
+
+.mdl .btn--sm,
+.mdl-dlg-list .btn--sm {
+  min-height: 36px;
+  padding: 2px 12px;
+}
+
+.mdl .btn--secondary {
+  color: var(--color-text);
+  background: var(--color-secondary);
+}
+
+.mdl .btn--secondary:hover:not(:disabled) {
+  background: var(--color-secondary-hover);
+  border-color: var(--color-frame);
+}
+
+.mdl .btn--primary {
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+  border-color: var(--color-accent);
+}
+
+.mdl .btn--primary:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+  border-color: var(--color-accent-light);
+}
+
+.mdl .btn--danger {
+  border-color: var(--color-danger-text);
+}
+
+.mdl .btn--ghost {
+  color: var(--fg-muted);
+  text-decoration: none;
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.mdl .btn--ghost:hover:not(:disabled) {
+  color: var(--fg);
+  background: none;
+  border-color: var(--color-secondary-hover);
+}
+
+.mdl .btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 0 var(--color-shadow);
+}
+
+.mdl .btn--ghost:active:not(:disabled) {
+  box-shadow: none;
+}
+
+.mdl .btn:disabled {
+  border-color: var(--color-disabled-frame);
+  box-shadow: none;
+}
+
+/* ----------------------------------------------------------- faixa do cabeçalho */
+
+.mdl-head {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) 12px;
+  padding: var(--space-1) 14px;
+  background: var(--color-surface);
+  border: 3px solid var(--color-secondary-hover);
+  border-bottom-width: 4px;
+}
+
+.mdl-seal {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--color-accent);
+  background: var(--color-input-bg);
+  border: 3px solid var(--color-frame);
+  clip-path: polygon(0 20%, 8% 20%, 8% 8%, 20% 8%, 20% 0, 80% 0, 80% 8%, 92% 8%, 92% 20%, 100% 20%, 100% 80%, 92% 80%, 92% 92%, 80% 92%, 80% 100%, 20% 100%, 20% 92%, 8% 92%, 8% 80%, 0 80%);
+}
+
+.mdl-head__title {
+  flex: none;
+  font-family: var(--font-serif);
+  font-size: calc(1.45rem * var(--text-scale));
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--color-accent-light);
+}
+
+.mdl-pills {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  gap: var(--space-1);
+  min-width: 0;
+  margin-left: auto;
+}
+
+/* Como no protótipo: sem espaço numa linha, as pílulas quebram em mais linhas à direita do título
+   (em vez de cortar o texto). */
+@container (max-width: 1180px) {
+  .mdl-pills {
+    flex-wrap: wrap;
+  }
+}
+
+/* Se ainda faltar espaço, os textos longos viram reticências (o texto inteiro fica na dica); os
+   botões não encolhem. */
+.mdl-pill {
+  display: flex;
+  flex: 0 1 auto;
   align-items: center;
   gap: var(--space-1);
+  min-width: 0;
+  min-height: 36px;
+  padding: 3px 10px;
+  font-size: var(--font-size-xs);
+  white-space: nowrap;
+  background: var(--color-surface);
+  border: 3px solid var(--color-secondary-hover);
 }
 
-.mdl-box__small {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
-  overflow-wrap: anywhere;
+.mdl-pill .btn {
+  flex: none;
+  min-height: 28px;
 }
 
-.mdl-box__actions {
-  display: flex;
-  flex-wrap: wrap;
+/* A pílula do PC (só texto) encolhe por último: o nome do modelo é o primeiro a virar reticências. */
+.mdl-pill--pc {
+  flex-shrink: 0.5;
+  min-width: 7rem;
+}
+
+.mdl-pill__state,
+.mdl-pill__main {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
   gap: var(--space-1);
-  padding-top: 4px;
+  font-family: var(--font-serif);
+  font-size: calc(1.05rem * var(--text-scale));
+  font-weight: 600;
+}
+
+.mdl-pill__main {
+  display: block;
+  flex: 0 1 auto;
+  max-width: 16rem;
+  min-width: 3rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* O detalhe encolhe antes do nome (o texto inteiro fica na dica). */
+.mdl-pill__small {
+  flex: 0 3 auto;
+  min-width: 2rem;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--color-text-muted);
+}
+
+.mdl-pill--pc .mdl-pill__small {
+  max-width: none;
+}
+
+.mdl-pill__bad {
+  color: var(--color-danger-text);
+}
+
+.mdl-pill__bar {
+  flex: none;
+  width: 90px;
+  height: 10px;
 }
 
 /* O estado do motor está sempre no texto; o indicador só o reforça. */
@@ -79,53 +237,40 @@
   background: var(--color-danger-text);
 }
 
-/* ------------------------------------------------------------- cartão com abas */
-
-.mdl-card {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  background: var(--color-parchment);
-  border: var(--border-frame) solid var(--color-parchment-edge);
-  box-shadow: var(--shadow-drop) var(--shadow-drop) 0 0 var(--color-shadow);
-}
+/* ------------------------------------------------------------------ abas escuras */
 
 .mdl-tabs {
-  gap: 6px;
-  padding: 10px 14px 0;
-  border-bottom: 3px solid var(--color-parchment-edge);
+  flex: none;
+  gap: var(--space-1);
+  padding: 0;
+  border-bottom: 3px solid var(--color-secondary-hover);
 }
 
 .mdl-tabs .tabs__tab {
-  min-height: 40px;
+  min-width: 0;
+  min-height: 34px;
   margin-bottom: -3px;
-  padding: 6px 12px;
+  padding: 4px 12px;
   font-size: var(--font-size-sm);
   font-weight: 600;
-  color: var(--color-text-on-parchment-muted);
-  background: var(--color-parchment-deep);
-  border: 3px solid var(--color-parchment-edge);
+  color: var(--color-text-muted);
+  background: var(--color-bg);
+  border: 3px solid var(--color-secondary-hover);
   border-bottom: 0;
   box-shadow: none;
 }
 
 .mdl-tabs .tabs__tab:hover {
-  background: var(--color-parchment-light);
+  color: var(--color-text);
+  background: var(--color-surface);
 }
 
+/* Ativa: roxa com borda dourada (a borda clara também a distingue, não só a cor do fundo). */
 .mdl-tabs .tabs__tab--active,
 .mdl-tabs .tabs__tab--active:hover {
-  padding-bottom: 9px;
-  color: var(--color-text-on-parchment);
-  background: var(--color-parchment-light);
-  border-color: var(--color-input-border-on-parchment);
-}
-
-/* A aba ativa também é marcada por um traço (não só pela cor). */
-.mdl-tabs .tabs__tab--active > span {
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 4px;
+  color: var(--color-accent-light);
+  background: var(--color-primary-active);
+  border-color: var(--color-accent);
 }
 
 .mdl-tabs .tabs__tab > span {
@@ -142,61 +287,745 @@
   padding: 0 5px;
   font-size: 12px;
   font-weight: 600;
+  line-height: 1;
+  color: var(--color-text);
+  background: var(--color-secondary-hover);
+}
+
+.mdl-pane {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.mdl-pane[hidden] {
+  display: none;
+}
+
+/* ------------------------------------------- lista à esquerda, cartão à direita */
+
+.mdl-split {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 340px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 12px;
+  min-height: 0;
+}
+
+.mdl-side {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  min-height: 0;
+  padding: var(--space-1) 10px 10px;
+  background: var(--color-surface);
+  border: 3px solid var(--color-secondary-hover);
+}
+
+/* Rodapé de uma linha; o texto inteiro fica na dica quando não cabe. */
+.mdl-side__foot {
+  flex: none;
+  overflow: hidden;
+  font-size: calc(12px * var(--text-scale));
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text-muted);
+}
+
+/* Linha da busca: campo, funil e o botão de ação, sempre na mesma linha. */
+.mdl-sline {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+
+.mdl-sbox {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+}
+
+.mdl-sbox__icon {
+  position: absolute;
+  left: 10px;
+  display: grid;
+  color: var(--color-accent);
+  pointer-events: none;
+}
+
+.mdl-sbox__input {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 6px 34px;
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-input-bg);
+  border: 3px solid var(--color-input-border);
+  border-radius: var(--radius);
+}
+
+.mdl-sbox__input::placeholder {
+  color: var(--color-text-muted);
+}
+
+.mdl-sbox__input:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+/* O X próprio substitui o do navegador. */
+.mdl-sbox__input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.mdl-sbox__clear {
+  position: absolute;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  color: var(--color-text-muted);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.mdl-sbox__clear:hover {
+  color: var(--color-text);
+}
+
+.mdl .mdl-ibtn {
+  position: relative;
+  flex: none;
+  width: 42px;
+  min-width: 42px;
+  height: 42px;
+  min-height: 42px;
+  padding: 0;
+}
+
+.mdl .mdl-ibtn--on {
+  border-color: var(--color-accent);
+}
+
+.mdl-ibtn__badge {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
   color: var(--color-badge-dark-text);
   background: var(--color-badge-accent-bg);
   border: 2px solid var(--color-frame-dark);
 }
 
-.mdl-pane {
-  min-width: 0;
-  padding: var(--space-2) var(--space-2) var(--space-3);
+/* O menu ocupa a largura da linha da busca. */
+.mdl-menu-wrap {
+  flex: none;
 }
 
-.mdl-pane-body {
+.mdl-menu {
+  position: absolute;
+  z-index: var(--z-overlay);
+  top: calc(100% + 6px);
+  right: 0;
+  left: 0;
+  display: grid;
+  gap: 2px;
+  padding: var(--space-1);
+  background: var(--color-bg);
+  border: 3px solid var(--color-accent);
+  box-shadow: var(--shadow-drop) var(--shadow-drop) 0 0 var(--color-shadow);
+}
+
+.mdl-menu__heading {
+  padding: 6px 8px 2px;
+  font-family: var(--font-pixel);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+.mdl-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--target-min);
+  padding: 6px 8px;
+  font: inherit;
+  font-size: var(--font-size-sm);
+  text-align: left;
+  color: var(--color-text);
+  background: transparent;
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+
+.mdl-menu__item:hover:not(:disabled),
+.mdl-menu__item:focus-visible {
+  background: var(--color-surface-raised);
+  border-color: var(--color-frame);
+}
+
+.mdl-menu__item:disabled {
+  color: var(--color-disabled-text);
+  cursor: default;
+}
+
+.mdl-menu__item[aria-checked="true"] {
+  color: var(--color-accent-light);
+}
+
+.mdl-menu__dot {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  background: var(--color-surface);
+  border: 3px solid var(--color-secondary-hover);
+  /* Rádio em "círculo" de pixel (sem cantos arredondados, ADR-069); a caixa de marcar é quadrada. */
+  clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%);
+}
+
+.mdl-menu__dot--sq {
+  clip-path: none;
+}
+
+/* Marcado: preenchido e com borda clara (não só a cor do texto). */
+[aria-checked="true"] > .mdl-menu__dot {
+  background: var(--color-accent);
+  border-color: var(--color-accent-light);
+  box-shadow: inset 0 0 0 2px var(--color-bg);
+}
+
+/* Lista única (sem cabeçalhos de grupo). */
+.mdl-wlist {
+  flex: 1;
+  min-height: 0;
+  /* Nunca rola na horizontal: nomes e metas longos quebram ou encolhem com reticências. */
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 2px 6px 4px 2px;
+}
+
+.mdl-wlist:focus-visible {
+  outline: 3px solid var(--color-focus);
+}
+
+.mdl-wlist__items {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mdl-wlist__empty {
+  padding: var(--space-1) 4px;
+  font-family: var(--font-serif);
+  font-style: italic;
+}
+
+.mdl-wi {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  min-width: 0;
+  padding: 6px 10px;
+  font: inherit;
+  text-align: left;
+  color: var(--color-text);
+  background: var(--color-bg);
+  border: 3px solid var(--color-secondary-hover);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.mdl-wi:hover {
+  border-color: var(--color-frame);
+}
+
+.mdl-wi b {
+  min-width: 0;
+  font-family: var(--font-serif);
+  font-size: var(--font-size-md);
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--color-accent-light);
+  /* Uma linha só: o nome inteiro fica na dica (title) do botão. */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mdl-wi > span:not(.visually-hidden) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--font-pixel);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+/* Uma linha por skill: nome à esquerda, marcas à direita. */
+.mdl-wi--line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+  padding: 5px 10px;
+}
+
+.mdl-wi--line b {
+  min-width: 0;
+  font-size: calc(1.05rem * var(--text-scale));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mdl-wi__marks {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.mdl-mk {
+  padding: 2px 6px;
+  font: 600 11px/1 var(--font-pixel);
+  font-style: normal;
+  color: var(--color-text);
+  border: 2px solid var(--color-secondary-hover);
+}
+
+.mdl-mk--on {
+  color: var(--color-badge-dark-text);
+  background: var(--color-badge-accent-bg);
+  border-color: var(--color-frame-dark);
+}
+
+.mdl-mk--warn {
+  color: var(--color-badge-dark-text);
+  background: var(--color-badge-warn-bg);
+  border-color: var(--color-frame-dark);
+}
+
+.mdl-mk--bad {
+  color: var(--color-badge-light-text);
+  background: var(--color-badge-danger-bg);
+  border-color: var(--color-frame-dark);
+}
+
+/* Cartão de pergaminho à direita (Downloads; Skills ativas e importadas). */
+.mdl-lib {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
   min-width: 0;
+  min-height: 0;
+  background: var(--color-parchment);
+  border: var(--border-frame) solid var(--color-parchment-edge);
+  box-shadow: var(--shadow-drop) var(--shadow-drop) 0 0 var(--color-shadow);
 }
 
-.mdl-section {
+.mdl-lib__head {
+  display: grid;
+  flex: none;
+  gap: 4px;
+  padding: 10px 16px 8px;
+  border-bottom: 3px solid var(--color-parchment-deep);
+}
+
+.mdl-lib__row {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) 12px;
+}
+
+.mdl-lib__title {
+  font-family: var(--font-serif);
+  font-size: calc(1.6rem * var(--text-scale));
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--color-text-on-parchment);
+}
+
+.mdl-lib__acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--space-1);
+}
+
+.mdl-lib__meta {
+  font-family: var(--font-pixel);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-on-parchment-muted);
+}
+
+.mdl-lib__body {
+  display: flex;
+  flex: 1;
   flex-direction: column;
   gap: var(--space-1);
-  min-width: 0;
+  min-height: 0;
+  padding: 10px 18px 18px;
+  overflow: auto;
 }
 
-.mdl-section__title {
+.mdl-lib__empty {
   font-family: var(--font-serif);
-  font-size: var(--font-size-lg);
-  color: var(--color-text-on-parchment);
-  overflow-wrap: anywhere;
+  font-size: var(--font-size-md);
 }
 
-/* Cartões da lista em pergaminho claro; o modelo carregado ganha moldura dupla (não só a cor). */
-.mdl-card .list-card {
-  background: var(--color-parchment-light);
+/* Cards de filtro do cartão Downloads, da altura do botão ao lado (estado também pelo aria-pressed). */
+.mdl-fcards {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--space-1);
+}
+
+.mdl-fcard {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 3px 10px;
+  font-family: var(--font-pixel);
+  font-size: var(--font-size-xs);
   color: var(--color-text-on-parchment);
+  background: var(--color-parchment-deep);
+  border: 2px solid var(--color-parchment-edge);
+  cursor: pointer;
+}
+
+.mdl-fcard:hover {
+  border-color: var(--color-input-border-on-parchment);
+}
+
+.mdl-fcard--on,
+.mdl-fcard--on:hover {
+  color: var(--color-accent-light);
+  background: var(--color-primary);
+  border-color: var(--color-frame);
+}
+
+.mdl-fcard b {
+  margin-left: 2px;
+}
+
+/* Botões no pergaminho (como os do cartão de Mundos): bege com sombra marrom; o primário roxo;
+   o de perigo discreto, no mesmo bege, só com o texto avermelhado. */
+:is(.mdl-lib, .mdl-welcome) .btn,
+.mdl-dlg-list .btn {
+  color: var(--color-text-on-parchment);
+  background: var(--color-parchment-deep);
+  border-color: var(--color-parchment-edge);
+  box-shadow: 3px 3px 0 0 var(--px-brown-700);
+}
+
+:is(.mdl-lib, .mdl-welcome) .btn:hover:not(:disabled),
+.mdl-dlg-list .btn:hover:not(:disabled) {
+  background: var(--color-parchment-light);
+  border-color: var(--px-brown-700);
+}
+
+:is(.mdl-lib, .mdl-welcome) .btn--primary,
+.mdl-dlg-list .btn--primary {
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+  border-color: var(--color-frame);
+}
+
+:is(.mdl-lib, .mdl-welcome) .btn--primary:hover:not(:disabled),
+.mdl-dlg-list .btn--primary:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+  border-color: var(--color-accent-light);
+}
+
+:is(.mdl-lib, .mdl-welcome) .btn--danger,
+.mdl-dlg-list .btn--danger {
+  color: var(--color-danger-text-on-parchment);
+}
+
+:is(.mdl-lib, .mdl-welcome) .btn--ghost,
+.mdl-dlg-list .btn--ghost,
+:is(.mdl-lib, .mdl-welcome) .btn--ghost:hover:not(:disabled),
+.mdl-dlg-list .btn--ghost:hover:not(:disabled) {
+  color: var(--color-text-on-parchment-muted);
+  background: none;
+  box-shadow: none;
+}
+
+:is(.mdl-lib, .mdl-welcome) .btn--ghost,
+.mdl-dlg-list .btn--ghost {
+  border-color: transparent;
+}
+
+:is(.mdl-lib, .mdl-welcome) .btn:active:not(:disabled),
+.mdl-dlg-list .btn:active:not(:disabled) {
+  box-shadow: 1px 1px 0 0 var(--px-brown-700);
+}
+
+:is(.mdl-lib, .mdl-welcome) .btn--ghost:active:not(:disabled),
+.mdl-dlg-list .btn--ghost:active:not(:disabled) {
+  box-shadow: none;
+}
+
+:is(.mdl-lib, .mdl-welcome) .btn:disabled,
+.mdl-dlg-list .btn:disabled {
+  opacity: 0.45;
+}
+
+/* Cartões da lista em pergaminho claro, compactos como no protótipo: nome, etiquetas e meta na
+   linha do topo; notas em uma linha pequena; ações numa linha. O carregado ganha borda roxa e
+   contorno dourado (não só a cor). */
+:is(.mdl-lib, .mdl-welcome) .list-card,
+.mdl-dlg-list .list-card {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 10px 14px;
+  font-family: var(--font-serif);
+  color: var(--color-text-on-parchment);
+  background: var(--color-parchment-light);
+  border: 3px solid var(--color-parchment-edge);
+  box-shadow: none;
   --fg: var(--color-text-on-parchment);
   --fg-muted: var(--color-text-on-parchment-muted);
   --fg-danger: var(--color-danger-text-on-parchment);
   --fg-ok: var(--color-success-text-on-parchment);
   --fg-warn: var(--color-warn-text-on-parchment);
-  --frame-inner: var(--color-parchment-edge);
-  --frame-hi: var(--color-parchment-light);
-  --frame-lo: var(--color-parchment-deep);
 }
 
-.mdl-card .list-card--selected {
-  --frame-inner: var(--color-primary);
-  outline: 3px solid var(--color-frame-dark);
-  outline-offset: 2px;
+/* Linha do topo: nome e etiquetas à esquerda, meta à direita; sem espaço, a meta desce para a linha
+   de baixo. O resto (barra, notas, ações) ocupa uma linha inteira cada. */
+:is(.mdl-lib, .mdl-welcome) .list-card > *,
+.mdl-dlg-list .list-card > * {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+:is(.mdl-lib, .mdl-welcome) .list-card > .list-card__head,
+.mdl-dlg-list .list-card > .list-card__head {
+  flex: 1 1 auto;
+  gap: 8px;
+}
+
+:is(.mdl-lib, .mdl-welcome) .list-card > .list-card__meta,
+.mdl-dlg-list .list-card > .list-card__meta {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-left: auto;
+  font-family: var(--font-pixel);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-on-parchment-muted);
+  text-align: right;
+}
+
+:is(.mdl-lib, .mdl-welcome) .list-card__title,
+.mdl-dlg-list .list-card__title {
+  flex: 0 1 auto;
+  font-size: calc(1.25rem * var(--text-scale));
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+:is(.mdl-lib, .mdl-welcome) .list-card__tags,
+.mdl-dlg-list .list-card__tags {
+  gap: 8px;
+}
+
+:is(.mdl-lib, .mdl-welcome) .list-card__actions,
+.mdl-dlg-list .list-card__actions {
+  align-items: center;
+  gap: var(--space-1);
+  margin-top: 4px;
+  padding-top: 0;
+}
+
+/* No protótipo, os botões dos cartões herdam a fonte serifada do cartão. */
+:is(.mdl-lib, .mdl-welcome) .list-card__actions .btn,
+.mdl-dlg-list .list-card__actions .btn {
+  font-family: var(--font-serif);
+  letter-spacing: 0;
+}
+
+:is(.mdl-lib, .mdl-welcome) .list-card__actions .hint {
+  font-family: var(--font-serif);
+  font-size: calc(12px * var(--text-scale));
+}
+
+:is(.mdl-lib, .mdl-welcome) .list-card--selected {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-accent);
+}
+
+/* Etiquetas no pergaminho: pequenas, em fonte pixel; o ícone some (o texto já diz o estado). */
+:is(.mdl-lib, .mdl-welcome) .badge,
+.mdl-dlg-list .badge,
+.mdl-tags .badge {
+  min-height: 0;
+  padding: 3px 8px;
+  font-size: calc(12px * var(--text-scale));
+  font-weight: 600;
+  line-height: 1;
+  color: var(--color-text-on-parchment);
+  background: var(--color-parchment-deep);
+  border-color: var(--color-parchment-edge);
+}
+
+:is(.mdl-lib, .mdl-welcome) .badge__icon,
+.mdl-dlg-list .badge__icon,
+.mdl-tags .badge__icon {
+  display: none;
+}
+
+:is(.mdl-lib, .mdl-welcome) .badge--info,
+.mdl-dlg-list .badge--info,
+.mdl-tags .badge--info {
+  color: var(--color-accent-light);
+  background: var(--color-primary);
+  border-color: var(--color-frame);
+}
+
+:is(.mdl-lib, .mdl-welcome) .badge--accent,
+.mdl-dlg-list .badge--accent,
+.mdl-tags .badge--accent {
+  color: var(--color-badge-dark-text);
+  background: var(--color-badge-accent-bg);
+  border-color: var(--color-frame-dark);
+}
+
+:is(.mdl-lib, .mdl-welcome) .badge--danger,
+.mdl-dlg-list .badge--danger,
+.mdl-tags .badge--danger {
+  color: var(--color-badge-light-text);
+  background: var(--color-badge-danger-bg);
+  border-color: var(--px-red-800);
+}
+
+/* Cabe / não cabe: fundo leve e borda e texto na cor do tom. */
+:is(.mdl-lib, .mdl-welcome) .badge--success,
+.mdl-dlg-list .badge--success,
+.mdl-tags .badge--success {
+  color: var(--color-success-text-on-parchment);
+  background: rgb(47 122 60 / 18%);
+  border-color: var(--color-success-text-on-parchment);
+}
+
+:is(.mdl-lib, .mdl-welcome) .badge--warn,
+.mdl-dlg-list .badge--warn,
+.mdl-tags .badge--warn {
+  color: var(--color-warn-text-on-parchment);
+  background: rgb(168 112 28 / 20%);
+  border-color: var(--color-frame);
+}
+
+/* Progresso no pergaminho: barra roxa contínua sobre bege. */
+:is(.mdl-lib, .mdl-welcome) .progress,
+.mdl-dlg-list .progress {
+  height: 14px;
+  padding: 0;
+  background: var(--color-parchment-deep);
+  border: 3px solid var(--color-parchment-edge);
+}
+
+.mdl .progress__fill,
+.mdl-dlg-list .progress__fill {
+  background: var(--color-primary);
+  box-shadow: inset 0 2px 0 0 var(--color-primary-bevel);
+}
+
+/* Nas pílulas escuras do cabeçalho, o trilho é escuro. */
+.mdl-pill .progress {
+  padding: 0;
+  background: var(--color-input-bg);
+  border: 2px solid var(--color-secondary-hover);
+}
+
+/* Oculto mostrado pelo filtro: esmaecido e com a etiqueta Oculto. */
+.mdl-dim {
+  opacity: 0.7;
 }
 
 .mdl-note {
   font-size: var(--font-size-sm);
   color: var(--fg-muted);
   overflow-wrap: anywhere;
+}
+
+/* Notas dentro dos cartões: uma linha pequena em fonte pixel. */
+:is(.mdl-lib, .mdl-welcome) .list-card .mdl-note,
+:is(.mdl-lib, .mdl-welcome) .list-card .hint,
+:is(.mdl-lib, .mdl-welcome) .list-card .text-danger,
+:is(.mdl-lib, .mdl-welcome) .list-card .text-ok,
+.mdl-dlg-list .list-card .mdl-note,
+.mdl-dlg-list .list-card .hint,
+.mdl-dlg-list .list-card .text-danger {
+  font-family: var(--font-pixel);
+  font-size: calc(12px * var(--text-scale));
+  line-height: 1.35;
+}
+
+.mdl-note--icon {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mdl-note--icon > .pixel-icon {
+  width: 12px;
+  height: 12px;
+}
+
+:is(.mdl-lib, .mdl-welcome) .list-card .callout {
+  padding: 2px 8px;
+  font-family: var(--font-pixel);
+  font-size: calc(12px * var(--text-scale));
+}
+
+:is(.mdl-lib, .mdl-welcome) .list-card .path {
+  font-size: calc(12px * var(--text-scale));
+}
+
+.mdl-lib .card-list,
+.mdl-dlg-list {
+  gap: 10px;
+  padding: 0;
+}
+
+.mdl-lib__body > .hint {
+  font-family: var(--font-pixel);
+  font-size: calc(12px * var(--text-scale));
 }
 
 .mdl-note--warn {
@@ -218,113 +1047,45 @@
   color: var(--fg-muted);
 }
 
-/* ------------------------------------------------------------- busca e filtros */
-
-.mdl-search {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.mdl-search .field__row {
-  flex-wrap: wrap;
-}
-
-.mdl-search .field__row > .field__control {
-  flex: 1 1 14rem;
-  min-width: 0;
-}
-
-.mdl-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-3);
-}
-
-.mdl-chips__group {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-
-.mdl-chips__label {
-  font-family: var(--font-pixel);
-  font-size: var(--font-size-xs);
-  color: var(--fg-muted);
-}
-
-.mdl-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: var(--target-min);
-  padding: 2px 10px;
-  font-family: var(--font-pixel);
-  font-size: var(--font-size-xs);
-  color: var(--color-text-on-parchment);
-  background: var(--color-parchment-deep);
-  border: 2px solid var(--color-parchment-edge);
-  cursor: pointer;
-}
-
-.mdl-chip:hover {
-  border-color: var(--color-input-border-on-parchment);
-}
-
-.mdl-chip--on {
-  color: var(--color-on-primary);
-  background: var(--color-primary);
-  border-color: var(--color-frame-dark);
-}
-
-.mdl-chip b {
-  margin-left: 2px;
-}
-
-.mdl-hidden {
-  padding: var(--space-1) var(--space-2);
-  border: 2px dashed var(--color-parchment-edge);
-}
-
-.mdl-hidden > summary {
-  display: flex;
-  align-items: center;
-  min-height: var(--target-min);
-  font-family: var(--font-pixel);
-  cursor: pointer;
-}
-
-.mdl-hidden[open] > summary {
-  margin-bottom: var(--space-1);
-}
-
-.mdl-sugs {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-  gap: var(--space-2);
-  margin: 0;
-  padding: var(--space-1) 4px;
-  list-style: none;
-}
-
 /* ---------------------------------------------------- tela inicial sem modelo */
 
 .mdl-welcome {
   display: grid;
+  flex: 1;
+  align-content: start;
   gap: var(--space-2);
-  max-width: 48rem;
+  min-height: 0;
+  padding: 16px 18px 18px;
+  overflow: auto;
+  background: var(--color-parchment);
+  border: var(--border-frame) solid var(--color-parchment-edge);
+  box-shadow: var(--shadow-drop) var(--shadow-drop) 0 0 var(--color-shadow);
+}
+
+.mdl-welcome > * {
+  max-width: 760px;
 }
 
 .mdl-welcome__title {
   font-family: var(--font-serif);
-  font-size: var(--font-size-xl);
+  font-size: calc(1.8rem * var(--text-scale));
+  font-weight: 600;
+  line-height: 1.15;
   color: var(--color-text-on-parchment);
+}
+
+.mdl-welcome .mdl-note--why {
+  font-style: normal;
+  color: var(--color-primary-active);
+}
+
+.mdl-welcome > .hint {
+  font-size: calc(12px * var(--text-scale));
 }
 
 .mdl-steps {
   display: grid;
-  gap: var(--space-1);
+  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -334,7 +1095,8 @@
   display: grid;
   justify-items: start;
   gap: 4px;
-  padding: var(--space-1) var(--space-2);
+  padding: 10px 14px;
+  font-family: var(--font-serif);
   background: var(--color-parchment-light);
   border: 3px solid var(--color-parchment-edge);
 }
@@ -349,33 +1111,69 @@
   border-color: var(--color-success-text-on-parchment) !important;
 }
 
-/* ------------------------------------------------------------------ repositório */
-
-.mdl-repo {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-width: 0;
+.mdl-sugs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.mdl-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-1) var(--space-2);
-}
-
-.mdl-toolbar > p {
-  flex: 1 1 16rem;
+/* Sugestões da tela inicial: cartões pequenos, com as notas uma embaixo da outra. */
+.mdl-sugs > .list-card > .list-card__meta {
+  flex-basis: 100%;
+  justify-content: flex-start;
+  margin-left: 0;
 }
 
 /* ------------------------------------------------------------------- diálogos */
 
 .mdl-load,
-.mdl-confirm {
+.mdl-confirm,
+.mdl-pc {
   display: grid;
   gap: var(--space-2);
+}
+
+.mdl-pc__title,
+.mdl-section__title {
+  font-family: var(--font-serif);
+  font-size: var(--font-size-lg);
+  color: var(--color-accent);
+}
+
+.mdl-dlg-list {
+  gap: 10px;
+}
+
+/* Carregar do computador: uma linha por achado ou pasta, com o botão à direita (como no protótipo). */
+.mdl-pc .list-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 12px;
+  padding: 8px 14px;
+}
+
+.mdl-pc .list-card > * {
+  grid-column: 1;
+}
+
+.mdl-pc .list-card > .list-card__meta {
+  justify-content: flex-start;
+  margin-left: 0;
+  text-align: left;
+}
+
+.mdl-pc .list-card > .list-card__actions {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  margin: 0;
+}
+
+.mdl-pc .list-card__title .path {
+  font-size: var(--font-size-xs);
 }
 
 .mdl-load__estimate {
@@ -395,56 +1193,10 @@
 
 /* ------------------------------------------------------------------------ Skills */
 
-.mdl-skill-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--space-1) var(--space-2);
-}
-
-.mdl-skill-bar__search {
-  flex: 1 1 16rem;
-  min-width: 0;
-}
-
-.mdl-menu-wrap {
-  position: relative;
-}
-
-.mdl-menu {
-  position: absolute;
-  z-index: 5;
-  right: 0;
-  top: calc(100% + 4px);
-  display: grid;
-  min-width: min(20rem, 90vw);
-  padding: 4px;
-  background: var(--color-parchment-light);
-  border: 3px solid var(--color-frame-dark);
-  box-shadow: var(--shadow-drop) var(--shadow-drop) 0 0 var(--color-shadow);
-}
-
-.mdl-menu__item {
-  min-height: var(--target-min);
-  padding: 6px 10px;
-  font: inherit;
-  text-align: left;
-  color: var(--color-text-on-parchment);
-  background: transparent;
-  border: 2px solid transparent;
-  cursor: pointer;
-}
-
-.mdl-menu__item:hover,
-.mdl-menu__item:focus-visible {
-  background: var(--color-parchment-deep);
-  border-color: var(--color-input-border-on-parchment);
-}
-
 .mdl-skill-desc {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 1;
   overflow: hidden;
 }
 
@@ -456,22 +1208,30 @@
 }
 
 .mdl-skill-sub {
-  font-family: var(--font-pixel);
-  font-size: var(--font-size-sm);
+  font-family: var(--font-serif);
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  color: var(--color-accent-light);
 }
 
 /* O SKILL.md aparece como texto puro (nunca interpretado), com rolagem própria. */
 .mdl-skill-md {
   max-height: 22rem;
   margin: 0;
-  padding: var(--space-1) var(--space-2);
+  padding: 12px 14px;
   overflow: auto;
-  font-family: var(--font-mono);
-  font-size: var(--font-size-xs);
+  font-family: var(--font-serif);
+  font-size: calc(1.05rem * var(--text-scale));
+  line-height: 1.4;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  background: var(--color-surface);
-  border: 2px solid var(--color-frame-dark);
+  color: var(--color-text-on-parchment);
+  background: var(--color-parchment);
+  border: 3px solid var(--color-parchment-edge);
+  --sb-track: var(--color-parchment-deep);
+  --sb-thumb: var(--px-brown-700);
+  --sb-hi: var(--color-parchment-edge);
+  --sb-lo: var(--px-brown-900);
 }
 
 .mdl-skill-files {
@@ -481,4 +1241,37 @@
   padding-left: var(--space-2);
   max-height: 14rem;
   overflow: auto;
+}
+
+/* ------------------------------------------------- largura estreita: empilhar */
+
+@container (max-width: 900px) {
+  .mdl-split {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .mdl-side {
+    flex: none;
+  }
+
+  .mdl-wlist {
+    flex: none;
+    max-height: 240px;
+  }
+
+  .mdl-lib {
+    flex: none;
+  }
+
+  .mdl-lib__body {
+    flex: none;
+    max-height: 420px;
+  }
+
+  .mdl-welcome {
+    flex: none;
+    overflow: visible;
+  }
 }

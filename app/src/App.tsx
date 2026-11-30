@@ -259,7 +259,7 @@ export function App({ backendOptions, enginePollMs, copyText, copyMessage }: App
         ) : null}
 
         {screen === "modelos" ? (
-          <div className="app__panel app__panel--scroll">
+          <div className="app__panel app__panel--scroll app__panel--models">
             {info ? (
               <ModelsView
                 info={info}

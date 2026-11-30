@@ -36,7 +36,7 @@ Ajustes pequenos numa tela já aprovada (um botão, um texto, um espaçamento) n
 | Nova Jornada (assistente) | `12-nova-jornada.md` | `prototipos/nova-jornada.html` | Aprovado em 2026-11-23; implementação no backlog |
 | Jornadas (lista) e Pontos de retorno | `prototipos/jornadas.html` e menu de opções de `tela-da-jornada.html` | `15-jornadas.md` | Aprovado em 2026-11-24 |
 | Mundos (lista e criação) | `13-mundos.md` | `prototipos/mundos.html` | **Aprovado em 2026-11-24 como está**: o protótipo é o registro da tela já implementada |
-| Modelos e Skills (no nível do Caliope) | `14-modelos.md` | `prototipos/modelos.html` | Aprovado em 2026-11-24; implementação no backlog |
+| Modelos e Skills (no nível do Caliope) | `14-modelos.md` | `prototipos/modelos.html` | Aprovado em 2026-11-24; rodadas 1 e 2 implementadas (PRs #42 e #57); **proposta de alinhamento a Mundos em revisão** (14, seção 11) |
 | Mundo e registro de lugares | `09`, item 2.1 | — | **A prototipar** quando passar de diálogo simples |
 | Configurações | — | — | **A prototipar** |
 | Mapa, Inventário, Diário | fora do MVP | — | **A prototipar** quando entrarem |

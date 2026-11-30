@@ -1,23 +1,18 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
+import { useId, useRef, useState, type RefObject } from "react";
 
 import type { BackendInfo } from "../../api/backend";
-import { formatBytes, type EngineStatus, type LocalModel, type ModelSuggestion, type ModelsResponse } from "../../api/engine";
-import {
-  fetchRepoFiles,
-  formatCount,
-  licenseLabel,
-  searchHub,
-  startDownload,
-  type DownloadItem,
-  type HubFile,
-  type HubRepo,
-  type HubResult,
-} from "../../api/hub";
-import { Badge, Button, Dialog, ListCard, PixelIcon, TextField } from "../../ui";
-import { FitBadge } from "../FitBadge";
-import { describe, displayName, normalizeSearch, qualityNote, RECOMMENDED_QUANT } from "./modelsText";
+import { FIT_LABEL, type EngineStatus, type LocalModel, type ModelFit, type ModelSuggestion, type ModelsResponse } from "../../api/engine";
+import type { FolderPicker } from "../../api/folderPicker";
+import { formatCount, licenseLabel, searchHub, type DownloadItem, type HubResult } from "../../api/hub";
+import { Badge, Button, ListCard, PixelIcon } from "../../ui";
+import { LibraryCard, type LibraryFilter } from "./LibraryCard";
+import { IconButton, MenuAction, MenuButton, MenuCheck, MenuHeading, MenuRadio, SearchBox } from "./ListTools";
+import { describe, displayName, normalizeSearch } from "./modelsText";
+import { PcDialog } from "./PcDialog";
+import { RepoDialog } from "./RepoDialog";
 
-export type ModelsFilter = "todos" | "meus" | "baixar";
+/** Filtro de capacidade da coluna da esquerda. */
+export type CapacityFilter = "qualquer" | "esconder" | "placa";
 
 export interface ModelsPaneProps {
   info: BackendInfo;
@@ -25,22 +20,27 @@ export interface ModelsPaneProps {
   modelsError: string | null;
   engine: EngineStatus | null;
   suggestions: ModelSuggestion[] | null;
-  searchTerms: string[];
   /** Id do modelo com uma ação em andamento (carregar, ocultar, descarregar). */
   pendingModel: string | null;
   onLoad: (model: LocalModel) => void;
   onUnload: () => void;
   onToggleHidden: (model: LocalModel) => void;
   onDelete: (model: LocalModel) => void;
-  onDownloadStarted: (item: DownloadItem) => void;
   onEngineDownload: () => void;
-  onGoTab: (tab: "pc" | "downloads") => void;
-  /** Muda para mostrar Meus modelos (por exemplo, "Ver em Meus modelos" nos Downloads). */
-  showMineToken: number;
   /** Muda quando um download termina, para atualizar "Você já tem" no repositório aberto. */
   refreshToken: number;
-  /** Título "Meus modelos" (o foco volta para ele depois de apagar um modelo). */
-  mineHeadingRef?: RefObject<HTMLHeadingElement | null>;
+  downloads: DownloadItem[];
+  downloadsError: string | null;
+  onDownloadStarted: (item: DownloadItem) => void;
+  onCancelDownload: (id: string) => Promise<void>;
+  onRetryDownload: (id: string) => Promise<void>;
+  onForgetDownload: (id: string) => Promise<void>;
+  /** Pastas lidas mudaram (atualiza a lista de modelos). */
+  onFoldersChanged: () => void;
+  copyText: (text: string) => Promise<void>;
+  pickFolder?: FolderPicker;
+  /** Título "Downloads" (o foco volta para ele depois de apagar um modelo). */
+  libraryHeadingRef?: RefObject<HTMLHeadingElement | null>;
 }
 
 type SearchState =
@@ -49,35 +49,42 @@ type SearchState =
   | { kind: "done"; query: string; results: HubResult[] }
   | { kind: "error"; message: string };
 
-type RepoState =
-  | { kind: "loading"; id: string }
-  | { kind: "done"; repo: HubRepo }
-  | { kind: "error"; id: string; message: string };
+const CAPACITY_LABEL: Record<CapacityFilter, string> = {
+  qualquer: "Qualquer modelo",
+  esconder: "Esconder os pesados demais para este PC",
+  placa: "Só os que cabem na placa de vídeo",
+};
 
-const RESTRICTED_TEXT = "Exige login no Hugging Face; ainda não suportado. Escolha outro repositório.";
+/** Onde a sugestão roda, pelo que a lista informa (`gpu`); a lista só sugere o que cabe neste PC. */
+const suggestionFit = (s: ModelSuggestion): ModelFit => (s.gpu ? "gpu" : "cpu_lento");
 
-/** Aba Modelos: um campo de busca (filtra os seus e busca online), filtros e as listas. */
+/** O filtro de capacidade só vale para o que tem estimativa; resultados da busca online não têm. */
+function capacityOk(fit: ModelFit | null, cap: CapacityFilter): boolean {
+  if (!fit || cap === "qualquer") return true;
+  return cap === "esconder" ? fit !== "pesado_demais" : fit === "gpu";
+}
+
+/**
+ * Aba **Modelos** (docs/ui-ux/14-modelos.md, seção 11): à esquerda, tudo o que ainda não foi baixado
+ * (sugestões para este PC ou resultados da busca), numa lista única; à direita, o cartão Downloads
+ * com o que está baixando e os modelos baixados.
+ */
 export function ModelsPane(props: ModelsPaneProps) {
-  const { info, models, modelsError, engine, suggestions, searchTerms, showMineToken, refreshToken } = props;
+  const { info, models, modelsError, engine, suggestions, downloads } = props;
   const ids = useId();
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<ModelsFilter>("todos");
   const [search, setSearch] = useState<SearchState>({ kind: "idle" });
-  const [repo, setRepo] = useState<RepoState | null>(null);
-  const lastOpened = useRef<string | null>(null);
-  const repoHeading = useRef<HTMLHeadingElement>(null);
-
-  useEffect(() => {
-    if (showMineToken > 0) {
-      setRepo(null);
-      setFilter("meus");
-    }
-  }, [showMineToken]);
+  const [cap, setCap] = useState<CapacityFilter>("qualquer");
+  const [showHidden, setShowHidden] = useState(false);
+  const [libFilter, setLibFilter] = useState<LibraryFilter>("todos");
+  const [repoId, setRepoId] = useState<string | null>(null);
+  const [pcOpen, setPcOpen] = useState(false);
+  const [welcomeDone, setWelcomeDone] = useState(false);
+  const listRef = useRef<HTMLDivElement>(null);
+  const pcButtonRef = useRef<HTMLElement | null>(null);
 
   const runSearch = async (text: string) => {
     const q = text.trim();
-    setRepo(null);
-    setFilter((f) => (f === "meus" ? "todos" : f));
     setSearch({ kind: "loading", query: q });
     try {
       const { results } = await searchHub(info, q);
@@ -87,393 +94,303 @@ export function ModelsPane(props: ModelsPaneProps) {
     }
   };
 
-  const loadRepo = useCallback(
-    async (id: string, quiet = false) => {
-      if (!quiet) setRepo({ kind: "loading", id });
-      try {
-        setRepo({ kind: "done", repo: await fetchRepoFiles(info, id) });
-      } catch (error) {
-        if (!quiet) setRepo({ kind: "error", id, message: describe(error) });
-      }
-    },
-    [info],
-  );
-
-  const repoId = repo?.kind === "done" ? repo.repo.id : null;
-  useEffect(() => {
-    if (refreshToken > 0 && repoId) void loadRepo(repoId, true);
-    // Só reage ao fim de um download.
-  }, [refreshToken]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    if (repo?.kind === "done" || repo?.kind === "error") repoHeading.current?.focus();
-  }, [repo?.kind]);
-
-  const openRepo = (id: string) => {
-    lastOpened.current = id;
-    void loadRepo(id);
+  const searchTerm = (term: string) => {
+    setQuery(term);
+    void runSearch(term);
   };
 
-  const back = () => {
-    setRepo(null);
-    const target = lastOpened.current;
-    requestAnimationFrame(() => {
-      if (target) document.getElementById(`${ids}-open-${target}`)?.focus();
-    });
+  const openPc = () => {
+    pcButtonRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setPcOpen(true);
   };
-
-  const q = normalizeSearch(query);
-  const all = models?.models ?? [];
-  const matches = (m: LocalModel) => !q || normalizeSearch(m.name).includes(q);
-  const visible = all.filter((m) => !m.hidden && matches(m));
-  const hidden = all.filter((m) => m.hidden && matches(m));
-  const results = search.kind === "done" ? search.results : null;
-  const downloadCount = results ? results.length : (suggestions?.length ?? 0);
-
-  /** Quantização local por repositório (`autor/repo/arquivo` na pasta do app). */
-  const owned = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const m of all) {
-      if (m.source === "extra") continue;
-      const parts = m.id.split("/");
-      if (parts.length >= 3) map.set(`${parts[0]}/${parts[1]}`.toLowerCase(), m.quant ?? displayName(m.name));
-    }
-    return map;
-  }, [all]);
 
   if (modelsError && !models) {
     return <p className="text-danger">Não foi possível listar os modelos: {modelsError}</p>;
   }
   if (!models) return <p className="hint">Procurando modelos…</p>;
 
-  if (repo) {
-    return (
-      <RepoView
+  const all = models.models;
+  const hiddenCount = all.filter((m) => m.hidden).length;
+  const showingHidden = showHidden && hiddenCount > 0;
+  const activeFilters = (cap !== "qualquer" ? 1 : 0) + (showingHidden ? 1 : 0);
+
+  const dialogs = (
+    <>
+      <RepoDialog
         info={info}
-        state={repo}
-        headingRef={repoHeading}
-        onBack={back}
-        onShowMine={() => {
-          setRepo(null);
-          setFilter("meus");
+        repoId={repoId}
+        refreshToken={props.refreshToken}
+        onClose={() => setRepoId(null)}
+        onShowLibrary={() => {
+          setRepoId(null);
+          setLibFilter("baixados");
         }}
         onDownloadStarted={(item) => {
           props.onDownloadStarted(item);
-          props.onGoTab("downloads");
+          setRepoId(null);
+          setLibFilter((f) => (f === "baixados" ? "todos" : f));
         }}
+        returnFocusRef={listRef}
       />
-    );
-  }
+      <PcDialog
+        open={pcOpen}
+        info={info}
+        onClose={() => setPcOpen(false)}
+        onChange={props.onFoldersChanged}
+        copyText={props.copyText}
+        {...(props.pickFolder ? { pickFolder: props.pickFolder } : {})}
+        returnFocusRef={pcButtonRef}
+      />
+    </>
+  );
 
-  const welcome = all.length === 0 && search.kind === "idle" && filter === "todos" && !query;
+  /* ---------------------------------------------- tela inicial sem modelo */
+  const welcome = !welcomeDone && all.length === 0 && downloads.length === 0 && search.kind === "idle" && !query;
   if (welcome) {
     const installed = engine?.installed ?? false;
     return (
-      <div className="mdl-welcome">
-        <h3 className="mdl-welcome__title">Vamos dar uma voz ao Narrador</h3>
-        <p>Para jogar, o Henduran precisa de um modelo de IA que rode neste computador. São dois passos.</p>
-        <ol className="mdl-steps">
-          <li className={installed ? "mdl-steps__done" : ""}>
-            <strong>1. Motor de IA</strong>
-            <span>
-              {installed ? (
-                <>
-                  <PixelIcon name="check" /> Instalado.
-                </>
-              ) : (
-                "Baixe o motor de IA (llama.cpp)."
+      <>
+        <div key="welcome" className="mdl-welcome surface-parchment">
+          <h3 className="mdl-welcome__title">Vamos dar uma voz ao Narrador</h3>
+          <p>Para jogar, o Henduran precisa de um modelo de IA que rode neste computador. São dois passos.</p>
+          <ol className="mdl-steps">
+            <li className={installed ? "mdl-steps__done" : ""}>
+              <strong>1. Motor de IA</strong>
+              <span>
+                {installed ? (
+                  <>
+                    <PixelIcon name="check" /> Instalado.
+                  </>
+                ) : (
+                  "Baixe o motor de IA (llama.cpp)."
+                )}
+              </span>
+              {installed ? null : (
+                <Button size="sm" variant="primary" onClick={props.onEngineDownload}>
+                  Baixar o motor
+                </Button>
               )}
-            </span>
-            {installed ? null : (
-              <Button size="sm" variant="primary" onClick={props.onEngineDownload}>
-                Baixar o motor
-              </Button>
-            )}
-          </li>
-          <li>
-            <strong>2. Um modelo</strong>
-            <span>Escolha uma das sugestões para este PC, busque outro ou use modelos que você já tem.</span>
-          </li>
-        </ol>
-        <Suggestions ids={ids} suggestions={suggestions} onSearch={(term) => {
-          setQuery(term);
-          void runSearch(term);
-        }} />
-        <div className="actions">
-          <Button onClick={() => setFilter("baixar")}>Buscar modelos</Button>
-          <Button onClick={() => props.onGoTab("pc")}>Já tenho modelos neste PC</Button>
+            </li>
+            <li>
+              <strong>2. Um modelo</strong>
+              <span>Escolha uma das sugestões para este PC, busque outro ou use modelos que você já tem.</span>
+            </li>
+          </ol>
+          <WelcomeSuggestions ids={ids} suggestions={suggestions} onSearch={searchTerm} />
+          <div className="actions">
+            <Button
+              onClick={() => {
+                setWelcomeDone(true);
+                requestAnimationFrame(() => document.getElementById(`${ids}-q`)?.focus());
+              }}
+            >
+              Buscar modelos
+            </Button>
+            <Button onClick={openPc}>Já tenho modelos neste PC</Button>
+          </div>
         </div>
-      </div>
+        {dialogs}
+      </>
     );
   }
 
-  const filters: [ModelsFilter, string, number][] = [
-    ["todos", "Todos", visible.length + downloadCount],
-    ["meus", "Meus modelos", visible.length],
-    ["baixar", "Para baixar", downloadCount],
-  ];
+  /* ------------------------------------------------- coluna da esquerda */
+  const q = normalizeSearch(query);
+  const results = search.kind === "done" ? search.results : null;
+  /** Quantização local por repositório (`autor/repo/arquivo` na pasta do app). */
+  const owned = new Map<string, string>();
+  for (const m of all) {
+    if (m.source === "extra") continue;
+    const parts = m.id.split("/");
+    if (parts.length >= 3) owned.set(`${parts[0]}/${parts[1]}`.toLowerCase(), m.quant ?? displayName(m.name));
+  }
+  // Sugestão que você já baixou (o termo de busca aparece no nome de um modelo seu) não volta à lista.
+  const haveSuggestion = (s: ModelSuggestion) => {
+    const term = normalizeSearch(s.search);
+    return !!term && all.some((m) => normalizeSearch(`${m.id} ${m.name}`).includes(term));
+  };
+  const sugRows = (suggestions ?? []).filter(
+    (s) => !haveSuggestion(s) && (!q || normalizeSearch(`${s.name} ${s.search}`).includes(q)) && capacityOk(suggestionFit(s), cap),
+  );
 
-  return (
-    <div className="mdl-pane-body">
-      <form
-        className="mdl-search"
-        role="search"
-        onSubmit={(event: FormEvent) => {
-          event.preventDefault();
-          void runSearch(query);
-        }}
-      >
-        <TextField
-          id={`${ids}-q`}
-          label="Buscar modelo"
-          type="search"
-          value={query}
-          maxLength={100}
-          autoComplete="off"
-          placeholder="Filtra os seus modelos; use Buscar online para procurar outros"
-          hint="Buscar online procura no Hugging Face só repositórios públicos com arquivos .gguf, por downloads."
-          onChange={(event) => setQuery(event.target.value)}
-          action={
-            <Button type="submit" variant="primary" loading={search.kind === "loading"}>
-              {search.kind === "loading" ? "Buscando…" : "Buscar online"}
-            </Button>
-          }
-        />
-      </form>
-
-      <div className="mdl-chips">
-        <div className="mdl-chips__group" role="group" aria-labelledby={`${ids}-filter`}>
-          <span id={`${ids}-filter`} className="mdl-chips__label">
-            Filtro:
-          </span>
-          {filters.map(([key, label, count]) => (
-            <button
-              key={key}
-              type="button"
-              className={`mdl-chip${filter === key ? " mdl-chip--on" : ""}`}
-              aria-pressed={filter === key}
-              onClick={() => setFilter(key)}
-            >
-              {filter === key ? <PixelIcon name="check" /> : null}
-              {label} <b>{count}</b>
-            </button>
-          ))}
-        </div>
-        {searchTerms.length ? (
-          <div className="mdl-chips__group" role="group" aria-labelledby={`${ids}-terms`}>
-            <span id={`${ids}-terms`} className="mdl-chips__label">
-              Sugestões de busca:
-            </span>
-            {searchTerms.map((term) => (
-              <button
-                key={term}
-                type="button"
-                className="mdl-chip"
-                onClick={() => {
-                  setQuery(term);
-                  void runSearch(term);
-                }}
-              >
-                {term}
-              </button>
-            ))}
-          </div>
-        ) : null}
-      </div>
-
-      <p className="mdl-status-line" aria-live="polite" data-testid="search-status">
-        {search.kind === "loading"
-          ? "Buscando…"
-          : search.kind === "done"
-            ? search.results.length === 0
-              ? `Nenhum modelo GGUF encontrado para "${search.query}".`
-              : `${search.results.length} repositório(s) encontrado(s).`
-            : ""}
+  let listBody;
+  if (results) {
+    listBody = results.length ? (
+      <ul className="mdl-wlist__items" aria-label="Resultados da busca">
+        {results.map((r) => (
+          <li key={r.id}>
+            <ResultRow result={r} have={owned.get(r.id.toLowerCase()) ?? null} onOpen={() => setRepoId(r.id)} />
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <p className="hint mdl-wlist__empty">Nenhum modelo GGUF encontrado para “{search.kind === "done" ? search.query : ""}”.</p>
+    );
+  } else if (suggestions === null) {
+    listBody = <p className="hint mdl-wlist__empty">Lendo as sugestões para este PC…</p>;
+  } else if (sugRows.length) {
+    listBody = (
+      <ul className="mdl-wlist__items" aria-label="Sugestões para este PC">
+        {sugRows.map((s) => (
+          <li key={`${s.search}-${s.quant}`}>
+            <SuggestionRow suggestion={s} onSearch={() => searchTerm(s.search)} />
+          </li>
+        ))}
+      </ul>
+    );
+  } else {
+    listBody = (
+      <p className="hint mdl-wlist__empty">
+        {q ? `Nada combina com “${query.trim()}”.` : cap !== "qualquer" ? "Nada com este filtro." : "Nenhuma sugestão nova para este PC. Use Buscar online."}
       </p>
-      {search.kind === "error" ? (
-        <p className="callout callout--danger" role="alert">
-          Não foi possível buscar: {search.message}
-        </p>
-      ) : null}
+    );
+  }
 
-      {filter !== "baixar" ? (
-        <section className="mdl-section" aria-labelledby={`${ids}-mine`}>
-          <h3 id={`${ids}-mine`} ref={props.mineHeadingRef} tabIndex={-1} className="mdl-section__title">
-            Meus modelos ({visible.length})
-          </h3>
-          {visible.length ? (
-            <ul className="card-list">
-              {visible.map((m) => (
-                <ModelCard key={m.id} ids={ids} model={m} {...props} />
-              ))}
-            </ul>
-          ) : (
-            <p className="hint">
-              {q ? `Nenhum dos seus modelos combina com “${query.trim()}”.` : "Você ainda não tem modelos baixados."}
-            </p>
-          )}
-          {hidden.length ? (
-            <details className="mdl-hidden">
-              <summary>Ocultos ({hidden.length})</summary>
-              <ul className="card-list">
-                {hidden.map((m) => (
-                  <ModelCard key={m.id} ids={ids} model={m} {...props} />
-                ))}
-              </ul>
-            </details>
-          ) : null}
-          {!(engine?.installed ?? false) && visible.length ? (
-            <p className="hint">Baixe o motor de IA antes de carregar um modelo.</p>
-          ) : null}
-        </section>
-      ) : null}
-
-      {filter !== "meus" ? (
-        <section className="mdl-section" aria-labelledby={`${ids}-dl`}>
-          <h3 id={`${ids}-dl`} className="mdl-section__title">
-            {results ? `Para baixar: resultados (${results.length})` : "Para baixar: sugestões para este PC"}
-          </h3>
-          {results ? (
-            results.length ? (
-              <ul className="card-list" aria-label="Resultados da busca">
-                {results.map((r) => (
-                  <ResultCard key={r.id} ids={ids} result={r} have={owned.get(r.id.toLowerCase()) ?? null} onOpen={openRepo} />
-                ))}
-              </ul>
-            ) : null
-          ) : (
-            <Suggestions ids={ids} suggestions={suggestions} onSearch={(term) => {
-              setQuery(term);
-              void runSearch(term);
-            }} />
-          )}
-        </section>
-      ) : null}
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------ cartões */
-
-function ModelCard({ ids, model, engine, models, pendingModel, onLoad, onUnload, onToggleHidden, onDelete }: { ids: string; model: LocalModel } & ModelsPaneProps) {
-  const nameId = `${ids}-m-${model.id}`;
-  const state = engine?.state ?? "stopped";
-  const installed = engine?.installed ?? false;
-  const isActive = engine?.active_model === model.id;
-  const loaded = isActive && state === "ready";
-  const loading = isActive && state === "starting";
-  const selected = models?.active === model.id;
-  const note = qualityNote(model.quant);
-  const busy = pendingModel !== null;
   return (
-    <ListCard
-      title={displayName(model.name)}
-      titleId={nameId}
-      selected={loaded}
-      tags={
-        <>
-          {loaded ? (
-            <Badge tone="accent" icon={<PixelIcon name="star" />}>
-              Carregado
-            </Badge>
-          ) : loading ? (
-            <Badge tone="info" icon={<PixelIcon name="hourglass" />}>
-              Carregando…
-            </Badge>
-          ) : selected ? (
-            <Badge tone="warn" icon={<PixelIcon name="pin" />}>
-              Selecionado
-            </Badge>
-          ) : null}
-          {model.source === "extra" ? <Badge>Pasta extra</Badge> : null}
-          <FitBadge fit={model.fit} />
-        </>
-      }
-      meta={
-        <>
-          {model.quant ?? "quantização desconhecida"} · {formatBytes(model.size_bytes)}
-          {model.parts > 1 ? ` · ${model.parts} partes` : ""}
-        </>
-      }
-      actions={
-        <>
-          {loaded || loading ? (
-            <Button size="sm" aria-describedby={nameId} disabled={busy} onClick={onUnload}>
-              Descarregar
-            </Button>
-          ) : (
-            <Button
-              size="sm"
-              variant="primary"
-              aria-describedby={nameId}
-              loading={pendingModel === model.id}
-              disabled={!installed || !model.complete || model.fit === "pesado_demais" || state === "downloading" || busy}
-              onClick={() => onLoad(model)}
+    <>
+      <div key="split" className="mdl-split">
+        <aside className="mdl-side" aria-label="Modelos para baixar">
+          <div className="mdl-sline" role="search">
+            <SearchBox
+              id={`${ids}-q`}
+              label="Buscar modelos"
+              value={query}
+              placeholder="Buscar modelos…"
+              onChange={setQuery}
+              onSubmit={() => void runSearch(query)}
+              onClear={() => setSearch({ kind: "idle" })}
+            />
+            <MenuButton
+              label="Filtros"
+              icon="filter"
+              badge={activeFilters}
+              badgeText={activeFilters === 1 ? "1 filtro ativo" : `${activeFilters} filtros ativos`}
+              menuLabel="Filtros"
             >
-              Carregar…
-            </Button>
-          )}
-          <Button size="sm" aria-describedby={nameId} disabled={busy} onClick={() => onToggleHidden(model)}>
-            {model.hidden ? "Mostrar na lista" : "Ocultar"}
-          </Button>
-          {model.removable !== false ? (
-            <Button size="sm" variant="danger" aria-describedby={nameId} disabled={busy} onClick={() => onDelete(model)}>
-              Apagar do disco
-            </Button>
-          ) : null}
-        </>
-      }
-    >
-      {note ? <p className="mdl-note">{note}</p> : null}
-      {model.fit === "pesado_demais" ? <p className="mdl-note">Pesado demais para este PC: não pode ser carregado.</p> : null}
-      {!model.complete ? <p className="text-danger">Faltam partes deste modelo.</p> : null}
-      {model.source === "extra" ? (
-        <>
-          <p className="mdl-note">
-            Numa pasta extra: <code className="path">{model.folder}</code>
+              {(close) => (
+                <>
+                  <MenuHeading>Capacidade deste PC</MenuHeading>
+                  {(Object.keys(CAPACITY_LABEL) as CapacityFilter[]).map((key) => (
+                    <MenuRadio key={key} checked={cap === key} onSelect={() => setCap(key)}>
+                      {CAPACITY_LABEL[key]}
+                    </MenuRadio>
+                  ))}
+                  {hiddenCount ? (
+                    <>
+                      <MenuHeading>Downloads</MenuHeading>
+                      <MenuCheck checked={showHidden} onToggle={() => setShowHidden((v) => !v)}>
+                        Mostrar modelos ocultos ({hiddenCount})
+                      </MenuCheck>
+                    </>
+                  ) : null}
+                  <MenuAction
+                    disabled={activeFilters === 0}
+                    onSelect={() => {
+                      setCap("qualquer");
+                      setShowHidden(false);
+                      close();
+                    }}
+                  >
+                    Limpar filtros
+                  </MenuAction>
+                </>
+              )}
+            </MenuButton>
+            <IconButton
+              label="Buscar online"
+              tip="Buscar online (Hugging Face; só repositórios públicos com .gguf)"
+              icon="globe"
+              variant="primary"
+              loading={search.kind === "loading"}
+              onClick={() => void runSearch(query)}
+            />
+          </div>
+
+          <p className="visually-hidden" aria-live="polite" data-testid="search-status">
+            {search.kind === "loading"
+              ? "Buscando…"
+              : search.kind === "done"
+                ? search.results.length === 0
+                  ? `Nenhum modelo GGUF encontrado para "${search.query}".`
+                  : `${search.results.length} repositório(s) encontrado(s).`
+                : ""}
           </p>
-          <p className="hint">O Henduran não apaga modelos de pastas extras.</p>
-        </>
-      ) : null}
-    </ListCard>
+          {search.kind === "error" ? (
+            <p className="callout callout--danger" role="alert">
+              Não foi possível buscar: {search.message}
+            </p>
+          ) : null}
+
+          <div className="mdl-wlist" ref={listRef} tabIndex={-1}>
+            {listBody}
+          </div>
+          <p className="mdl-side__foot">{results ? "Resultados da busca." : "Sugestões para este PC."} Nada é baixado sozinho.</p>
+        </aside>
+
+        <LibraryCard
+          models={all}
+          selectedId={models.active}
+          engine={engine}
+          downloads={downloads}
+          downloadsError={props.downloadsError}
+          filter={libFilter}
+          onFilter={setLibFilter}
+          showHidden={showingHidden}
+          pendingModel={props.pendingModel}
+          onLoad={props.onLoad}
+          onUnload={props.onUnload}
+          onToggleHidden={props.onToggleHidden}
+          onDelete={props.onDelete}
+          onCancel={props.onCancelDownload}
+          onRetry={props.onRetryDownload}
+          onForget={props.onForgetDownload}
+          onOpenPc={openPc}
+          {...(props.libraryHeadingRef ? { headingRef: props.libraryHeadingRef } : {})}
+        />
+      </div>
+      {dialogs}
+    </>
   );
 }
 
-function ResultCard({ ids, result, have, onOpen }: { ids: string; result: HubResult; have: string | null; onOpen: (id: string) => void }) {
-  const titleId = `${ids}-r-${result.id}`;
+/* ------------------------------------------------------------ linhas */
+
+function SuggestionRow({ suggestion: s, onSearch }: { suggestion: ModelSuggestion; onSearch: () => void }) {
+  const fit = suggestionFit(s);
   return (
-    <ListCard
-      title={result.id}
-      titleId={titleId}
-      tags={
-        <>
-          {have ? <Badge tone="accent">Você tem: {have}</Badge> : <Badge>Não baixado</Badge>}
-          {result.restricted ? <Badge tone="warn">Restrito</Badge> : null}
-        </>
-      }
-      meta={
-        <>
-          {formatCount(result.downloads)} downloads · {formatCount(result.likes)} curtidas
-        </>
-      }
-      actions={
-        <Button size="sm" id={`${ids}-open-${result.id}`} aria-describedby={titleId} onClick={() => onOpen(result.id)}>
-          Ver arquivos
-        </Button>
-      }
-    >
-      <p className="mdl-note">Licença: {licenseLabel(result.license)}</p>
-      {!result.license ? (
-        <p className="mdl-note mdl-note--warn">
-          <PixelIcon name="warning" /> Sem licença informada: confira antes de usar.
-        </p>
-      ) : null}
-      {result.restricted ? <p className="callout callout--warn">{RESTRICTED_TEXT}</p> : null}
-    </ListCard>
+    <button type="button" className="mdl-wi" title={`${s.name}. Buscar este modelo no Hugging Face. ${s.why}`} onClick={onSearch}>
+      <b>{s.name}</b>
+      <span>
+        {s.quant} · {FIT_LABEL[fit]}
+      </span>
+      <span className="visually-hidden">. {s.why} Buscar este modelo.</span>
+    </button>
   );
 }
 
-function Suggestions({ ids, suggestions, onSearch }: { ids: string; suggestions: ModelSuggestion[] | null; onSearch: (term: string) => void }) {
+function ResultRow({ result: r, have, onOpen }: { result: HubResult; have: string | null; onOpen: () => void }) {
+  return (
+    <button type="button" className="mdl-wi" title={`${r.id}. Ver os arquivos deste repositório`} onClick={onOpen}>
+      <b>{r.id}</b>
+      <span>
+        {formatCount(r.downloads)} downloads · {r.license ? licenseLabel(r.license) : "sem licença informada"}
+      </span>
+      {have || r.restricted || !r.license ? (
+        <span className="mdl-wi__marks">
+          {have ? <i className="mdl-mk mdl-mk--on">Você tem: {have}</i> : null}
+          {r.restricted ? <i className="mdl-mk mdl-mk--warn">Restrito</i> : null}
+          {!r.license ? (
+            <i className="mdl-mk mdl-mk--warn" title="Sem licença informada: confira antes de usar" aria-hidden="true">
+              !
+            </i>
+          ) : null}
+        </span>
+      ) : null}
+    </button>
+  );
+}
+
+function WelcomeSuggestions({ ids, suggestions, onSearch }: { ids: string; suggestions: ModelSuggestion[] | null; onSearch: (term: string) => void }) {
   if (suggestions === null) return <p className="hint">Lendo as sugestões para este PC…</p>;
   return (
     <>
@@ -485,7 +402,7 @@ function Suggestions({ ids, suggestions, onSearch }: { ids: string; suggestions:
               key={`${s.search}-${s.quant}`}
               title={s.name}
               titleId={titleId}
-              tags={<Badge tone={s.gpu ? "success" : "warn"}>{s.gpu ? "Cabe na placa" : "Roda na CPU, lento"}</Badge>}
+              tags={<Badge tone={s.gpu ? "success" : "warn"}>{FIT_LABEL[suggestionFit(s)]}</Badge>}
               meta={<>{s.quant}</>}
               actions={
                 <Button size="sm" aria-describedby={titleId} onClick={() => onSearch(s.search)}>
@@ -494,9 +411,7 @@ function Suggestions({ ids, suggestions, onSearch }: { ids: string; suggestions:
               }
             >
               <p className="mdl-note mdl-note--why">{s.why}</p>
-              <p className="mdl-note">
-                Licença: {s.license ?? "a lista não informa; confira no repositório antes de baixar."}
-              </p>
+              <p className="mdl-note">Licença: {s.license ?? "a lista não informa; confira no repositório antes de baixar."}</p>
             </ListCard>
           );
         })}
@@ -506,216 +421,5 @@ function Suggestions({ ids, suggestions, onSearch }: { ids: string; suggestions:
         nem baixado sozinho.
       </p>
     </>
-  );
-}
-
-/* ------------------------------------------------------------ repositório */
-
-function RepoView({
-  info,
-  state,
-  headingRef,
-  onBack,
-  onShowMine,
-  onDownloadStarted,
-}: {
-  info: BackendInfo;
-  state: RepoState;
-  headingRef: RefObject<HTMLHeadingElement | null>;
-  onBack: () => void;
-  onShowMine: () => void;
-  onDownloadStarted: (item: DownloadItem) => void;
-}) {
-  const ids = useId();
-  const [asking, setAsking] = useState<HubFile | null>(null);
-  const [starting, setStarting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const cancelRef = useRef<HTMLButtonElement>(null);
-  const title = state.kind === "done" ? state.repo.id : state.id;
-  const repo = state.kind === "done" ? state.repo : null;
-  const free = repo?.free_bytes ?? null;
-  const noRoom = asking !== null && free !== null && asking.size_bytes > free;
-
-  const download = async (data: HubRepo, file: HubFile) => {
-    setStarting(true);
-    setError(null);
-    try {
-      const item = await startDownload(info, data.id, file.file);
-      setAsking(null);
-      onDownloadStarted(item);
-    } catch (err) {
-      setError(describe(err));
-    } finally {
-      setStarting(false);
-    }
-  };
-
-  let body: ReactNode = null;
-  if (state.kind === "loading") body = <p>Carregando os arquivos…</p>;
-  else if (state.kind === "error")
-    body = (
-      <p className="callout callout--danger" role="alert">
-        Não foi possível abrir o repositório: {state.message}
-      </p>
-    );
-  else if (repo) {
-    body = (
-      <>
-        <p className="mdl-note">
-          Licença: <strong>{licenseLabel(repo.license, repo.license_name)}</strong>. Confira a licença antes de usar o
-          modelo. Espaço livre na pasta de modelos: {free === null ? "desconhecido" : formatBytes(free)}.
-        </p>
-        {!repo.license ? (
-          <p className="mdl-note mdl-note--warn">
-            <PixelIcon name="warning" /> Sem licença informada: confira antes de usar.
-          </p>
-        ) : null}
-        {repo.restricted ? (
-          <p className="callout callout--warn" role="alert">
-            Repositório restrito. {RESTRICTED_TEXT}
-          </p>
-        ) : null}
-        {repo.files.length === 0 ? (
-          <p>Este repositório não tem arquivos .gguf que o Henduran possa baixar.</p>
-        ) : (
-          <ul className="card-list" aria-label={`Arquivos de ${repo.id}`}>
-            {repo.files.map((file) => {
-              const nameId = `${ids}-f-${file.file}`;
-              const note = qualityNote(file.quant);
-              return (
-                <ListCard
-                  key={file.file}
-                  title={file.quant ?? file.name}
-                  titleId={nameId}
-                  tags={
-                    <>
-                      {file.quant?.toUpperCase() === RECOMMENDED_QUANT ? (
-                        <Badge tone="accent" icon={<PixelIcon name="star" />}>
-                          Recomendado
-                        </Badge>
-                      ) : null}
-                      {file.installed ? <Badge tone="success">Você já tem</Badge> : null}
-                      <FitBadge fit={file.fit} />
-                    </>
-                  }
-                  meta={
-                    <>
-                      {file.name} · {formatBytes(file.size_bytes)}
-                      {file.parts.length > 1 ? ` · ${file.parts.length} partes` : ""}
-                    </>
-                  }
-                  actions={
-                    file.installed ? (
-                      <Button size="sm" aria-describedby={nameId} onClick={onShowMine}>
-                        Ver em Meus modelos
-                      </Button>
-                    ) : (
-                      <Button
-                        size="sm"
-                        variant="primary"
-                        aria-describedby={nameId}
-                        disabled={repo.restricted || !file.complete}
-                        onClick={() => {
-                          setError(null);
-                          setAsking(file);
-                        }}
-                      >
-                        Baixar
-                      </Button>
-                    )
-                  }
-                >
-                  {note ? <p className="mdl-note">{note}</p> : null}
-                  {!file.installed ? (
-                    <p className="hint">{file.verifiable ? "Verificação SHA-256 disponível." : "Sem SHA-256 publicado."}</p>
-                  ) : null}
-                  {!file.complete ? <p className="text-danger">Faltam partes deste modelo no repositório.</p> : null}
-                </ListCard>
-              );
-            })}
-          </ul>
-        )}
-      </>
-    );
-  }
-
-  return (
-    <div className="mdl-repo" role="region" aria-labelledby={`${ids}-title`}>
-      <div className="actions">
-        <Button size="sm" onClick={onBack}>
-          <PixelIcon name="back" /> Voltar à lista
-        </Button>
-      </div>
-      <h3 id={`${ids}-title`} className="mdl-section__title mdl-repo__title" tabIndex={-1} ref={headingRef}>
-        {title}
-      </h3>
-      {body}
-
-      <Dialog
-        open={asking !== null && repo !== null}
-        title={`Baixar ${asking?.quant ?? asking?.name ?? ""}?`}
-        onClose={() => {
-          if (!starting) setAsking(null);
-        }}
-        dismissible={!starting}
-        initialFocusRef={cancelRef}
-        actions={
-          <>
-            <Button ref={cancelRef} disabled={starting} onClick={() => setAsking(null)}>
-              Cancelar
-            </Button>
-            <Button
-              variant="primary"
-              loading={starting}
-              disabled={noRoom}
-              onClick={() => asking && repo && void download(repo, asking)}
-            >
-              Baixar
-            </Button>
-          </>
-        }
-      >
-        {asking && repo ? (
-          <div className="mdl-confirm">
-            <p>
-              {asking.name} ({formatBytes(asking.size_bytes)}
-              {asking.parts.length > 1 ? `, ${asking.parts.length} partes` : ""}) de huggingface.co, repositório{" "}
-              {repo.id}.
-            </p>
-            <p>
-              Licença: <strong>{licenseLabel(repo.license, repo.license_name)}</strong>
-              {repo.license ? "" : " (sem licença informada: confira antes de usar)"}.
-            </p>
-            <p>Espaço livre na pasta de modelos: {free === null ? "desconhecido" : formatBytes(free)}.</p>
-            {noRoom ? (
-              <p className="callout callout--danger" role="alert">
-                Não há espaço livre suficiente para este arquivo.
-              </p>
-            ) : null}
-            {asking.verifiable ? (
-              <>
-                <p>A integridade será conferida pelo SHA-256 publicado:</p>
-                <ul className="mdl-hashes">
-                  {asking.parts.map((part) => (
-                    <li key={part.path}>
-                      <code className="path">{part.sha256}</code>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            ) : (
-              <p className="callout callout--warn">
-                O Hugging Face não publicou o SHA-256 deste arquivo; a integridade não poderá ser verificada.
-              </p>
-            )}
-            {error ? (
-              <p className="callout callout--danger" role="alert">
-                Erro: {error}
-              </p>
-            ) : null}
-          </div>
-        ) : null}
-      </Dialog>
-    </div>
   );
 }
