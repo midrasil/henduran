@@ -105,20 +105,26 @@ export interface SheetSummaryProps {
   portraitUrl: string | null;
   crop: PortraitCropValue | null;
   onOpenFull: () => void;
+  onOpenDiary: () => void;
   onPortrait: () => void;
   id?: string;
 }
 
 /** Ficha resumida (coluna direita): retrato, trilhas, Atributos e Perícias. Objetivos e Convicções ficam na ficha completa. */
-export function SheetSummary({ character, rules, portraitUrl, crop, onOpenFull, onPortrait, id }: SheetSummaryProps) {
+export function SheetSummary({ character, rules, portraitUrl, crop, onOpenFull, onOpenDiary, onPortrait, id }: SheetSummaryProps) {
   const [allSkills, setAllSkills] = useState(false);
   return (
     <aside className="col col--sheet" aria-label="Ficha resumida" id={id}>
       <div className="col__head">
         <h2 className="col__title">Ficha</h2>
-        <button type="button" className="mini-btn tip-end" aria-label="Abrir a ficha completa" data-tip="Ficha completa" onClick={onOpenFull} disabled={!character}>
-          <PixelIcon name="expand" />
-        </button>
+        <span className="col__btns">
+          <button type="button" className="mini-btn tip-end" aria-label="Abrir o diário" data-tip="Diário" onClick={onOpenDiary} disabled={!character}>
+            <PixelIcon name="diary" />
+          </button>
+          <button type="button" className="mini-btn tip-end" aria-label="Abrir a ficha completa" data-tip="Ficha completa" onClick={onOpenFull} disabled={!character}>
+            <PixelIcon name="expand" />
+          </button>
+        </span>
       </div>
       <div className="col__scroll" data-testid="ficha-rolagem">
         {!character ? (

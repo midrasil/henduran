@@ -1,0 +1,389 @@
+/* Diário do jogador (09-tela-da-jornada.md, item 2.9): no molde da Ficha completa, com as classes do protótipo. */
+
+.col__btns {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.diary .fsheet.diary__sheet {
+  grid-template-columns: 240px minmax(0, 1fr);
+  height: min(640px, 76vh);
+  min-height: min(640px, 76vh);
+  max-height: min(640px, 76vh);
+}
+
+.diary__icon {
+  color: var(--px-gold-200);
+}
+
+.diary__main {
+  font-family: var(--font-serif);
+  font-size: var(--font-size-md);
+  color: var(--color-text-on-parchment);
+}
+
+.diary .callout--danger {
+  color: var(--color-danger-text-on-parchment);
+}
+
+.diary__error {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+
+.dhelp,
+.dsm {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: var(--font-size-md);
+  line-height: 1.35;
+  color: var(--px-brown-700);
+}
+
+.dsm {
+  font-size: var(--font-size-sm);
+}
+
+.dunk {
+  font-style: italic;
+  color: var(--color-text-on-parchment-muted);
+}
+
+/* ------------------------------------------------------------- anotações */
+
+.dform {
+  display: grid;
+  gap: 6px;
+}
+
+.dform textarea {
+  width: 100%;
+  padding: 6px 10px;
+  background: var(--px-parchment-100);
+  border: 3px solid var(--px-parchment-500);
+  font-family: var(--font-serif);
+  font-size: var(--font-size-md);
+  color: var(--px-brown-900);
+  resize: vertical;
+}
+
+.dform textarea:focus-visible {
+  outline: 3px solid var(--px-purple-600);
+  outline-offset: 1px;
+  border-color: var(--px-brown-700);
+}
+
+.dform > .btn {
+  justify-self: start;
+}
+
+.drow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dnotes,
+.dfacts {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dnotes li,
+.dfacts li {
+  display: grid;
+  gap: 4px;
+  padding: 8px 12px;
+  background: var(--px-parchment-100);
+  border: 3px solid var(--px-parchment-500);
+}
+
+.dnote__text {
+  margin: 0;
+  white-space: pre-line;
+}
+
+.dnotes--compact li {
+  padding: 6px 10px;
+}
+
+.dat,
+.dsc {
+  font: 400 11px/1.2 var(--font-pixel);
+  font-style: normal;
+  color: var(--px-brown-700);
+}
+
+/* ------------------------------------------------------------- etiquetas */
+
+.dtags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.dtag {
+  padding: 3px 7px;
+  font: 600 11px/1.2 var(--font-pixel);
+  font-style: normal;
+  color: var(--px-brown-900);
+  background: var(--px-parchment-300);
+  border: 2px solid var(--px-parchment-500);
+}
+
+.dtag--viu,
+.dtag--here {
+  color: var(--px-gold-200);
+  background: var(--px-purple-600);
+  border-color: var(--px-gold-600);
+}
+
+.dtag--ouviu {
+  background: #e6d3a0;
+}
+
+/* Suspeita e "pouco conhecido": borda tracejada (a forma, não só a cor, diz o tipo). */
+.dtag--suspeita {
+  border-style: dashed;
+}
+
+/* ------------------------------------------------------------- NPCs */
+
+.dnpcs {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.dfil {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.chip2d {
+  min-height: 32px;
+  padding: 3px 10px;
+  font-family: var(--font-pixel);
+  font-size: var(--font-size-xs);
+  color: var(--px-brown-900);
+  background: var(--px-parchment-300);
+  border: 2px solid var(--px-parchment-500);
+  cursor: pointer;
+}
+
+.chip2d--on {
+  color: var(--px-gold-200);
+  background: var(--px-purple-600);
+  border-color: var(--px-gold-600);
+}
+
+.dnlist {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dnlist button {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+  width: 100%;
+  padding: 8px 10px;
+  text-align: left;
+  color: var(--px-brown-900);
+  background: var(--px-parchment-100);
+  border: 3px solid var(--px-parchment-500);
+  cursor: pointer;
+}
+
+.dnlist button.dnlist--on {
+  border-color: var(--px-purple-600);
+  box-shadow: 0 0 0 3px var(--px-gold-400);
+}
+
+.dnlist b {
+  font-family: var(--font-serif);
+  font-size: var(--font-size-md);
+}
+
+.dnlist small {
+  font-size: 12px;
+  color: var(--px-brown-700);
+}
+
+.dndetail {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px 14px;
+  background: var(--px-parchment-100);
+  border: 3px solid var(--px-parchment-500);
+}
+
+.nhead {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.nhead__name {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: var(--font-size-lg);
+}
+
+.nrole {
+  font-size: var(--font-size-sm);
+  color: var(--px-brown-700);
+}
+
+.ntags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.diary .ntabs {
+  display: flex;
+  gap: 4px;
+  margin: 2px 0 4px;
+  padding: 0;
+  border-bottom: 3px solid var(--px-parchment-500);
+}
+
+.diary .ntabs .tabs__tab {
+  margin-bottom: -3px;
+  padding: 6px 16px;
+  min-height: 38px;
+  color: var(--px-brown-900);
+  background: var(--px-parchment-300);
+  border: 3px solid var(--px-parchment-500);
+  border-bottom: 0;
+  box-shadow: none;
+}
+
+.diary .ntabs .tabs__tab--active {
+  background: var(--px-parchment-100);
+  border-color: var(--px-brown-700);
+}
+
+.npanel {
+  display: grid;
+  gap: 10px;
+}
+
+.npanel[hidden] {
+  display: none;
+}
+
+.nsec {
+  display: grid;
+  gap: 6px;
+}
+
+.chipsd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chipsd span {
+  padding: 2px 8px;
+  font-family: var(--font-pixel);
+  font-size: var(--font-size-xs);
+  background: var(--px-parchment-300);
+  border: 2px solid var(--px-parchment-500);
+}
+
+.dquote {
+  margin: 0;
+  padding-left: 10px;
+  font-style: italic;
+  border-left: 4px solid var(--px-purple-500);
+}
+
+.dprose {
+  margin: 0;
+}
+
+/* Bloco que a personagem ainda não descobriu: tracejado; espiado (spoiler): contorno sólido vermelho. */
+.dsecret {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  padding: 6px 10px;
+  background: var(--px-parchment-200);
+  border: 3px dashed var(--px-brown-700);
+}
+
+.dsecret--open {
+  border-style: solid;
+  border-color: var(--px-red-800);
+}
+
+.dsecret > * {
+  width: 100%;
+}
+
+.dshead {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.dshead .sheet-sec__title {
+  flex: 1;
+}
+
+.dspoiler {
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  color: var(--px-red-800);
+}
+
+.eye-btn {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  color: var(--px-brown-700);
+  background: var(--px-parchment-300);
+  border: 2px solid var(--px-parchment-500);
+  cursor: pointer;
+}
+
+.eye-btn:hover {
+  border-color: var(--px-brown-700);
+}
+
+.eye-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 900px) {
+  .dnpcs,
+  .diary .fsheet.diary__sheet {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .diary .fsheet.diary__sheet {
+    height: auto;
+    max-height: none;
+  }
+}

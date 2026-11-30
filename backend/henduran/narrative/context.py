@@ -123,7 +123,10 @@ CAST_RULE = (
     "Quando a Cena pedir alguém, use estas pessoas; não crie gente nova sem necessidade. Mantenha a voz, os "
     "traços, a atitude e o que cada uma sabe. Os segredos são só para você: não os revele sem um motivo na história."
 )
-ROSTER_HEADING = "NPCs conhecidos na Jornada (nome, papel, onde costuma estar; só referência):"
+UNKNOWN_LABEL = "A personagem do jogador ainda não conhece"
+UNKNOWN_RULE = "não trate como sabido por ela"
+BLOCK_LABELS = {"personalidade": "a personalidade", "motivacoes": "as motivações", "segredo": "o segredo"}
+ROSTER_HEADING ="NPCs conhecidos na Jornada (nome, papel, onde costuma estar; só referência):"
 MENTIONED_HEADING = "Fichas dos NPCs citados na conversa (só referência):"
 SHEET_LABELS = {
     "voice": "Voz",
@@ -335,7 +338,11 @@ def npc_sheet(npc: dict[str, Any], budget: int = SHEET_CHARS) -> str:
         piece = f'{L[key]}: "{value}"' if key == "sample_line" else f"{L[key]}: {value}"
         if len(head) + sum(len(p) + 3 for p in parts) + len(piece) + 3 <= budget:
             parts.append(piece)
-    return head + ("\n  " + " | ".join(parts) if parts else "")
+    text = head + ("\n  " + " | ".join(parts) if parts else "")
+    unknown = [BLOCK_LABELS[b] for b in npc.get("unknown_blocks") or [] if b in BLOCK_LABELS]
+    if unknown:  # descoberta por blocos: sempre entra, fora do orçamento dos campos
+        text += f"\n  {UNKNOWN_LABEL}: {', '.join(unknown)} ({UNKNOWN_RULE})."
+    return text
 
 
 def npc_sheets_brief(npcs: Iterable[dict[str, Any]], *, heading: str = CAST_HEADING, rule: str | None = CAST_RULE,

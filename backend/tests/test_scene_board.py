@@ -39,7 +39,7 @@ PLAYER = "Ilsa Corvalho"  # tests/drafts.py
 def update(**changes) -> str:
     """Resposta do extrator: nada muda, exceto ``changes``."""
     data = {"place": "", "moment": "", "weather": "", "present": [], "left": [], "new_threads": [],
-            "resolved_threads": [], "new_npcs": [], "npc_memories": [], "knowledge": []}
+            "resolved_threads": [], "new_npcs": [], "npc_memories": [], "knowledge": [], "discoveries": []}
     data.update(changes)
     return json.dumps(data, ensure_ascii=False)
 

@@ -14,6 +14,7 @@ import { Button, Composer, Dialog, PERIOD_LABEL, PeriodIcon, PixelIcon, prefersR
 import { ArcsColumn } from "./ArcsColumn";
 import { EditJourneyDialog } from "./EditJourneyDialog";
 import { EventLog } from "./EventLog";
+import { DiaryDialog } from "./DiaryDialog";
 import { FullSheetDialog } from "./FullSheetDialog";
 import { JourneyTopBar, modelReady } from "./JourneyTopBar";
 import { calendarText } from "./journeyText";
@@ -56,7 +57,7 @@ export interface PortraitRetry {
 type Center = "cena" | "aduran" | "log";
 type View = "loading" | "pending" | "cena" | "aduran" | "log" | "readonly";
 type Side = "arcos" | "chat" | "ficha";
-type Modal = "world" | "sheet" | "portrait" | "close" | "menu" | "edit" | "points" | "format" | null;
+type Modal = "world" | "sheet" | "diary" | "portrait" | "close" | "menu" | "edit" | "points" | "format" | null;
 type DraftKey = "cena" | "aduran";
 
 const SIDE_PREFIX = "jornada-col";
@@ -919,6 +920,7 @@ export function JourneyScreen({ info, snapshot, rules, engine, onEngineProblem, 
           portraitUrl={portraitUrl}
           crop={portrait?.crop ?? null}
           onOpenFull={() => setModal("sheet")}
+          onOpenDiary={() => setModal("diary")}
           onPortrait={() => setModal("portrait")}
         />
       </div>
@@ -1019,6 +1021,10 @@ export function JourneyScreen({ info, snapshot, rules, engine, onEngineProblem, 
           crop={portrait?.crop ?? null}
           onPortrait={() => setModal("portrait")}
         />
+      ) : null}
+
+      {character ? (
+        <DiaryDialog open={modal === "diary"} onClose={() => setModal(null)} info={info} characterName={character.name} />
       ) : null}
 
       {character ? (

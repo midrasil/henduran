@@ -20,7 +20,13 @@ export interface DialogProps {
   dismissible?: boolean;
   tone?: "default" | "danger";
   /** `wide` para conteúdos grandes (ficha completa, recorte do retrato). */
-  size?: "default" | "wide";
+  size?: "default" | "wide" | "xl";
+  /** `alertdialog` para confirmações que interrompem (ex.: "Tem certeza?" antes de um spoiler). */
+  role?: "dialog" | "alertdialog";
+  /** Clicar no fundo escurecido fecha, como o Esc (respeita `dismissible`). */
+  closeOnBackdrop?: boolean;
+  /** Classe extra da caixa do diálogo. */
+  className?: string;
   children?: ReactNode;
 }
 
@@ -42,6 +48,9 @@ export function Dialog({
   dismissible = true,
   tone = "default",
   size = "default",
+  role = "dialog",
+  closeOnBackdrop = false,
+  className,
   children,
 }: DialogProps) {
   const ids = useId();
@@ -105,15 +114,15 @@ export function Dialog({
 
   return createPortal(
     <div ref={hostRef} className="dialog-layer">
-      <div className="dialog-backdrop" aria-hidden="true" />
+      <div className="dialog-backdrop" aria-hidden="true" onClick={closeOnBackdrop && dismissible ? onClose : undefined} />
       <div
         ref={boxRef}
-        role="dialog"
+        role={role}
         aria-modal="true"
         aria-labelledby={`${ids}-title`}
         aria-describedby={description ? `${ids}-desc` : undefined}
         tabIndex={-1}
-        className={`dialog dialog--${tone}${size === "wide" ? " dialog--wide" : ""} surface-dark px-frame`}
+        className={`dialog dialog--${tone}${size === "default" ? "" : ` dialog--${size}`} surface-dark px-frame${className ? ` ${className}` : ""}`}
         onKeyDown={onKeyDown}
       >
         <div className="dialog__titlebar">

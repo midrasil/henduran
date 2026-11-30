@@ -459,6 +459,12 @@ const GRIDS = {
     "#......#",
     "#......#",
   ],
+  /** Diário do jogador (09, item 2.9): o caderno do protótipo. */
+  "diary": [".#######", "##.....#", "#.###..#", "#......#", "#.###..#", "#......#", "########", "........"],
+  /** Olho: espiar um bloco escondido da ficha do NPC. */
+  "eye": ["........", "..####..", ".#....#.", "#..##..#", "#..##..#", ".#....#.", "..####..", "........"],
+  /** Olho riscado: esconder de novo. */
+  "eye-off": ["#.......", ".#.###..", "..#...#.", "#..#.#.#", "#.#.#..#", ".#..#..#", "..####.#", ".......#"],
 } as const;
 
 export type PixelIconName = keyof typeof GRIDS;

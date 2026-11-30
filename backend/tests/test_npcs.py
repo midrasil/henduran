@@ -439,8 +439,9 @@ def test_api_diario(make):  # noqa: F811
     assert figure["home_place_id"] == scene["place_id"] and figure["home_place_name"] == scene["place_name"]
     # A ficha completa traz o segredo (a interface o esconde até revelar).
     ficha = call(srv, "GET", f"/journeys/current/npcs/{figure['id']}").json()["npc"]
-    assert ficha["secret_revealed"] is False and "secret" in ficha and ficha["presence"]["name"] == figure["name"]
-    assert not any(k in ficha for k in ("vida", "vontade", "patamar", "attributes", "skills"))
+    assert ficha["discovered"] == [] and ficha["peeked"] == [] and ficha["little_known"] is True
+    assert "secret" in ficha and ficha["presence"]["name"] == figure["name"]
+    assert not any(k in ficha for k in ("vida", "vontade", "patamar", "attributes", "skills", "secret_revealed"))
     import time
 
     deadline = time.monotonic() + 10
@@ -449,9 +450,10 @@ def test_api_diario(make):  # noqa: F811
     knowledge = call(srv, "GET", "/journeys/current/knowledge").json()["subjects"]
     assert [(g["subject"], [i["text"] for i in g["items"]]) for g in knowledge] == [
         ("Moinho", ["Queimou no inverno", "Era do barão"]), ("Estrada", ["Está fechada"])]
-    assert knowledge[0]["items"][0]["origin"] == "ouviu dizer"
+    assert knowledge[0]["items"][0]["origin"] == "ouviu dizer" and knowledge[0]["items"][0]["scene_number"] == 1
     ficha = call(srv, "GET", f"/journeys/current/npcs/{figure['id']}").json()["npc"]
     assert [m["text"] for m in ficha["memories"]] == ["Contou do moinho à personagem"]
+    assert ficha["memories"][0]["scene_number"] == 1
     # Correção do jogador: marca o campo.
     r = call(srv, "PATCH", f"/journeys/current/npcs/{figure['id']}", json={"wants": "Reconstruir o moinho",
                                                                          "attitude": "cordial"})
@@ -462,13 +464,19 @@ def test_api_diario(make):  # noqa: F811
     assert r.status_code == 422 and r.json()["detail"]["code"] == "corpo_invalido"
     r = call(srv, "PATCH", f"/journeys/current/npcs/{figure['id']}", json={})
     assert r.status_code == 422 and r.json()["detail"]["code"] == "nada_a_alterar"
-    # Revelar e esconder o segredo.
-    r = call(srv, "POST", f"/journeys/current/npcs/{figure['id']}/secret", json={"revealed": True})
-    assert r.status_code == 200 and r.json()["npc"]["secret_revealed"] is True
-    r = call(srv, "POST", f"/journeys/current/npcs/{figure['id']}/secret", json={"revealed": "sim"})
-    assert r.status_code == 422
-    assert call(srv, "POST", f"/journeys/current/npcs/{figure['id']}/secret", json={"revealed": False}).json()[
-        "npc"]["secret_revealed"] is False
+    # Espiar e esconder de novo um bloco (só da interface: não é descoberta).
+    r = call(srv, "POST", f"/journeys/current/npcs/{figure['id']}/peek", json={"block": "segredo", "peeked": True})
+    assert r.status_code == 200 and r.json()["npc"]["peeked"] == ["segredo"] and r.json()["npc"]["discovered"] == []
+    assert r.json()["npc"]["little_known"] is True
+    for bad in ({"block": "segredo", "peeked": "sim"}, {"block": "stats", "peeked": True}):
+        r = call(srv, "POST", f"/journeys/current/npcs/{figure['id']}/peek", json=bad)
+        assert r.status_code == 422 and r.json()["detail"]["code"] == "valor_invalido"
+    listed = call(srv, "GET", "/journeys/current/npcs").json()["npcs"]
+    assert next(n for n in listed if n["id"] == figure["id"])["peeked"] == ["segredo"]
+    assert call(srv, "POST", f"/journeys/current/npcs/{figure['id']}/peek",
+                json={"block": "segredo", "peeked": False}).json()["npc"]["peeked"] == []
+    assert call(srv, "POST", f"/journeys/current/npcs/{figure['id']}/secret", json={"revealed": True}).status_code in (
+        404, 405)  # a rota antiga saiu
     for route in ("/journeys/current/npcs/999", "/journeys/current/npcs/abc"):
         r = call(srv, "GET", route)
         assert r.status_code == 404 and r.json()["detail"]["code"] == "npc_nao_encontrado"
@@ -616,3 +624,115 @@ async def test_improvisado_sem_genero_no_texto_usa_o_sorteio_no_perfil_leve(env)
         await close(provider, journey)
         await settle(journey)
         assert provider.npc_calls == []  # leve: o improvisado nasce sem ficha pendente; nada para o Criador
+
+
+# ------------------------------------------------------------------ rodada 2: descoberta por blocos
+def discovery(name: str, block: str) -> dict:
+    return {"name": name, "block": block}
+
+
+def test_extrator_valida_descobertas():
+    new = plan_for().parse(update(
+        new_npcs=[{"name": "Ilka", "role": "viajante"}],
+        discoveries=[discovery("osvaldo", "motivacoes"), discovery("Osvaldo", "motivacoes"), discovery("Ilka", "segredo")],
+    ))
+    assert new["records"]["discoveries"] == [discovery("Osvaldo", "motivacoes"), discovery("Ilka", "segredo")]
+    assert "discoveries" in plan_for().messages[0]["content"] and "Na dúvida, não marque" in plan_for().messages[0]["content"]
+    for changes, reason in (
+        ({"discoveries": [discovery("Gorvak", "segredo")]}, "não é um NPC registrado"),
+        ({"discoveries": [discovery(PLAYER, "segredo")]}, "personagem do jogador"),
+        ({"discoveries": [discovery("Osvaldo", "stats")]}, "deve ser um de"),
+        ({"discoveries": [discovery("Osvaldo", b) for b in ("segredo", "motivacoes", "personalidade", "segredo")]},
+         "mais de 3"),
+        ({"discoveries": [{"name": "Osvaldo"}]}, "exatamente as chaves"),
+    ):
+        with pytest.raises(InvalidProposal) as err:
+            plan_for().parse(update(**changes))
+        assert reason in str(err.value)
+
+
+async def test_descobertas_gravadas_ignoradas_se_repetidas_e_desfeitas_ao_regenerar(env):  # noqa: F811
+    _, _, journeys = env
+    _, summary = create(journeys)
+    with journeys.open_journey(summary.id) as journey:
+        osvaldo = add_npc(journey, "Osvaldo", role="estalajadeiro")
+        sid = open_scene(journey, participants=("Osvaldo",))["id"]
+        provider = FakeNarratorProvider(delay=0, reply="Osvaldo confessa que deve ao barão.", board_completions=[
+            update(discoveries=[discovery("Osvaldo", "segredo")]),
+            update(discoveries=[discovery("Osvaldo", "segredo"), discovery("Osvaldo", "motivacoes")]),
+            update(discoveries=[discovery("Osvaldo", "personalidade")]),
+        ])
+        await reply(provider, journey, "Pergunto da dívida.")
+        await settle(journey, sid)
+        first = npc_store.discoveries(journey.db, osvaldo)
+        assert list(first) == ["segredo"] and first["segredo"]["scene_id"] == sid
+        await reply(provider, journey, "E o que você quer?")
+        await settle(journey, sid)
+        found = npc_store.discoveries(journey.db, osvaldo)
+        assert found["segredo"] == first["segredo"] and set(found) == {"segredo", "motivacoes"}  # repetida: ignorada
+        # Regenerar a última resposta: a descoberta dela some; a da anterior fica.
+        provider.reply = "Osvaldo ri alto e muda de assunto."
+        plan = narration.prepare_redo(journey, store.CHANNEL_SCENE, continuing=False)
+        [e async for e in narration.run_regenerate(provider, journey, plan, asyncio.Event())]
+        await settle(journey, sid)
+        assert set(npc_store.discoveries(journey.db, osvaldo)) == {"segredo", "personalidade"}
+        view = npc_service.npc_view(journey, osvaldo)["npc"]
+        assert [d["block"] for d in view["discovered"]] == ["personalidade", "segredo"]
+        assert view["discovered"][0]["scene_number"] == 1 and view["little_known"] is False
+
+
+async def test_prompt_diz_os_blocos_que_a_personagem_nao_conhece(env):  # noqa: F811
+    _, _, journeys = env
+    _, summary = create(journeys)
+    with journeys.open_journey(summary.id) as journey:
+        osvaldo = add_npc(journey, "Osvaldo")
+        with journey.db.transaction() as tx:
+            npc_store.add_discovery(tx, osvaldo, "motivacoes", scene_id=None, message_id=None, now="t")
+            npc_store.set_peek(tx, osvaldo, "segredo", True, "t")  # espiar não conta como descoberta
+        sid = open_scene(journey, participants=("Osvaldo",))["id"]
+        provider = FakeNarratorProvider(delay=0, reply="Resposta.")
+        await reply(provider, journey, "Olho para o Osvaldo.")
+        system = system_of(provider.stream_calls[-1])
+        line = f"{ctx.UNKNOWN_LABEL}: a personalidade, o segredo"
+        assert line in system[system.index(ctx.CAST_HEADING):]
+        # O Aduran não muda: ficha do citado sem a linha.
+        await reply(provider, journey, "Aduran, quem é o Osvaldo?", channel=store.CHANNEL_OUT)
+        aduran = system_of(provider.stream_calls[-1])
+        assert "- Osvaldo (" in aduran and ctx.UNKNOWN_LABEL not in aduran
+        await settle(journey, sid)
+
+
+def test_jornada_em_0009_migra_o_segredo_revelado_para_espiado(env, monkeypatch):  # noqa: F811
+    import shutil
+
+    from henduran.db import migrations as mig_mod
+
+    paths, _, journeys = env
+    original = mig_mod.MIGRATIONS_ROOT
+    upto9 = paths.root.parent / "sets9"
+    shutil.copytree(original, upto9, ignore=shutil.ignore_patterns("__pycache__"))
+    for later in (upto9 / "journey").glob("*.sql"):
+        if int(later.name[:4]) >= 10:
+            later.unlink()
+    monkeypatch.setattr(mig_mod, "MIGRATIONS_ROOT", upto9)
+    _, summary = create(journeys)
+    with journeys.open_journey(summary.id) as journey:
+        for name, revealed in (("Osvaldo", 1), ("Brina", 0)):
+            journey.db.execute(
+                "INSERT INTO npcs (name, name_key, role, gender, age, origin, secret_revealed, created_at, updated_at) "
+                "VALUES (?, ?, 'x', 'homem', 'adulto', 'elenco', ?, 't', 't')", (name, name.casefold(), revealed))
+    monkeypatch.setattr(mig_mod, "MIGRATIONS_ROOT", original)
+    with journeys.open_journey(summary.id) as journey:
+        assert journey.db.query_one("SELECT MAX(version) FROM schema_migrations")[0] == mig_mod.latest_version("journey")
+        osvaldo = npc_store.find_by_name(journey.db, "Osvaldo")
+        brina = npc_store.find_by_name(journey.db, "Brina")
+        assert npc_store.peeks(journey.db, int(osvaldo["id"])) == ["segredo"]
+        assert npc_store.peeks(journey.db, int(brina["id"])) == []
+        assert npc_store.discoveries(journey.db, int(osvaldo["id"])) == {}  # espiar não é descobrir
+        bad = [
+            f"INSERT INTO npc_discoveries (npc_id, block, created_at) VALUES ({osvaldo['id']}, 'stats', 't')",
+            f"INSERT INTO npc_peeks (npc_id, block, created_at) VALUES ({osvaldo['id']}, 'segredo', 't')",  # repetido
+        ]
+        for sql in bad:
+            with pytest.raises(sqlite3.IntegrityError):
+                journey.db.execute(sql)

@@ -2,6 +2,16 @@
 
 Registro cronológico, cumulativo e conciso da execução do projeto. Este arquivo documenta o que aconteceu; `docs/backlog.md` continua sendo a lista autoritativa e ordenada de pendências.
 
+## 2026-11-30 — `diario-frontend`, rodada 2 dos NPCs (claude, com o dev)
+
+- **Descoberta por blocos e Diário.** Backend: migração `0010` (descobertas por NPC e bloco, com Cena e mensagem; "espiados" separados, com o antigo `secret_revealed` migrado), extrator do Quadro com `discoveries` (até 3 por turno, desfeitas ao regenerar), linha "a personagem ainda não conhece: …" nas fichas do Narrador da Cena, rota `POST /npcs/{id}/peek` no lugar de `/secret`. Frontend: botão Diário no cabeçalho da Ficha e `DiaryDialog` (Anotações, O que sei, NPCs que conheço com Narrativa e Stats "ainda não definido"), blocos escondido, espiado e descoberto, popup "Tem certeza?".
+- **Decisões do responsável:** ficha no estilo Hidden Door, com personalidade e voz, motivações e segredo escondidos até serem descobertos na Cena (detectados pelo extrator); sem edição da ficha nesta rodada (vem depois, com acréscimo ao protótipo).
+- **Decisões do dev, registradas:** voz no bloco personalidade; "Cena N" pelo número da Cena; anotações e espiar não esperam a narração; coluna `secret_revealed` mantida sem uso; o visual segue a Ficha completa do app (Fechar no rodapé).
+- Arquivos: `backend/henduran/db/migrations/journey/0010_npc_discoveries.sql`, `storage/npcs.py`, `narrative/board.py`, `narrative/context.py`, `services/npcs.py`, `services/scene_board.py`, `api/app.py`, `providers/fake.py`, testes; `app/src/api/diary.ts`, `app/src/screens/journey/DiaryDialog.*`, `SheetSummary.tsx`, `JourneyScreen.tsx`, `app/src/ui/Dialog/`, `app/src/ui/icons.tsx`; docs (`09-tela-da-jornada.md` 2.9, ADR-078, `modelo-de-dados-jogo.md`, `backend/README.md`).
+- Validação: backend 879 passando e 1 pulado; `npm run typecheck` limpo; frontend 426 passando e 2 falhas por tempo que passam isoladas (teste instável da Nova Jornada e um da leitura com movimento reduzido); testes do Diário (7) conferidos pelo planejador; capturas lado a lado com o protótipo no Edge headless. Não verificado no Tauri nem com modelo real.
+- Entrega: [PR #65](https://github.com/midrasil/henduran/pull/65) (empilhado sobre o PR #64), branch `feat/diario-frontend`.
+- Executor: Claude (planejador) e dev
+
 ## 2026-11-30 — `npcs-diario` rodada 1 (claude, com o dev)
 
 - **NPCs, memórias e "O que sei", só backend.** O motor monta o elenco da Cena (até 3: participantes, os do lugar e os sorteados por tabela, com semente); o agente **Criador de NPCs** escreve a ficha narrativa em segundo plano, com reserva por tabela; o extrator do Quadro, na mesma chamada, registra os improvisados (com gênero quando o texto diz), as memórias dos NPCs e o "O que sei", desfeitos ao regenerar; cancelar em vez de esperar 5 s; fichas dos presentes no prompt da Cena e lista e fichas dos citados para o Aduran; medição em log; `agents_profile`; API do Diário (NPCs, ficha, edição, segredo, "O que sei", anotações).

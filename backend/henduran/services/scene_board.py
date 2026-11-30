@@ -423,6 +423,11 @@ def _apply_records(
     for item in records.get("knowledge", []):
         npc_store.add_knowledge(tx, item["subject"], item["text"], item["origin"], scene_id=job.scene_id,
                                 message_id=job.message_id, now=now)
+    for item in records.get("discoveries", []):
+        npc = npc_store.find_by_name(tx, item["name"])
+        if npc is not None:  # já descoberto: add_discovery não muda nada
+            npc_store.add_discovery(tx, int(npc["id"]), item["block"], scene_id=job.scene_id,
+                                    message_id=job.message_id, now=now)
     for person in present:
         npc = None if person.get("is_player") else npc_store.find_by_name(tx, person["name"])
         if npc is not None:
