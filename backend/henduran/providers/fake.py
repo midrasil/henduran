@@ -37,7 +37,9 @@ DEFAULT_SCENE_SUMMARY = {"summary": "Resumo de teste do provedor falso: a Cena c
 BOARD_SCHEMA_TITLE = "quadro_da_cena"  # henduran.narrative.board.SCHEMA_TITLE
 BOARD_NO_CHANGE = {
     "place": "", "moment": "", "weather": "", "present": [], "left": [], "new_threads": [], "resolved_threads": [],
+    "new_npcs": [], "npc_memories": [], "knowledge": [],
 }
+NPC_SCHEMA_TITLE = "criador_de_npc"  # henduran.narrative.npc_maker.SCHEMA_TITLE
 DEFAULT_PLACE_NAME = "Lugar de teste"
 
 
@@ -112,6 +114,17 @@ def improve_completion(messages: list[ChatMessage]) -> str:
     return text if text[-1] in '.!?…"”*' else f"{text}."
 
 
+def npc_completion(messages: list[ChatMessage]) -> dict:
+    """Ficha válida do Criador de NPCs, com o nome e o papel sorteados (lidos do pedido)."""
+    from henduran.narrative.npc_maker import LABEL_NPC, default_sheet
+
+    user = next((m.get("content", "") for m in messages if LABEL_NPC in m.get("content", "")), "")
+    user = user.split(LABEL_NPC, 1)[-1]
+    name = re.search(r"^Nome: (.+)$", user, re.MULTILINE)
+    role = re.search(r"^Papel: (.+)$", user, re.MULTILINE)
+    return default_sheet(name.group(1).strip() if name else "Sem nome", role.group(1).strip() if role else "morador")
+
+
 def default_completion(json_schema: dict | None, messages: list[ChatMessage] | None = None, number: int = 1) -> str:
     """JSON válido para os esquemas conhecidos (Cena inicial, proposta do Aduran, resumo ou preenchimento); sem esquema, um texto fixo."""
     if str((json_schema or {}).get("title", "")).startswith("preenchimento"):
@@ -120,6 +133,8 @@ def default_completion(json_schema: dict | None, messages: list[ChatMessage] | N
         return json.dumps({"text": improve_completion(messages or [])}, ensure_ascii=False)
     if (json_schema or {}).get("title") == BOARD_SCHEMA_TITLE:
         return json.dumps(BOARD_NO_CHANGE, ensure_ascii=False)
+    if (json_schema or {}).get("title") == NPC_SCHEMA_TITLE:
+        return json.dumps(npc_completion(messages or []), ensure_ascii=False)
     properties = (json_schema or {}).get("properties", {})
     if "summary" in properties:
         return json.dumps(DEFAULT_SCENE_SUMMARY, ensure_ascii=False)
@@ -141,7 +156,9 @@ class FakeNarratorProvider(NarratorProvider):
     O extrator do Quadro da Cena (esquema ``quadro_da_cena``, ADR-078) roda em segundo plano
     depois das respostas da Cena; para não disputar os roteiros acima, ele tem a fila e o
     registro próprios: ``board_completions`` (str, ou um chamável ``(mensagens) -> str``;
-    esgotada, devolve uma atualização vazia, que não muda nada) e ``board_calls``.
+    esgotada, devolve uma atualização vazia, que não muda nada) e ``board_calls``. O Criador de
+    NPCs (esquema ``criador_de_npc``, ADR-080) também: ``npc_completions`` (esgotada, uma ficha
+    válida com o nome e o papel do pedido) e ``npc_calls``.
     """
 
     name = "fake"
@@ -154,6 +171,7 @@ class FakeNarratorProvider(NarratorProvider):
         completions: Iterable[str] = (),
         propose: bool = False,
         board_completions: Iterable[str | Callable[[list[ChatMessage]], str]] = (),
+        npc_completions: Iterable[str | Callable[[list[ChatMessage]], str]] = (),
     ) -> None:
         if delay < 0:
             raise ValueError("delay não pode ser negativo")
@@ -164,6 +182,8 @@ class FakeNarratorProvider(NarratorProvider):
         self.complete_calls: list[tuple[list[ChatMessage], dict | None]] = []
         self.board_completions: deque[str | Callable[[list[ChatMessage]], str]] = deque(board_completions)
         self.board_calls: list[list[ChatMessage]] = []
+        self.npc_completions: deque[str | Callable[[list[ChatMessage]], str]] = deque(npc_completions)
+        self.npc_calls: list[list[ChatMessage]] = []
         self._proposals = 0
 
     @property
@@ -206,6 +226,13 @@ class FakeNarratorProvider(NarratorProvider):
             await asyncio.sleep(0)
             if self.board_completions:
                 item = self.board_completions.popleft()
+                return item(messages) if callable(item) else item
+            return default_completion(json_schema, messages)
+        if (json_schema or {}).get("title") == NPC_SCHEMA_TITLE:
+            self.npc_calls.append([dict(m) for m in messages])  # type: ignore[misc]
+            await asyncio.sleep(0)
+            if self.npc_completions:
+                item = self.npc_completions.popleft()
                 return item(messages) if callable(item) else item
             return default_completion(json_schema, messages)
         self.complete_calls.append(([dict(m) for m in messages], json_schema))  # type: ignore[misc]

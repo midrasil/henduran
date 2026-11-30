@@ -18,6 +18,9 @@ Guarda apenas:
 - ``skills_enabled``: ids das skills ativadas pelo jogador (``sistema/<pasta>`` ou
   ``importada/<pasta>``; ver ``henduran.ai.skills``). Ativar define só a disponibilidade;
   todas começam desativadas.
+- ``agents_profile``: perfil dos agentes internos do motor (ADR-080, item 4): ``completo``
+  (padrão) ou ``leve`` (o Criador de NPCs não roda; as fichas saem só das tabelas). A escolha
+  automática pelo hardware e a opção na tela ainda não existem.
 
 Cada preferência é uma linha (``key``, ``value`` em JSON, ``updated_at``). Valor
 inválido no banco é ignorado com aviso (vale o padrão). As leituras saem de uma
@@ -47,6 +50,7 @@ from henduran.paths import InvalidIdError, validate_id
 log = logging.getLogger("henduran.settings")
 
 ENGINE_VARIANTS = ("vulkan", "cpu")
+AGENTS_PROFILES = ("completo", "leve")
 DEFAULTS: dict[str, Any] = {
     "active_model": None,
     "context_size": 4096,
@@ -56,6 +60,7 @@ DEFAULTS: dict[str, Any] = {
     "hidden_models": [],
     "model_options": {},
     "skills_enabled": [],
+    "agents_profile": "completo",
 }
 # Chaves que podem vir do settings.json antigo (anterior ao banco).
 LEGACY_KEYS = ("active_model", "context_size", "engine_variant", "model_folders")
@@ -127,6 +132,10 @@ def _validate(key: str, value: Any) -> Any:
             if item not in out_skills:
                 out_skills.append(item)
         return out_skills
+    if key == "agents_profile":
+        if value not in AGENTS_PROFILES:
+            raise ValueError(f"agents_profile deve ser um de {AGENTS_PROFILES}")
+        return value
     raise KeyError(f"preferência desconhecida: {key}")
 
 

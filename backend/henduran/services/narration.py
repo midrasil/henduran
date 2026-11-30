@@ -40,13 +40,25 @@ Regras:
 - **Quadro da Cena** (ADR-078, fatia 1; :mod:`henduran.services.scene_board`): o Narrador da
   Cena o recebe no fim do contexto. Depois de cada resposta ``concluida`` no canal da Cena
   (abertura, responder, regenerar e continuar), o extrator o atualiza em segundo plano,
-  sem segurar a resposta; a próxima resposta espera a atualização pendente até 5 s. Regenerar
-  usa o Quadro de antes da resposta refeita e, ao trocá-la, o restaura e roda o extrator de novo.
+  sem segurar a resposta. Regenerar usa o Quadro de antes da resposta refeita e, ao trocá-la,
+  o restaura (com os NPCs, memórias e fatos que ela registrou) e roda o extrator de novo.
+- **Agentes em segundo plano** (ADR-080): cada geração do Narrador (inclusive a do Aduran) começa
+  **cancelando** a atualização pendente do Quadro e o Criador de NPCs (nada da tarefa cancelada é
+  gravado) e, ao terminar, os retoma: o extrator cobre a resposta que ficou sem atualização. Durante
+  a Cena, por turno do jogador, o extrator é o único agente além do Narrador; o Criador de NPCs só
+  roda na troca de Cena (abertura ou aceite da Cena, encerramento, ou Fora de Cena sem Cena aberta),
+  e os improvisados ficam com a ficha por tabela até lá. ``agents_profile`` (``completo`` ou
+  ``leve``) vem das configurações do app; no leve, o Criador não roda.
+- **Elenco da Cena** (ADR-080; :mod:`henduran.services.npcs`): ao preparar a Cena (inicial ou aceita),
+  o motor monta o elenco por código antes da narração; a abertura recebe as fichas, e a transação que
+  abre a Cena grava os NPCs novos e os põe no Quadro inicial. O Narrador da Cena recebe as fichas dos
+  NPCs presentes no Quadro; o Aduran, a lista de todos e a ficha dos citados.
 """
 
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import functools
 import logging
 import random
@@ -61,6 +73,7 @@ from henduran.narrative.calendar import date_view
 from henduran.narrative.periods import DAY_PERIODS
 from henduran.narrative.tones import TONES_BY_ID, Tone, draw_tone
 from henduran.providers.base import ChatMessage, NarratorProvider, ProviderUnavailable
+from henduran.services import npcs as npc_service
 from henduran.services import scene_board as board_service
 from henduran.storage import events as event_store
 from henduran.storage import places as place_store
@@ -72,6 +85,8 @@ from henduran.storage.journeys import OpenJourney
 log = logging.getLogger("henduran.services")
 
 PLAYER_MESSAGE_MAX = 4000
+PROFILE_FULL = board_service.PROFILE_FULL
+ADURAN_MENTION_MESSAGES = 6  # mensagens recentes do Aduran em que se procuram nomes de NPCs
 
 Event = tuple[str, dict[str, Any]]
 T = TypeVar("T")
@@ -230,6 +245,7 @@ async def _propose(
     """Pede a proposta de Cena ao Aduran, valida, grava como pendente e devolve a forma pública."""
     state = await asyncio.to_thread(load_state, journey)
     history = await asyncio.to_thread(store.recent_messages, journey.db, store.CHANNEL_OUT, None, ctx.RECENT_MESSAGES)
+    roster, mentioned = await asyncio.to_thread(_aduran_npcs, journey, [m["content"] for m in history])
     messages = ctx.aduran_proposal_context(
         world=state.world,
         character=state.character,
@@ -241,6 +257,8 @@ async def _propose(
         date=state.date,
         replacing=replacing,
         description=state.meta.get("description"),
+        roster=roster,
+        mentioned=mentioned,
     )
     parse = functools.partial(engine.parse_aduran_proposal, known=state.place_names)
 
@@ -311,8 +329,28 @@ async def run_opening(
     cancel: asyncio.Event,
     *,
     rng: random.Random | None = None,
+    agents_profile: str = PROFILE_FULL,
 ) -> AsyncIterator[Event]:
     """Gera a Cena inicial. Só grava no fim, numa transação; cancelada ou com erro, nada fica gravado."""
+    await _pause_agents(journey, None)
+    try:
+        async with contextlib.aclosing(_opening(provider, journey, plan, cancel, rng=rng,
+                                                 agents_profile=agents_profile)) as inner:
+            async for event in inner:
+                yield event
+    finally:
+        _resume_agents(provider, journey, None, agents_profile, catch_up=False, scene_change=True)
+
+
+async def _opening(
+    provider: NarratorProvider,
+    journey: OpenJourney,
+    plan: OpeningPlan,
+    cancel: asyncio.Event,
+    *,
+    rng: random.Random | None,
+    agents_profile: str,
+) -> AsyncIterator[Event]:
     tone: Tone = draw_tone(rng)
     state = plan.state
     proposal_messages = ctx.opening_proposal_context(
@@ -351,6 +389,14 @@ async def run_opening(
     }
     yield "scene", {"scene": engine.public_scene(proposed, state.world)}
 
+    cast = await asyncio.to_thread(
+        npc_service.plan_cast,
+        journey,
+        participants=proposal.participants,
+        place_id=plan.place_id,
+        place_type=(plan.place or {}).get("type"),
+        profile=agents_profile,
+    )
     narration_messages = ctx.opening_narration_context(
         world=state.world,
         character=state.character,
@@ -358,6 +404,7 @@ async def run_opening(
         tone=tone,
         date=state.date,
         description=state.meta.get("description"),
+        npcs=cast.sheets,
     )
     filt = _MarkerFilter()
     async for event in _stream_tokens(provider, narration_messages, cancel, filt):
@@ -379,8 +426,9 @@ async def run_opening(
         opening_tone=tone.id,
         narration=narration,
         place_name=(plan.place or {}).get("name"),
+        cast=npc_service.cast_writer(cast),
     )
-    await _update_board(provider, journey, int(scene["id"]), message)
+    await _update_board(provider, journey, int(scene["id"]), message, agents_profile)
     yield "done", {
         "reason": "completed",
         "mode": store.MODE_SCENE,
@@ -479,8 +527,10 @@ def reply_context(journey: OpenJourney, plan: ReplyPlan, *, before_id: int | Non
             if before_id is None
             else board_service.board_before(journey, state.scene, before_id)
         )
-        return ctx.chat_context(scene=state.scene, history=history, board=board, **common)
+        npcs = npc_service.present_sheets(journey, board, limit=ctx.SHEETS_MAX)
+        return ctx.chat_context(scene=state.scene, history=history, board=board, npcs=npcs, **common)
     history = store.recent_messages(journey.db, store.CHANNEL_OUT, None, ctx.RECENT_MESSAGES, before_id=before_id)
+    roster, mentioned = _aduran_npcs(journey, [m["content"] for m in history])
     reference = state.scene  # Cena aberta: o Aduran a recebe só como referência
     reference_messages = (
         store.recent_messages(journey.db, store.CHANNEL_SCENE, int(reference["id"]), ctx.SCENE_REFERENCE_MESSAGES)
@@ -493,8 +543,18 @@ def reply_context(journey: OpenJourney, plan: ReplyPlan, *, before_id: int | Non
         current_place=state.current_place,
         scene_reference=reference,
         scene_reference_messages=reference_messages,
+        roster=roster,
+        mentioned=mentioned,
         **common,
     )
+
+
+def _aduran_npcs(journey: OpenJourney, texts: list[str]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """A lista de NPCs e as fichas completas dos citados nas últimas mensagens do canal do Aduran."""
+    roster = npc_service.roster(journey)
+    if not roster:
+        return [], []
+    return roster, npc_service.mentioned_sheets(journey, texts[-ADURAN_MENTION_MESSAGES:], limit=ctx.SHEETS_MAX)
 
 
 def save_reply(journey: OpenJourney, plan: ReplyPlan, text: str, status: str) -> dict[str, Any] | None:
@@ -511,16 +571,57 @@ def save_reply(journey: OpenJourney, plan: ReplyPlan, text: str, status: str) ->
 
 
 async def _update_board(
-    provider: NarratorProvider, journey: OpenJourney, scene_id: int | None, message: dict[str, Any] | None
+    provider: NarratorProvider,
+    journey: OpenJourney,
+    scene_id: int | None,
+    message: dict[str, Any] | None,
+    profile: str = PROFILE_FULL,
 ) -> None:
-    """Agenda a atualização do Quadro da Cena pela resposta concluída (nunca falha a resposta)."""
+    """Agenda a atualização do Quadro da Cena pela resposta concluída (nunca falha a resposta).
+
+    Durante a Cena, o extrator é o único agente do turno (ADR-080, item 4): o Criador de NPCs não é
+    retomado aqui; os improvisados ganham a ficha na troca de Cena."""
     if scene_id is None or message is None or message.get("status") != store.STATUS_DONE:
         return
     try:
         if await asyncio.to_thread(board_service.due, journey, scene_id):
-            board_service.schedule(provider, journey, scene_id, message)
+            board_service.schedule(provider, journey, scene_id, message, profile=profile)
     except Exception:  # noqa: BLE001 — o Quadro nunca afeta a resposta do Narrador
         log.exception("não foi possível agendar a atualização do Quadro da Cena")
+
+
+async def _pause_agents(journey: OpenJourney, scene_id: int | None) -> bool:
+    """Uma geração do Narrador vai começar: cancela os agentes em segundo plano (ADR-080).
+
+    ``True`` se havia uma atualização do Quadro pendente (ela é refeita depois)."""
+    try:
+        preempted = await board_service.preempt(journey, scene_id)
+        await npc_service.preempt(journey)
+        return preempted
+    except Exception:  # noqa: BLE001 — os agentes nunca afetam a resposta do Narrador
+        log.exception("não foi possível cancelar os agentes em segundo plano")
+        return False
+
+
+def _resume_agents(
+    provider: NarratorProvider,
+    journey: OpenJourney,
+    scene_id: int | None,
+    profile: str,
+    *,
+    catch_up: bool,
+    scene_change: bool,
+) -> None:
+    """A geração terminou: refaz a atualização cancelada (se nenhuma resposta nova a cobriu) e, só na
+    troca de Cena (abertura de uma Cena, ou sem Cena aberta), retoma o Criador de NPCs. Durante a Cena,
+    por turno do jogador, o extrator é o único agente além do Narrador (ADR-080, item 4). Só agenda."""
+    try:
+        if catch_up:
+            board_service.catch_up(provider, journey, scene_id, profile=profile)
+        if scene_change:
+            npc_service.resume(provider, journey, profile)
+    except Exception:  # noqa: BLE001
+        log.exception("não foi possível retomar os agentes em segundo plano")
 
 
 def _restore_board(journey: OpenJourney, plan: RedoPlan) -> None:
@@ -535,10 +636,34 @@ def _restore_board(journey: OpenJourney, plan: RedoPlan) -> None:
 
 
 async def run_reply(
-    provider: NarratorProvider, journey: OpenJourney, plan: ReplyPlan, cancel: asyncio.Event
+    provider: NarratorProvider,
+    journey: OpenJourney,
+    plan: ReplyPlan,
+    cancel: asyncio.Event,
+    *,
+    agents_profile: str = PROFILE_FULL,
 ) -> AsyncIterator[Event]:
     """Gera e grava a resposta do Narrador no canal da mensagem do jogador."""
-    await board_service.wait_pending(journey, plan.scene_id)
+    open_id = plan.scene_id if plan.scene_id is not None else plan.open_scene_id  # o Aduran também cancela
+    preempted = await _pause_agents(journey, open_id)
+    done: list[bool] = []
+    try:
+        async with contextlib.aclosing(_reply(provider, journey, plan, cancel, agents_profile, done)) as inner:
+            async for event in inner:
+                yield event
+    finally:
+        _resume_agents(provider, journey, open_id, agents_profile, catch_up=preempted and not done,
+                       scene_change=open_id is None)
+
+
+async def _reply(
+    provider: NarratorProvider,
+    journey: OpenJourney,
+    plan: ReplyPlan,
+    cancel: asyncio.Event,
+    agents_profile: str,
+    done: list[bool],
+) -> AsyncIterator[Event]:
     messages = await asyncio.to_thread(reply_context, journey, plan)
     filt = _MarkerFilter()
     try:
@@ -563,7 +688,9 @@ async def run_reply(
     if not text.strip() and not propose:
         raise NarrationFailed("generation_failed", "O Narrador não respondeu. Tente de novo.")
     saved = await asyncio.to_thread(save_reply, journey, plan, text, store.STATUS_DONE)
-    await _update_board(provider, journey, plan.scene_id, saved)
+    if saved is not None and plan.scene_id is not None:
+        done.append(True)
+    await _update_board(provider, journey, plan.scene_id, saved, agents_profile)
     if propose:
         async for event in _proposal_events(provider, journey, cancel):
             yield event
@@ -610,6 +737,7 @@ def redo_context(journey: OpenJourney, plan: RedoPlan) -> list[ChatMessage]:
     assert scene is not None
     tone = TONES_BY_ID.get(scene.get("opening_tone") or "")
     previous = [s for s in state.previous if int(s["id"]) < int(scene["id"])]
+    board = board_service.current_board(journey, scene)
     return ctx.opening_narration_context(
         world=state.world,
         character=state.character,
@@ -620,6 +748,7 @@ def redo_context(journey: OpenJourney, plan: RedoPlan) -> list[ChatMessage]:
         date=state.date,
         initial=scene.get("opening_tone") is not None,
         description=state.meta.get("description"),
+        npcs=npc_service.present_sheets(journey, board, limit=ctx.SHEETS_MAX),
     )
 
 
@@ -635,10 +764,34 @@ def _replace_target(journey: OpenJourney, plan: RedoPlan, content: str, status: 
 
 
 async def run_regenerate(
-    provider: NarratorProvider, journey: OpenJourney, plan: RedoPlan, cancel: asyncio.Event
+    provider: NarratorProvider,
+    journey: OpenJourney,
+    plan: RedoPlan,
+    cancel: asyncio.Event,
+    *,
+    agents_profile: str = PROFILE_FULL,
 ) -> AsyncIterator[Event]:
     """Gera outra resposta no lugar da última do Narrador; só a troca quando a nova tem texto."""
-    await board_service.wait_pending(journey, plan.reply.scene_id)
+    open_id = plan.reply.scene_id if plan.reply.scene_id is not None else plan.reply.open_scene_id
+    preempted = await _pause_agents(journey, open_id)
+    done: list[bool] = []
+    try:
+        async with contextlib.aclosing(_regenerate(provider, journey, plan, cancel, agents_profile, done)) as inner:
+            async for event in inner:
+                yield event
+    finally:
+        _resume_agents(provider, journey, open_id, agents_profile, catch_up=preempted and not done,
+                       scene_change=open_id is None)
+
+
+async def _regenerate(
+    provider: NarratorProvider,
+    journey: OpenJourney,
+    plan: RedoPlan,
+    cancel: asyncio.Event,
+    agents_profile: str,
+    done: list[bool],
+) -> AsyncIterator[Event]:
     messages = await asyncio.to_thread(redo_context, journey, plan)
     filt = _MarkerFilter()
 
@@ -672,7 +825,9 @@ async def run_regenerate(
         raise NarrationFailed("generation_failed", "O Narrador não respondeu; a resposta anterior foi mantida.")
     message = await asyncio.to_thread(_replace_target, journey, plan, content, store.STATUS_DONE)
     await asyncio.to_thread(_restore_board, journey, plan)
-    await _update_board(provider, journey, plan.reply.scene_id, message)
+    if plan.reply.scene_id is not None:
+        done.append(True)
+    await _update_board(provider, journey, plan.reply.scene_id, message, agents_profile)
     if found and plan.reply.allow_proposal:
         async for event in _proposal_events(provider, journey, cancel):
             yield event
@@ -692,10 +847,34 @@ def _separator(previous: str, addition: str) -> str:
 
 
 async def run_continue(
-    provider: NarratorProvider, journey: OpenJourney, plan: RedoPlan, cancel: asyncio.Event
+    provider: NarratorProvider,
+    journey: OpenJourney,
+    plan: RedoPlan,
+    cancel: asyncio.Event,
+    *,
+    agents_profile: str = PROFILE_FULL,
 ) -> AsyncIterator[Event]:
     """Continua a última resposta do Narrador, anexando o texto novo à mesma mensagem."""
-    await board_service.wait_pending(journey, plan.reply.scene_id)
+    open_id = plan.reply.scene_id if plan.reply.scene_id is not None else plan.reply.open_scene_id
+    preempted = await _pause_agents(journey, open_id)
+    done: list[bool] = []
+    try:
+        async with contextlib.aclosing(_continue(provider, journey, plan, cancel, agents_profile, done)) as inner:
+            async for event in inner:
+                yield event
+    finally:
+        _resume_agents(provider, journey, open_id, agents_profile, catch_up=preempted and not done,
+                       scene_change=open_id is None)
+
+
+async def _continue(
+    provider: NarratorProvider,
+    journey: OpenJourney,
+    plan: RedoPlan,
+    cancel: asyncio.Event,
+    agents_profile: str,
+    done: list[bool],
+) -> AsyncIterator[Event]:
     base = await asyncio.to_thread(redo_context, journey, plan)
     previous = plan.target["content"]
     messages = ctx.continue_messages(base, previous)
@@ -736,7 +915,9 @@ async def run_continue(
     if not addition.strip():
         raise NarrationFailed("generation_failed", "O Narrador não continuou a resposta; ela foi mantida.")
     message = await asyncio.to_thread(keep, store.STATUS_DONE, addition)
-    await _update_board(provider, journey, plan.reply.scene_id, message)  # a resposta inteira, como nova
+    if plan.reply.scene_id is not None:
+        done.append(True)
+    await _update_board(provider, journey, plan.reply.scene_id, message, agents_profile)  # a resposta inteira
     if found and plan.reply.allow_proposal:
         async for event in _proposal_events(provider, journey, cancel):
             yield event
@@ -802,14 +983,43 @@ def prepare_accept(journey: OpenJourney) -> AcceptPlan:
 
 
 async def run_accept(
-    provider: NarratorProvider, journey: OpenJourney, plan: AcceptPlan, cancel: asyncio.Event
+    provider: NarratorProvider,
+    journey: OpenJourney,
+    plan: AcceptPlan,
+    cancel: asyncio.Event,
+    *,
+    agents_profile: str = PROFILE_FULL,
 ) -> AsyncIterator[Event]:
     """Abre a Cena da proposta pendente. Só grava no fim; cancelada ou com erro, a proposta continua pendente."""
+    await _pause_agents(journey, None)
+    try:
+        async with contextlib.aclosing(_accept(provider, journey, plan, cancel, agents_profile)) as inner:
+            async for event in inner:
+                yield event
+    finally:
+        _resume_agents(provider, journey, None, agents_profile, catch_up=False, scene_change=True)
+
+
+async def _accept(
+    provider: NarratorProvider, journey: OpenJourney, plan: AcceptPlan, cancel: asyncio.Event, agents_profile: str
+) -> AsyncIterator[Event]:
     state = plan.state
     proposed = engine.public_scene(plan.scene, state.world, plan.places) or {}
     if plan.scene["place_id"] == _NEW_PLACE_REF:
         proposed["place_id"] = None
     yield "scene", {"scene": proposed, "proposal": engine.public_proposal(plan.proposal, state.world, state.places)}
+    known_place = plan.scene["place_id"] != _NEW_PLACE_REF
+    place = next((p for p in plan.places if p.get("id") == plan.scene["place_id"]), None) or engine.find_place(
+        state.world, state.places, plan.scene["place_id"]
+    )
+    cast = await asyncio.to_thread(
+        npc_service.plan_cast,
+        journey,
+        participants=plan.scene["participants"],
+        place_id=plan.scene["place_id"] if known_place else None,
+        place_type=(place or {}).get("type"),
+        profile=agents_profile,
+    )
     messages = ctx.opening_narration_context(
         world=state.world,
         character=state.character,
@@ -820,6 +1030,7 @@ async def run_accept(
         date=state.date,
         initial=False,
         description=state.meta.get("description"),
+        npcs=cast.sheets,
     )
     filt = _MarkerFilter()
     async for event in _stream_tokens(provider, messages, cancel, filt):
@@ -841,8 +1052,9 @@ async def run_accept(
         narration=narration,
         world_place_ids=world_ids,
         names=state.place_names,
+        cast=npc_service.cast_writer(cast),
     )
-    await _update_board(provider, journey, int(scene["id"]), message)
+    await _update_board(provider, journey, int(scene["id"]), message, agents_profile)
     after = await asyncio.to_thread(load_state, journey)
     yield "done", {
         "reason": "completed",
@@ -898,8 +1110,27 @@ def prepare_close(journey: OpenJourney) -> ClosePlan:
     return ClosePlan(state=state, scene=state.scene, history=history)
 
 
-async def run_close(provider: NarratorProvider, journey: OpenJourney, plan: ClosePlan) -> dict[str, Any]:
-    """Pede o resumo, valida e encerra a Cena. Devolve ``{mode, scene}`` (a Cena encerrada)."""
+async def run_close(
+    provider: NarratorProvider, journey: OpenJourney, plan: ClosePlan, *, agents_profile: str = PROFILE_FULL
+) -> dict[str, Any]:
+    """Pede o resumo, valida e encerra a Cena. Devolve ``{mode, scene}`` (a Cena encerrada).
+
+    Troca de Cena (ADR-080, item 4): antes do resumo, os agentes em segundo plano são cancelados (a
+    atualização pendente do Quadro de uma Cena que vai fechar não serve mais); encerrada a Cena, o Criador
+    de NPCs escreve as fichas pendentes (inclusive as dos improvisados dela). Se o encerramento falhar, a
+    Cena continua e só a atualização do Quadro é refeita."""
+    scene_id = int(plan.scene["id"])
+    preempted = await _pause_agents(journey, scene_id)
+    try:
+        result = await _close(provider, journey, plan)
+    except BaseException:
+        _resume_agents(provider, journey, scene_id, agents_profile, catch_up=preempted, scene_change=False)
+        raise
+    _resume_agents(provider, journey, None, agents_profile, catch_up=False, scene_change=True)
+    return result
+
+
+async def _close(provider: NarratorProvider, journey: OpenJourney, plan: ClosePlan) -> dict[str, Any]:
     messages = ctx.summary_context(
         world=plan.state.world,
         character=plan.state.character,

@@ -79,6 +79,7 @@ from henduran.narrative import improve as improve_engine
 from henduran.narrative.scene import ProposalRejected
 from henduran.rules.creation import creation_catalog, preview_derived, validate_character
 from henduran.services import narration
+from henduran.services import npcs as npc_service
 from henduran.services import portrait as portraits
 from henduran.services import scene_board
 from henduran.services.return_points import ReturnPoints, auto_save
@@ -234,6 +235,9 @@ STORAGE_STATUS = {
     "imagem_grande_demais": 413,
     "retrato_ausente": 404,
     "retrato_falhou": 500,
+    # Diário: NPCs e anotações (ADR-078, item 6; ADR-080)
+    "npc_nao_encontrado": 404,
+    "anotacao_nao_encontrada": 404,
 }
 
 # Limite do corpo das rotas de Nova Jornada (o conteúdo do Mundo tem até 256 KB).
@@ -1300,6 +1304,13 @@ def create_app(
         except (StorageError, DatabaseError) as exc:
             raise storage_error(exc) from exc
 
+    def agents_profile() -> str:
+        """Perfil dos agentes internos (ADR-080, item 4) nas configurações do app; padrão ``completo``."""
+        store = journeys.settings if journeys is not None else None
+        if store is None and engine is not None:
+            store = engine.settings
+        return npc_service.check_profile(None if store is None else store.get("agents_profile"))
+
     async def start_stream(prepare: Callable, run: Callable) -> StreamingResponse:
         """Reserva a geração da Jornada, confere as pré-condições (``prepare``) e devolve o SSE de ``run``."""
         journey = current_journey()
@@ -1337,7 +1348,8 @@ def create_app(
         return await start_stream(
             narration.prepare_opening,
             lambda journey, plan, cancel: with_scene_start_point(
-                narration.run_opening(provider, journey, plan, cancel, rng=rng), journey),
+                narration.run_opening(provider, journey, plan, cancel, rng=rng, agents_profile=agents_profile()),
+                journey),
         )
 
     @app.post("/journeys/current/messages", dependencies=auth)
@@ -1354,7 +1366,8 @@ def create_app(
             raise invalid(exc.code, str(exc), [{"field": "channel", "code": exc.code, "message": str(exc)}]) from exc
         return await start_stream(
             lambda journey: narration.prepare_reply(journey, body["content"], channel),
-            lambda journey, plan, cancel: narration.run_reply(provider, journey, plan, cancel),
+            lambda journey, plan, cancel: narration.run_reply(provider, journey, plan, cancel,
+                                                              agents_profile=agents_profile()),
         )
 
     @app.post("/journeys/current/messages/regenerate", dependencies=auth)
@@ -1362,7 +1375,8 @@ def create_app(
         channel = await read_channel(request)
         return await start_stream(
             lambda journey: narration.prepare_redo(journey, channel, continuing=False),
-            lambda journey, plan, cancel: narration.run_regenerate(provider, journey, plan, cancel),
+            lambda journey, plan, cancel: narration.run_regenerate(provider, journey, plan, cancel,
+                                                                   agents_profile=agents_profile()),
         )
 
     @app.post("/journeys/current/messages/continue", dependencies=auth)
@@ -1370,7 +1384,8 @@ def create_app(
         channel = await read_channel(request)
         return await start_stream(
             lambda journey: narration.prepare_redo(journey, channel, continuing=True),
-            lambda journey, plan, cancel: narration.run_continue(provider, journey, plan, cancel),
+            lambda journey, plan, cancel: narration.run_continue(provider, journey, plan, cancel,
+                                                                 agents_profile=agents_profile()),
         )
 
     @app.post("/journeys/current/scene/close", dependencies=auth)
@@ -1379,7 +1394,7 @@ def create_app(
         generation_id, _ = reserve(journey.id)
         try:
             plan = await asyncio.to_thread(narration.prepare_close, journey)
-            result = await narration.run_close(provider, journey, plan)
+            result = await narration.run_close(provider, journey, plan, agents_profile=agents_profile())
             store, _ = need_journeys()
             await asyncio.to_thread(auto_save, store, journey.id, journey.db, "Fim da Cena")
             return result
@@ -1401,7 +1416,8 @@ def create_app(
     async def journeys_proposal_accept() -> StreamingResponse:
         return await start_stream(
             narration.prepare_accept,
-            lambda journey, plan, cancel: with_scene_start_point(narration.run_accept(provider, journey, plan, cancel), journey),
+            lambda journey, plan, cancel: with_scene_start_point(
+                narration.run_accept(provider, journey, plan, cancel, agents_profile=agents_profile()), journey),
         )
 
     @app.post("/journeys/current/proposal/reroll", dependencies=auth)
@@ -1462,6 +1478,80 @@ def create_app(
     async def journeys_scene_board() -> dict:
         """Quadro da Cena aberta (ADR-078, fatia 1): só leitura. ``{scene_id: null, board: null}`` Fora de Cena."""
         return await read_view(scene_board.board_view)
+
+    # ------------------------------------------------- Diário: NPCs, "O que sei" e anotações (ADR-078, item 6; ADR-080)
+    def record_id_of(raw: str, code: str, message: str) -> int:
+        if not raw.isdigit() or len(raw) > 18:
+            raise _http_error(code, message, 404)
+        return int(raw)
+
+    def npc_id_of(raw: str) -> int:
+        return record_id_of(raw, "npc_nao_encontrado", "NPC não encontrado.")
+
+    def note_id_of(raw: str) -> int:
+        return record_id_of(raw, "anotacao_nao_encontrada", "Anotação não encontrada.")
+
+    async def diary_write(work: Callable, *args) -> dict:
+        """Escrita do Diário: exclusiva na Jornada, como as outras escritas da tela (409 durante a narração)."""
+        journey = current_journey()
+        try:
+            return await exclusive(journey.id, work, journey, *args)
+        except npc_service.DiaryInvalid as exc:
+            raise invalid(exc.code, str(exc), exc.errors) from exc
+        except (StorageError, DatabaseError) as exc:
+            raise storage_error(exc) from exc
+
+    @app.get("/journeys/current/npcs", dependencies=auth)
+    async def journeys_npcs(filter: str = "todos") -> dict:  # noqa: A002 — nome do parâmetro da rota
+        """NPCs do Diário: ``filter`` ``todos``, ``nesta_cena`` (presentes no Quadro da Cena aberta) ou ``fora_da_cena``."""
+        try:
+            return await read_view(npc_service.npcs_view, filter)
+        except npc_service.DiaryInvalid as exc:
+            raise invalid(exc.code, str(exc), exc.errors) from exc
+
+    @app.get("/journeys/current/npcs/{npc_id}", dependencies=auth)
+    async def journeys_npc(npc_id: str) -> dict:
+        """A ficha narrativa completa; o segredo vem sempre, com ``secret_revealed`` (a interface o esconde)."""
+        return await read_view(npc_service.npc_view, npc_id_of(npc_id))
+
+    @app.patch("/journeys/current/npcs/{npc_id}", dependencies=auth)
+    async def journeys_npc_edit(npc_id: str, request: Request) -> dict:
+        """Correção da ficha pelo jogador; cada campo enviado fica marcado como corrigido."""
+        number = npc_id_of(npc_id)
+        body = await read_json(request, npc_service.npc_store.EDITABLE_FIELDS)
+        return await diary_write(npc_service.edit_npc, number, body)
+
+    @app.post("/journeys/current/npcs/{npc_id}/secret", dependencies=auth)
+    async def journeys_npc_secret(npc_id: str, request: Request) -> dict:
+        """``{revealed: true|false}``: revela ou esconde o segredo no Diário."""
+        number = npc_id_of(npc_id)
+        body = await read_json(request, ("revealed",))
+        return await diary_write(npc_service.set_secret, number, body.get("revealed"))
+
+    @app.get("/journeys/current/knowledge", dependencies=auth)
+    async def journeys_knowledge() -> dict:
+        """"O que sei": o que a personagem descobriu, agrupado por assunto."""
+        return await read_view(npc_service.knowledge_view)
+
+    @app.get("/journeys/current/notes", dependencies=auth)
+    async def journeys_notes() -> dict:
+        return await read_view(npc_service.notes_view)
+
+    @app.post("/journeys/current/notes", dependencies=auth)
+    async def journeys_note_create(request: Request) -> JSONResponse:
+        body = await read_json(request, ("text", "npc_id"))
+        result = await diary_write(npc_service.create_note, body)
+        return JSONResponse(result, status_code=201)
+
+    @app.patch("/journeys/current/notes/{note_id}", dependencies=auth)
+    async def journeys_note_edit(note_id: str, request: Request) -> dict:
+        number = note_id_of(note_id)
+        body = await read_json(request, ("text", "npc_id"))
+        return await diary_write(npc_service.update_note, number, body)
+
+    @app.delete("/journeys/current/notes/{note_id}", dependencies=auth)
+    async def journeys_note_delete(note_id: str) -> dict:
+        return await diary_write(npc_service.delete_note, note_id_of(note_id))
 
     @app.get("/journeys/current/events", dependencies=auth)
     async def journeys_events(scene_id: str | None = None) -> dict:
