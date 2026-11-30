@@ -711,9 +711,12 @@ const ICONS = {
   next: ["....#...", "....##..", "#######.", "########", "#######.", "....##..", "....#...", "........"],
   book: [".#######", "#.#....#", "#.#.##.#", "#.#....#", "#.#.##.#", "#.#....#", ".#######", "........"],
   user: ["..####..", ".######.", ".######.", "..####..", ".######.", "########", "########", "########"],
-  globe: ["..####..", ".#.##.#.", "#.####.#", "########", "########", "#.####.#", ".#.##.#.", "..####.."],
+  globe: ["..####..", ".#.##.#.", "#..##..#", "########", "#..##..#", ".#.##.#.", "..####..", "........"],
   spark: ["...##...", "...##...", "..####..", "########", "########", "..####..", "...##...", "...##..."],
   warn: ["...##...", "...##...", "..####..", "..#..#..", ".#.##.#.", ".#.##.#.", "########", "........"],
+  search: [".####...", "#....#..", "#....#..", "#....#..", ".####...", "....##..", ".....##.", "......##"],
+  filter: ["########", ".######.", "..####..", "...##...", "...##...", "...##...", "...##...", "........"],
+  down: ["........", "........", "##....##", ".##..##.", "..####..", "...##...", "........", "........"],
   scroll: ["..######", ".#.....#", ".#.###.#", "..#...#.", "..#.#.#.", "..#...#.", ".#######", "#......."],
 };
 function icon(n) {
@@ -1346,6 +1349,7 @@ function updateRte(onlyState) {
   if (onlyState) return;
   const cnt = $(".rte-count"); if (cnt) { const w = wordCount(S.form.history), ch = stripTags(S.form.history).length; cnt.textContent = `${plural(w, "palavra", "palavras")} · ${ch}/4000 caracteres`; cnt.classList.toggle("over", ch > 4000); }
 }
+document.addEventListener("click", (e) => { if (M.fmenu && !e.target.closest(".fwrap")) { M.fmenu = false; if (M.tab === "meus") renderBody(); } });
 document.addEventListener("input", (e) => {
   const t = e.target;
   if (t.dataset.rte !== undefined) { S.form.history = t.innerHTML; updateRte(); softRefresh(); return; }
@@ -1406,6 +1410,7 @@ render(false);
 "use strict";
 const HW = { gpu: "NVIDIA GeForce RTX 3060", vram: 12, ram: 32, cpu: "AMD Ryzen 5 5600", os: "Windows 11" };
 const QNOTE = { Q2_K: "Qualidade baixa. Só se não couber outra.", Q3_K_M: "Qualidade razoável, bem leve.", Q4_K_M: "Bom equilíbrio. A escolha mais comum.", Q5_K_M: "Qualidade alta, um pouco maior.", Q6_K: "Qualidade muito alta, grande.", Q8_0: "Quase sem perda, o maior." };
+const fitOf = (gb) => (gb * 1.12 <= HW.vram ? "gpu" : gb <= HW.ram * 0.6 ? "cpu_lento" : "pesado_demais");
 const FIT = { gpu: ["Cabe na placa", "ok"], cpu_lento: ["Roda na CPU, lento", "warn"], pesado_demais: ["Pesado demais para este PC", "bad"] };
 const mkModels = () => [
   { id: "m1", name: "Qwen2.5-7B-Instruct", quant: "Q4_K_M", gb: 4.7, fit: "gpu", src: "app", hidden: false, layers: 29 },
@@ -1415,9 +1420,11 @@ const mkModels = () => [
   { id: "m5", name: "Llama-3.3-70B-Instruct", quant: "Q4_K_M", gb: 42.5, fit: "pesado_demais", src: "app", hidden: true, layers: 81 },
 ];
 const SUGGEST = [
-  { id: "bartowski/Qwen2.5-7B-Instruct-GGUF", name: "Qwen2.5 7B Instruct", quant: "Q4_K_M", gb: 4.7, why: "Cabe com folga na sua placa de 12 GB.", lic: "Apache-2.0" },
-  { id: "bartowski/Meta-Llama-3.1-8B-Instruct-GGUF", name: "Llama 3.1 8B Instruct", quant: "Q4_K_M", gb: 4.9, why: "Boa em português; cabe na placa.", lic: "Licença Llama 3.1" },
-  { id: "bartowski/gemma-2-9b-it-GGUF", name: "Gemma 2 9B It", quant: "Q4_K_M", gb: 5.8, why: "Escrita fluida; cabe na placa.", lic: "Licença Gemma" },
+  { id: "bartowski/Mistral-Nemo-Instruct-2407-GGUF", name: "Mistral Nemo 12B Instruct", quant: "Q4_K_M", gb: 7.5, why: "Boa em português; cabe na placa.", lic: "Apache-2.0" },
+  { id: "bartowski/Qwen2.5-14B-Instruct-GGUF", name: "Qwen2.5 14B Instruct", quant: "Q4_K_M", gb: 9.0, why: "Mais capaz que o 7B; ainda cabe.", lic: "Apache-2.0" },
+  { id: "bartowski/phi-4-GGUF", name: "Phi 4 14B", quant: "Q4_K_M", gb: 9.1, why: "Raciocínio forte para o tamanho.", lic: "MIT" },
+  { id: "bartowski/gemma-2-27b-it-GGUF", name: "Gemma 2 27B It", quant: "Q4_K_M", gb: 16.6, why: "Escrita fluida; roda na CPU, lento.", lic: "Licença Gemma" },
+  { id: "bartowski/Llama-3.3-70B-Instruct-GGUF", name: "Llama 3.3 70B Instruct", quant: "Q4_K_M", gb: 42.5, why: "Muito capaz, mas pesado demais para este PC.", lic: "Licença Llama 3.3" },
 ];
 const REPOS = [
   { id: "bartowski/Qwen2.5-7B-Instruct-GGUF", dl: 412000, likes: 311, lic: "Apache-2.0", tags: ["Instruct", "GGUF"], upd: "há 2 meses" },
@@ -1454,28 +1461,90 @@ function say(msg) { M.toast = msg; paintToast(); clearTimeout(say.t); say.t = se
 function paintToast() { $("#toast").innerHTML = M.toast ? `<div class="toast" role="status">${icon("spark")}<span>${esc(M.toast)}</span><button class="btn sm ghost" data-m="toastx" aria-label="Fechar">${icon("x")}</button></div>` : ""; }
 
 /* ---------------------------------------------------------------- casca */
-function renderHead() { $("#head").innerHTML = statusBar(); }
+function renderHead() {
+  $("#head").innerHTML = `<div class="seal">${icon("spark").replace('class="px ic"', 'class="px"')}</div><div class="titles"><h2>Modelos</h2></div>${statusBar()}`;
+}
 function renderFoot() {} function renderRail() {} function renderChrome() { renderHead(); renderProto(); }
 function statusBar() {
   const e = M.engine, lm = loadedModel(), sel = M.models.find((m) => m.id === M.selected);
-  const eng = !e.installed ? `<span class="srow"><span class="led off"></span>Motor não instalado</span><small>Baixe o motor de IA (cerca de 40 MB, conferido por SHA-256).</small><button class="btn sm primary" data-m="engine-dl">Baixar o motor</button>`
-    : e.state === "downloading" ? `<span class="srow"><span class="led warn"></span>Baixando o motor… ${e.progress}%</span><div class="bar2"><i style="width:${e.progress}%"></i></div>`
-    : e.state === "error" ? `<span class="srow"><span class="led bad"></span>O motor teve um erro</span><small>${esc(e.error)}</small><span class="btns"><button class="btn sm" data-m="engine-log">Ver o log</button><button class="btn sm primary" data-m="engine-restart">Tentar de novo</button></span>`
-    : `<span class="srow"><span class="led ${e.state === "ready" ? "ok" : e.state === "starting" ? "warn pulse" : "off"}"></span>${e.state === "ready" ? "Motor pronto" : e.state === "starting" ? "Carregando o modelo…" : "Motor parado"}</span><small>${e.variant === "vulkan" ? "Vulkan (usa a placa de vídeo)" : "CPU"} · versão ${e.version}</small>${e.state === "ready" ? `<button class="btn sm" data-m="engine-stop">Parar o motor</button>` : ""}`;
-  const nar = lm && e.state === "ready" ? `<b>${esc(lm.name)}</b><small>${esc(lm.quant)} · ${gbText(lm.gb)} · carregado</small><button class="btn sm" data-m="unload">Descarregar</button>`
-    : sel ? `<b>${esc(sel.name)}</b><small>Selecionado, ainda não carregado.</small><button class="btn sm primary" data-m="load" data-id="${sel.id}" ${e.installed ? "" : "disabled"}>Carregar</button>`
-    : `<b>Nenhum modelo</b><small>Escolha ou baixe um modelo para o Narrador responder.</small>`;
-  return `<div class="sbar"><div class="sbox"><h4>Este PC</h4><b>${HW.gpu}</b><small>${HW.vram} GB de memória de vídeo · ${HW.ram} GB de RAM</small><small>${HW.cpu} · ${HW.os}</small></div>
-    <div class="sbox"><h4>Motor de IA</h4>${eng}</div><div class="sbox"><h4>Narrador</h4>${nar}</div></div>`;
+  const eng = !e.installed ? `<span class="srow"><span class="led off"></span>Motor não instalado</span><button class="btn sm primary" data-m="engine-dl">Baixar o motor</button>`
+    : e.state === "downloading" ? `<span class="srow"><span class="led warn"></span>Baixando o motor… ${e.progress}%</span><div class="bar2 inl"><i style="width:${e.progress}%"></i></div>`
+    : e.state === "error" ? `<span class="srow"><span class="led bad"></span>Erro no motor</span><small title="${esc(e.error)}">${esc(e.error)}</small><button class="btn sm" data-m="engine-log">Ver o log</button><button class="btn sm primary" data-m="engine-restart">Tentar de novo</button>`
+    : `<span class="srow"><span class="led ${e.state === "ready" ? "ok" : e.state === "starting" ? "warn pulse" : "off"}"></span>${e.state === "ready" ? "Motor pronto" : e.state === "starting" ? "Carregando o modelo…" : "Motor parado"}</span><small>${e.variant === "vulkan" ? "Vulkan" : "CPU"} · ${e.version}</small>${e.state === "ready" ? `<button class="btn sm" data-m="engine-stop">Parar</button>` : ""}`;
+  const nar = lm && e.state === "ready" ? `<b>${esc(lm.name)}</b><small>${esc(lm.quant)} · ${gbText(lm.gb)}</small><button class="btn sm" data-m="unload">Descarregar</button>`
+    : sel ? `<b>${esc(sel.name)}</b><small>selecionado</small><button class="btn sm primary" data-m="load" data-id="${sel.id}" ${e.installed ? "" : "disabled"}>Carregar</button>`
+    : `<b>Nenhum modelo</b><small>escolha ou baixe um</small>`;
+  return `<div class="sbar"><div class="sg" title="${esc(HW.gpu)} · ${esc(HW.cpu)} · ${esc(HW.os)}"><small>${esc(HW.gpu.replace("NVIDIA GeForce ", ""))} · ${HW.vram} GB · ${HW.ram} GB RAM</small></div><div class="sg">${eng}</div><div class="sg">${nar}</div></div>`;
 }
 function tabsBar() {
-  const T = [["meus", "Modelos", 0], ["skills", "Skills", skActive()], ["pc", "Procurar neste PC", 0], ["down", "Downloads", activeDl()]];
+  const T = [["meus", "Modelos", 0], ["skills", "Skills", skActive()]];
   return `<div class="wtabs" role="tablist">${T.map(([k, l, n]) => `<button class="wtab" role="tab" aria-selected="${M.tab === k}" data-m="tab" data-k="${k}">${l}${n ? `<span class="badge ${k === "down" ? "gold" : "plain"}">${n}</span>` : ""}</button>`).join("")}</div>`;
 }
 function renderBody() {
   const b = $("#body"); b.classList.add("fill");
-  const pane = M.tab === "meus" ? paneModelos() : M.tab === "skills" ? paneSkills() : M.tab === "pc" ? panePc() : paneDown();
-  b.innerHTML = `<div class="wcol mod"><section class="wcard"><div class="wtabs-wrap">${tabsBar()}</div><div class="wpane modpane" role="tabpanel">${pane}</div></section></div>`;
+  if (M.tab === "down") { M.tab = "meus"; M.repo = null; }
+  if (M.tab === "pc") { M.tab = "meus"; if (!S.dialog || S.dialog.type !== "pc") { S.dialog = { type: "pc" }; M.scan = M.scan || null; setTimeout(renderDialog, 0); } }
+  if (M.repo && !S.dialog) { S.dialog = { type: "repo" }; setTimeout(renderDialog, 0); }
+  if (M.filter === "meus") M.filter = "todos";
+  const solo = (inner) => `<div class="wcol"><section class="wcard"><div class="wpane modpane" role="tabpanel">${inner}</div></section></div>`;
+  const main = M.tab === "skills" ? viewSkills() : viewModelos();
+  b.innerHTML = `<div class="mwrap"><div class="mtabs">${tabsBar()}</div><div class="mmain">${main}</div></div>`;
+}
+/* Lista à esquerda e detalhes à direita, na linguagem da tela de Mundos (13-mundos.md). */
+function detailCard(title, chips, body, actions) {
+  return `<div class="wcol"><section class="wcard"><div class="whead"><div class="wrow"><h3 class="skh">${title}</h3>${actions ? `<div class="wact">${actions}</div>` : ""}</div>${chips ? `<div class="wmeta">${chips}</div>` : ""}</div><div class="wpane modpane" role="tabpanel">${body}</div></section></div>`;
+}
+function modelDetail(m) {
+  const isLoaded = M.loaded === m.id && M.engine.state === "ready", isSel = M.selected === m.id;
+  const chips = `<span class="tag">${esc(m.quant)}</span><span class="tag">${gbText(m.gb)}</span>${fitBadge(m.fit)}${isLoaded ? `<span class="tag on">Carregado</span>` : isSel ? `<span class="tag sel">Selecionado</span>` : ""}${m.src === "extra" ? `<span class="tag">Pasta extra</span>` : ""}`;
+  const acts = `${isLoaded ? `<button class="btn" data-m="unload">Descarregar</button>` : `<button class="btn primary" data-m="load" data-id="${m.id}" ${M.engine.installed && m.fit !== "pesado_demais" ? "" : "disabled"} title="${m.fit === "pesado_demais" ? "Pesado demais para este PC" : "Ajusta contexto e camadas na placa"}">Carregar…</button>`}
+    <button class="btn" data-m="hide" data-id="${m.id}">${m.hidden ? "Mostrar" : "Ocultar"}</button>${m.src === "extra" ? "" : `<button class="btn danger" data-m="del" data-id="${m.id}">Apagar</button>`}`;
+  const body = `${qual(m.quant)}${m.src === "extra" ? `<p class="rsmall">Pasta: <b>${esc(m.folder)}</b>. O Henduran não apaga modelos de pastas extras.</p>` : ""}${m.hidden ? `<p class="help">Oculto da lista principal.</p>` : ""}`;
+  return detailCard(esc(m.name), chips, body, acts);
+}
+function dhead(title, chips, acts) {
+  return `<div class="dhead"><div class="wrow"><h3 class="skh">${title}</h3>${acts ? `<div class="wact">${acts}</div>` : ""}</div>${chips ? `<div class="wmeta">${chips}</div>` : ""}</div>`;
+}
+function modelInner(m) {
+  const isLoaded = M.loaded === m.id && M.engine.state === "ready", isSel = M.selected === m.id;
+  const chips = `<span class="tag">${esc(m.quant)}</span><span class="tag">${gbText(m.gb)}</span>${fitBadge(m.fit)}${isLoaded ? `<span class="tag on">Carregado</span>` : isSel ? `<span class="tag sel">Selecionado</span>` : ""}${m.src === "extra" ? `<span class="tag">Pasta extra</span>` : ""}${m.hidden ? `<span class="tag">Oculto</span>` : ""}`;
+  const acts = `${isLoaded ? `<button class="btn" data-m="unload">Descarregar</button>` : `<button class="btn primary" data-m="load" data-id="${m.id}" ${M.engine.installed && m.fit !== "pesado_demais" ? "" : "disabled"} title="${m.fit === "pesado_demais" ? "Pesado demais para este PC" : "Ajusta contexto e camadas na placa"}">Carregar…</button>`}
+    <button class="btn" data-m="hide" data-id="${m.id}" title="${m.hidden ? "Volta a aparecer na lista" : "Esconde da lista sem apagar o arquivo"}">${m.hidden ? "Mostrar" : "Ocultar"}</button>${m.src === "extra" ? "" : `<button class="btn danger" data-m="del" data-id="${m.id}">Apagar</button>`}`;
+  return dhead(esc(m.name), chips, acts) + `${qual(m.quant)}${m.src === "extra" ? `<p class="rsmall">Pasta: <b>${esc(m.folder)}</b>. O Henduran não apaga modelos de pastas extras.</p>` : ""}`;
+}
+function paneLib() {
+  const dls = M.downloads.filter((d) => d.state !== "done");
+  const vis = M.models.filter((m) => !m.hidden), hid = M.models.filter((m) => m.hidden);
+  const list = M.showHidden ? vis.concat(hid) : vis;
+  const dlCard = (d) => `<div class="mcard"><div class="mtop"><div class="mname"><b>${esc(d.name)}</b><span class="tag ${d.state === "error" ? "bad" : ""}">${DL[d.state]}</span></div><div class="mmeta">${gbText(d.total)}${d.speed ? ` · ${d.speed}` : ""}</div></div>
+    <div class="bar2"><i style="width:${d.prog}%"></i></div>${d.err ? `<small class="qn warnx">${icon("warn")} ${esc(d.err)}</small>` : ""}
+    <div class="macts">${d.state === "downloading" || d.state === "verifying" || d.state === "queued" ? `<button class="btn sm" data-m="dlcancel" data-id="${d.id}">Cancelar</button>` : `<button class="btn sm primary" data-m="dlretry" data-id="${d.id}">Retomar</button><button class="btn sm ghost" data-m="dlrm" data-id="${d.id}">Remover da lista</button>`}</div></div>`;
+  const lf = M.libFilter || "todos";
+  const body = (lf === "baixados" ? [] : dls.map(dlCard)).concat(lf === "baixando" ? [] : list.map((m) => modelCard(m))).join("");
+  return body ? `<div class="mlist">${body}</div>` : `<p class="help">${lf === "todos" ? "Nada por aqui ainda. Baixe uma sugestão da lista ou use <b>Carregar do computador</b> para achar modelos que você já tem." : lf === "baixando" ? "Nenhum download em andamento." : "Nenhum modelo baixado ainda."}</p>`;
+}
+function viewModelos() {
+  if (!M.models.length && !M.results && !M.repo && M.filter === "todos" && !M.q && !M.downloads.length) return `<div class="wcol"><section class="wcard"><div class="wpane modpane" role="tabpanel">${paneModelos()}</div></section></div>`;
+  if (M.filter === "baixar") M.filter = "todos";
+  const FL = M.fl, q = norm(M.q), hidN = M.models.filter((m) => m.hidden).length;
+  const capOk = (fit) => !fit || FL.cap === "qualquer" || (FL.cap === "esconder" ? fit !== "pesado_demais" : fit === "gpu");
+  const have = new Set(M.models.map((m) => norm(m.name)));
+  const sugs = (M.results ? M.results.map((r) => ({ ...r, fit: null })) : SUGGEST.filter((x) => !have.has(norm(x.name))).map((x) => ({ ...x, fit: fitOf(x.gb) }))).filter((x) => (!q || M.results || norm(x.name).includes(q)) && capOk(x.fit));
+  const rrow = (x) => `<button class="wi" role="option" aria-selected="false" data-m="repo" data-id="${esc(x.id)}"><b>${esc(M.results ? x.id : x.name)}</b><span>${M.results ? `${x.dl.toLocaleString("pt-BR")} downloads · ${esc(x.lic)}${x.warn ? " · sem licença informada" : ""}` : `${esc(x.quant)} · ${gbText(x.gb)} · ${FIT[x.fit][0]}`}</span></button>`;
+  const rows = sugs.length ? sugs.map(rrow).join("") : `<p class="help wempty">${q ? `Nada combina com “${esc(M.q)}”.` : "Nada com este filtro."}</p>`;
+  const nAct = (FL.cap !== "qualquer" ? 1 : 0) + (M.showHidden ? 1 : 0);
+  const opt = (g, k, l) => `<button class="fopt" role="menuitemradio" aria-checked="${FL[g] === k}" data-m="fset" data-g="${g}" data-k="${k}"><i class="dot"></i>${l}</button>`;
+  const fmenu = M.fmenu ? `<div class="fmenu" role="menu" aria-label="Filtros">
+      <p class="fh">Capacidade deste PC</p>${opt("cap", "qualquer", "Qualquer modelo")}${opt("cap", "esconder", "Esconder os pesados demais para este PC")}${opt("cap", "placa", "Só os que cabem na placa de vídeo")}
+      ${hidN ? `<p class="fh">Downloads</p><button class="fopt" role="menuitemcheckbox" aria-checked="${!!M.showHidden}" data-m="showhid"><i class="dot sq"></i>Mostrar modelos ocultos (${hidN})</button>` : ""}
+      <button class="btn sm ghost fclear" data-m="fclear" ${nAct ? "" : "disabled"}>Limpar filtros</button></div>` : "";
+  const left = `<aside class="gen sec">
+    <div class="sline"><div class="sbox2"><span class="sico">${icon("search")}</span><input data-mi="q" aria-label="Buscar modelos" value="${esc(M.q)}" placeholder="Buscar modelos…" autocomplete="off">${M.q ? `<button class="sclr" data-m="qclear" aria-label="Limpar a busca" title="Limpar">${icon("x")}</button>` : ""}</div><button class="btn ibtn fbtn ${nAct ? "act" : ""}" data-m="fmenu" aria-haspopup="menu" aria-expanded="${!!M.fmenu}" aria-label="Filtros" title="Filtros">${icon("filter")}${nAct ? `<span class="badge gold">${nAct}</span>` : ""}</button><button class="btn primary ibtn" data-m="search" aria-label="Buscar online" title="Buscar online (Hugging Face; só repositórios públicos com .gguf)" ${M.busy ? "disabled" : ""}>${M.busy ? '<span class="spin"></span>' : icon("globe")}</button>${fmenu}</div>
+    <div class="wlist" role="listbox" aria-label="Modelos para baixar">${rows}</div>
+    <p class="rsmall">${M.results ? "Resultados da busca." : "Sugestões para este PC."} Nada é baixado sozinho.</p></aside>`;
+  const an = activeDl(), n = M.models.filter((m) => !m.hidden).length;
+  const right = `<div class="wcol"><section class="wcard"><div class="whead"><div class="wrow"><h3 class="skh">Downloads</h3><div class="wact">${[["todos", "Todos", M.downloads.filter((d) => d.state !== "done").length + M.models.filter((m) => M.showHidden || !m.hidden).length], ["baixando", "Baixando", M.downloads.filter((d) => d.state !== "done").length], ["baixados", "Baixados", M.models.filter((m) => M.showHidden || !m.hidden).length]].map(([k, l, c]) => `<button class="chip2 ${(M.libFilter || "todos") === k ? "on" : ""}" aria-pressed="${(M.libFilter || "todos") === k}" data-m="libf" data-k="${k}">${l} <b>${c}</b></button>`).join("")}<button class="btn primary" data-m="pcopen" title="Procura arquivos .gguf neste computador e usa o modelo de onde ele está">${icon("dice")} Carregar do computador</button></div></div><div class="wmeta"><span class="rsmall">${plural(n, "modelo baixado", "modelos baixados")}${an ? ` · ${plural(an, "baixando agora", "baixando agora")}` : ""}</span></div></div><div class="wpane modpane" role="tabpanel">${paneLib()}</div></section></div>`;
+  return `<div class="world mdl2">${left}${right}</div>`;
 }
 function render() { renderChrome(); renderBody(); }
 
@@ -1483,8 +1552,8 @@ function render() { renderChrome(); renderBody(); }
 function modelCard(m) {
   const isLoaded = M.loaded === m.id && M.engine.state === "ready", isSel = M.selected === m.id;
   const badges = `${isLoaded ? `<span class="tag on">Carregado</span>` : isSel ? `<span class="tag sel">Selecionado</span>` : ""}${m.src === "extra" ? `<span class="tag">Pasta extra</span>` : ""}`;
-  return `<div class="mcard ${isLoaded ? "loaded" : ""}"><div class="mtop"><div class="mname"><b>${esc(m.name)}</b>${badges}</div><div class="mmeta">${esc(m.quant)} · ${gbText(m.gb)} · ${fitBadge(m.fit)}</div></div>
-    ${qual(m.quant)}${m.src === "extra" ? `<small class="qn">${esc(m.folder)}</small>` : ""}
+  return `<div class="mcard ${isLoaded ? "loaded" : ""} ${M.mdSel === m.id ? "pick" : ""}" id="mc-${m.id}"><div class="mtop"><div class="mname"><b>${esc(m.name)}</b>${badges}</div><div class="mmeta">${esc(m.quant)} · ${gbText(m.gb)} · ${fitBadge(m.fit)}</div></div>
+    ${qual(m.quant)}${m.src === "extra" ? `<small class="qn">Caminho: ${esc(m.folder)}</small>` : ""}
     <div class="macts">${isLoaded ? `<button class="btn sm" data-m="unload">Descarregar</button>` : `<button class="btn sm primary" data-m="load" data-id="${m.id}" ${M.engine.installed && m.fit !== "pesado_demais" ? "" : "disabled"} title="${m.fit === "pesado_demais" ? "Pesado demais para este PC" : ""}">Carregar…</button>`}
       <button class="btn sm" data-m="hide" data-id="${m.id}">${m.hidden ? "Mostrar na lista" : "Ocultar"}</button>
       ${m.src === "extra" ? `<span class="hint">O Henduran não apaga modelos de pastas extras.</span>` : `<button class="btn sm danger" data-m="del" data-id="${m.id}">Apagar do disco</button>`}</div></div>`;
@@ -1506,7 +1575,7 @@ function repoView() {
   const r = REPOS.find((x) => x.id === M.repo) || { id: M.repo, lic: "Apache-2.0", warn: false };
   return `<button class="btn sm" data-m="back">${icon("back")} Voltar à lista</button><div class="sub"><h4>${esc(r.id)}</h4></div>
     <p class="rsmall">Licença: <b>${esc(r.lic)}</b>${r.warn ? " · confira com cuidado" : ""}. Confira a licença antes de usar o modelo. Espaço livre em C:\\ : 184 GB.</p>
-    <div class="flist">${FILES.map(([q, g, f]) => { const have = q === "Q4_K_M" && M.repo === REPOS[0].id; return `<div class="frow col"><div class="mtop"><div class="mname"><b>${q}</b>${q === "Q4_K_M" ? `<span class="tag on">Recomendado</span>` : ""}${have ? `<span class="tag sel">Você já tem</span>` : ""}</div><div class="mmeta">${gbText(g)} · ${fitBadge(f)}</div></div>${qual(q)}<div class="macts">${have ? `<button class="btn sm" data-m="back">Ver em Meus modelos</button>` : `<button class="btn sm primary" data-m="dl" data-q="${q}" data-g="${g}">Baixar</button><span class="hint">Verificação SHA-256 disponível</span>`}</div></div>`; }).join("")}</div>`;
+    <div class="flist">${FILES.map(([q, g, f]) => { const have = q === "Q4_K_M" && M.repo === REPOS[0].id; return `<div class="frow col"><div class="mtop"><div class="mname"><b>${q}</b>${q === "Q4_K_M" ? `<span class="tag on">Recomendado</span>` : ""}${have ? `<span class="tag sel">Você já tem</span>` : ""}</div><div class="mmeta">${gbText(g)} · ${fitBadge(f)}</div></div>${qual(q)}<div class="macts">${have ? `<button class="btn sm" data-m="back">Ver em Downloads</button>` : `<button class="btn sm primary" data-m="dl" data-q="${q}" data-g="${g}">Baixar</button><span class="hint">Verificação SHA-256 disponível</span>`}</div></div>`; }).join("")}</div>`;
 }
 function paneModelos() {
   if (!M.models.length && !M.results && !M.repo && M.filter === "todos" && !M.q) {
@@ -1552,7 +1621,7 @@ function paneDown() {
   return `<div class="tbar"><p class="help">${plural(activeDl(), "download ativo", "downloads ativos")}. Os arquivos ficam na pasta de modelos do Henduran.</p><span class="tbtns"><button class="btn sm" data-m="clear">Limpar concluídos</button></span></div>
     <div class="flist">${M.downloads.map((d) => `<div class="frow col"><div class="mtop"><div class="mname"><b>${esc(d.name)}</b><span class="tag ${d.state === "done" ? "on" : d.state === "error" ? "bad" : ""}">${DL[d.state]}</span></div><div class="mmeta">${gbText(d.total)}${d.speed ? ` · ${d.speed}` : ""}</div></div>
       ${d.state !== "done" || true ? `<div class="bar2"><i style="width:${d.prog}%"></i></div>` : ""}${d.err ? `<small class="qn warnx">${icon("warn")} ${esc(d.err)}</small>` : ""}${d.state === "done" ? `<small class="qn">${d.verified ? "SHA-256 conferido." : "Sem SHA-256 publicado: o arquivo não pôde ser conferido."}</small>` : ""}
-      <div class="macts">${d.state === "downloading" ? `<button class="btn sm" data-m="dlcancel" data-id="${d.id}">Cancelar</button>` : d.state === "interrupted" || d.state === "error" ? `<button class="btn sm primary" data-m="dlretry" data-id="${d.id}">Retomar</button><button class="btn sm ghost" data-m="dlrm" data-id="${d.id}">Remover da lista</button>` : `<button class="btn sm" data-m="tab" data-k="meus">Ver em Meus modelos</button>`}</div></div>`).join("")}</div>`;
+      <div class="macts">${d.state === "downloading" ? `<button class="btn sm" data-m="dlcancel" data-id="${d.id}">Cancelar</button>` : d.state === "interrupted" || d.state === "error" ? `<button class="btn sm primary" data-m="dlretry" data-id="${d.id}">Retomar</button><button class="btn sm ghost" data-m="dlrm" data-id="${d.id}">Remover da lista</button>` : `<span class="hint">Está em Instalados.</span>`}</div></div>`).join("")}</div>`;
 }
 
 /* ----------------------------------------------------------------- diálogos */
@@ -1570,10 +1639,20 @@ function renderDialog() {
       <div class="acts"><button class="btn" data-m="dclose">Cancelar</button><button class="btn primary" data-m="doload" data-id="${m.id}">Carregar</button></div>`;
   } else if (d.type === "del") {
     body = `<h3 id="dt">Apagar ${esc(m.name)} do disco?</h3><p class="dlgp">Isto apaga o arquivo (${gbText(m.gb)}) e não pode ser desfeito. Você pode baixá-lo de novo depois.</p><div class="acts"><button class="btn" data-m="dclose">Cancelar</button><button class="btn danger" data-m="dodel" data-id="${m.id}">Apagar do disco</button></div>`;
+  } else if (d.type === "repo") {
+    const r = REPOS.find((x) => x.id === M.repo) || { id: M.repo };
+    body = `<h3 id="dt">${esc(r.id)}</h3>${repoView().replace(/^<button class="btn sm" data-m="back">.*?<\/button>/, "").replace(/<div class="sub"><h4>[^<]*<\/h4><\/div>/, "")}<div class="acts"><button class="btn" data-m="dclose">Fechar</button></div>`;
+  } else if (d.type === "pc") {
+    const all = [{ path: "C:\\Users\\vitor\\AppData\\Local\\Henduran\\models", kind: "app" }, ...M.folders];
+    const res = M.scan === "busy" ? `<p class="dlgp"><span class="spin"></span> Procurando arquivos .gguf neste computador…</p>`
+      : M.scan === "done" ? (M.found.length ? `<div class="flist">${M.found.map((f, i) => `<div class="frow"><div><span class="fpath">${esc(f.path)}</span><small class="qn">${f.quant} · ${gbText(f.gb)}</small></div><button class="btn sm primary" data-m="usefound" data-i="${i}">Adicionar</button></div>`).join("")}</div>` : `<p class="dlgp">Nenhum modelo novo foi encontrado.</p>`) : "";
+    body = `<h3 id="dt">Carregar do computador</h3><p class="dlgp">O Henduran procura arquivos .gguf nas pastas comuns (Downloads, LM Studio, Documentos) e nas pastas que você adicionou. Ao adicionar, o modelo aparece em Downloads e é usado <b>de onde está</b>: nada é copiado nem movido.</p>${res}
+      <div class="sub"><h4>Pastas lidas</h4></div><div class="flist">${all.map((f) => `<div class="frow"><span class="fpath">${esc(f.path)}</span><span class="tag">${f.kind === "app" ? "Pasta do Henduran" : "Pasta extra"}</span>${f.kind === "extra" ? `<button class="btn sm ghost" data-m="rmfolder" data-p="${esc(f.path)}">Remover</button>` : ""}</div>`).join("")}</div>
+      <div class="acts"><button class="btn" data-m="addfolder">${icon("plus")} Adicionar pasta…</button><button class="btn" data-m="pcopen">Procurar de novo</button><button class="btn primary" data-m="dclose">Fechar</button></div>`;
   } else {
     body = `<h3 id="dt">Baixar ${esc(d.q)}?</h3><p class="dlgp">${esc(M.repo)}: ${gbText(d.g)}. O arquivo será conferido por SHA-256 quando o repositório o publicar. Licença: Apache-2.0.</p><div class="acts"><button class="btn" data-m="dclose">Cancelar</button><button class="btn primary" data-m="dodl" data-q="${d.q}" data-g="${d.g}">Baixar</button></div>`;
   }
-  el.innerHTML = `<div class="scrim" id="scrim"><div class="dialog ${d.type === "del" ? "danger" : ""}" role="dialog" aria-modal="true" aria-labelledby="dt">${body}</div></div>`;
+  el.innerHTML = `<div class="scrim" id="scrim"><div class="dialog ${d.type === "del" ? "danger" : ""} ${d.type === "repo" || d.type === "pc" ? "wide" : ""}" role="dialog" aria-modal="true" aria-labelledby="dt">${body}</div></div>`;
 }
 function closeDialog() { S.dialog = null; renderDialog(); }
 
@@ -1589,14 +1668,26 @@ document.addEventListener("click", (e) => {
   const t = e.target.closest("[data-m]"); if (!t) return;
   const a = t.dataset.m, id = t.dataset.id;
   if (a === "hid") return; /* summary */
+  if (!["fset", "fmenu", "showhid", "fclear", "sfset", "sfclear"].includes(a)) M.fmenu = false;
   e.stopPropagation(); e.preventDefault();
   if (a === "tab") { M.tab = t.dataset.k; M.repo = null; render(); }
   else if (a === "filter") { M.filter = t.dataset.k; M.repo = null; render(); }
+  else if (a === "msel") { M.mdSel = id; M.repo = null; render(); const c = document.getElementById("mc-" + id); if (c) c.scrollIntoView({ block: "nearest" }); }
+  else if (a === "pcopen") { S.dialog = { type: "pc" }; M.scan = "busy"; renderDialog(); setTimeout(() => { M.scan = "done"; M.found = FOUND.filter((x) => !M.models.some((mm) => mm.folder && x.path.startsWith(mm.folder))); if (S.dialog && S.dialog.type === "pc") renderDialog(); }, 1400); }
+  else if (a === "rtab") { M.rtab = t.dataset.k; render(); }
+  else if (a === "fmenu") { M.fmenu = !M.fmenu; render(); }
+  else if (a === "fset") { M.fl[t.dataset.g] = t.dataset.k; render(); }
+  else if (a === "sfset") { const k = t.dataset.k === "adult" ? "skHideAdult" : "skHideNoLic"; M[k] = !M[k]; render(); }
+  else if (a === "sfclear") { M.skHideAdult = false; M.skHideNoLic = false; render(); }
+  else if (a === "fclear") { M.fl = { scope: "todos", cap: "qualquer" }; M.showHidden = false; render(); }
+  else if (a === "qclear") { M.q = ""; render(); const i = document.querySelector("[data-mi=q]"); if (i) i.focus(); }
+  else if (a === "libf") { M.libFilter = t.dataset.k; render(); }
+  else if (a === "showhid") { M.showHidden = !M.showHidden; render(); }
   else if (a === "gofind") { M.tab = "meus"; M.filter = "baixar"; M.repo = null; render(); }
   else if (a === "toastx") { M.toast = null; paintToast(); }
   else if (a === "load") { M.ld = { ctx: 8192, auto: true, layers: M.models.find((x) => x.id === id).layers }; S.dialog = { type: "load", id }; renderDialog(); }
   else if (a === "doload") simulateLoad(id, M.ld.ctx);
-  else if (a === "dclose") closeDialog();
+  else if (a === "dclose") { if (S.dialog && S.dialog.type === "repo") M.repo = null; if (S.dialog && S.dialog.type === "skill") M.skDetail = null; closeDialog(); }
   else if (a === "unload") { M.loaded = null; M.engine.state = "stopped"; render(); say("Modelo descarregado. O Narrador não responde até carregar outro."); }
   else if (a === "engine-stop") { M.engine.state = "stopped"; M.loaded = null; render(); }
   else if (a === "engine-dl") { M.engine = { ...M.engine, state: "downloading", installed: false, progress: 0 }; render(); const i = setInterval(() => { M.engine.progress += 12; if (M.engine.progress >= 100) { clearInterval(i); M.engine = { ...M.engine, state: "stopped", installed: true, version: "b6290", variant: "vulkan" }; say("Motor de IA instalado e conferido."); } render(); }, 350); }
@@ -1606,12 +1697,12 @@ document.addEventListener("click", (e) => {
   else if (a === "del") { S.dialog = { type: "del", id }; renderDialog(); }
   else if (a === "dodel") { M.models = M.models.filter((x) => x.id !== id); if (M.loaded === id) M.loaded = null; if (M.selected === id) M.selected = null; closeDialog(); render(); say("Modelo apagado do disco."); }
   else if (a === "refresh") say("Lista atualizada.");
-  else if (a === "repo") { M.tab = "meus"; M.repo = id; render(); }
-  else if (a === "back") { M.repo = null; M.tab = "meus"; render(); }
+  else if (a === "repo") { M.tab = "meus"; M.repo = id; S.dialog = { type: "repo" }; render(); renderDialog(); }
+  else if (a === "back") { M.repo = null; M.tab = "meus"; closeDialog(); render(); }
   else if (a === "search") { M.busy = true; M.repo = null; if (M.filter === "meus") M.filter = "todos"; render(); setTimeout(() => { M.busy = false; M.results = REPOS; render(); }, 700); }
   else if (a === "sq") { M.q = t.dataset.q; M.busy = true; M.repo = null; if (M.filter === "meus") M.filter = "todos"; render(); setTimeout(() => { M.busy = false; M.results = REPOS; render(); }, 700); }
   else if (a === "dl") { S.dialog = { type: "dl", q: t.dataset.q, g: Number(t.dataset.g) }; renderDialog(); }
-  else if (a === "dodl") { const it = { id: `d${Date.now()}`, name: `${M.repo.split("/")[1].replace("-GGUF", "")} ${t.dataset.q}`, state: "downloading", prog: 3, speed: "21 MB/s", total: Number(t.dataset.g) }; M.downloads.unshift(it); closeDialog(); M.tab = "down"; M.repo = null; render(); tickDownload(it); }
+  else if (a === "dodl") { const it = { id: `d${Date.now()}`, name: `${M.repo.split("/")[1].replace("-GGUF", "")} ${t.dataset.q}`, state: "downloading", prog: 3, speed: "21 MB/s", total: Number(t.dataset.g) }; M.downloads.unshift(it); closeDialog(); M.tab = "meus"; M.rtab = "down"; M.repo = null; render(); tickDownload(it); }
   else if (a === "dlcancel") { const d = M.downloads.find((x) => x.id === id); d.state = "cancelled"; render(); }
   else if (a === "dlretry") { const d = M.downloads.find((x) => x.id === id); d.state = "downloading"; d.err = null; d.speed = "17 MB/s"; render(); tickDownload(d); }
   else if (a === "dlrm") { M.downloads = M.downloads.filter((x) => x.id !== id); render(); }
@@ -1619,8 +1710,9 @@ document.addEventListener("click", (e) => {
   else if (a === "addfolder") { M.folders.push({ path: `D:\\Modelos${M.folders.length + 1}`, kind: "extra" }); render(); say("A janela de escolha de pasta do Windows abriria aqui (simulada)."); }
   else if (a === "rmfolder") { M.folders = M.folders.filter((f) => f.path !== t.dataset.p); render(); say("Pasta removida da lista. Nenhum arquivo foi apagado."); }
   else if (a === "scan") { M.scan = "busy"; render(); setTimeout(() => { M.scan = "done"; M.found = FOUND.slice(); render(); }, 1400); }
-  else if (a === "usefound") { const f = M.found[Number(t.dataset.i)]; const dir = f.path.replace(/\\[^\\]+$/, ""); M.folders.push({ path: dir, kind: "extra" }); M.found.splice(Number(t.dataset.i), 1); M.models.push({ id: `m${Date.now()}`, name: f.path.split("\\").pop().replace(/-Q.*$/, ""), quant: f.quant, gb: f.gb, fit: "gpu", src: "extra", folder: dir, hidden: false, layers: 33 }); render(); say("Pasta adicionada: o modelo aparece em Meus modelos."); }
+  else if (a === "usefound") { const f = M.found[Number(t.dataset.i)]; const dir = f.path.replace(/\\[^\\]+$/, ""); M.folders.push({ path: dir, kind: "extra" }); M.found.splice(Number(t.dataset.i), 1); M.models.push({ id: `m${Date.now()}`, name: f.path.split("\\").pop().replace(/-Q.*$/, ""), quant: f.quant, gb: f.gb, fit: "gpu", src: "extra", folder: dir, hidden: false, layers: 33 }); render(); say("Modelo adicionado a Downloads, usado de onde está (nada foi copiado)."); }
   else if (a === "clearall") { }
+  if (S.dialog && S.dialog.type === "pc") renderDialog();
 }, true);
 document.addEventListener("input", (e) => { const t = e.target; if (t.dataset.mi === "q") { M.q = t.value; renderBody(); const i = document.querySelector("[data-mi=q]"); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } } if (t.dataset.mi === "layers") { M.ld.layers = Number(t.value); renderDialog(); } });
 document.addEventListener("change", (e) => { const t = e.target; if (t.dataset.mi === "ctx") { M.ld.ctx = Number(t.value); renderDialog(); } if (t.dataset.mi === "auto") { M.ld.auto = t.checked; renderDialog(); } if (t.dataset.m === "hid") M.showHidden = t.open; });
@@ -1642,6 +1734,7 @@ const mkSkills = () => [
   { id: "s10", name: "Humor seco de aventura", desc: "Pitadas de ironia sem quebrar o clima da Cena.", src: "sistema", lic: "CC-BY-4.0", adult: false, on: false, files: ["SKILL.md"], body: "# Humor seco\\n\\nUma ironia por Cena, no máximo. Nunca à custa de uma decisão do jogador." },
 ];
 const SK_EXTRA = { id: "x1", name: "Nomes de tavernas e estalagens", desc: "Gera nomes e donos de estalagens em tom medieval, sem repetir.", src: "skills.sh", repo: "exemplo/rpg-taverns", lic: "MIT", adult: false, on: false, files: ["SKILL.md", "scripts/gerar.py"], ignored: ["scripts/gerar.py"], hash: "a1b2c3d", body: "# Nomes de tavernas\\n\\nCombine um objeto, um animal e um adjetivo. Dê ao dono um traço marcante." };
+M.fl = { scope: "todos", cap: "qualquer" }; M.fmenu = false;
 M.skills = mkSkills(); M.skTotal = 520; M.skFilter = "todas"; M.skQ = ""; M.skHideAdult = false; M.skDetail = null;
 const SKSRC = { sistema: "Do sistema · Caliope", "skills.sh": "Importada · skills.sh", pasta: "Importada · pasta local" };
 const skActive = () => M.skills.filter((s) => s.on).length;
@@ -1649,28 +1742,32 @@ function skillCard(s) {
   return `<div class="mcard ${s.on ? "loaded" : ""}"><div class="mtop"><div class="mname"><b>${esc(s.name)}</b>${s.on ? `<span class="tag on">Ativa</span>` : ""}<span class="tag ${s.src === "sistema" ? "" : "sel"}">${SKSRC[s.src]}</span>${s.adult ? `<span class="tag bad">+18</span>` : ""}</div><div class="mmeta">${s.lic === "sem licença informada" ? `<span class="fit warn">Sem licença informada</span>` : esc(s.lic)}</div></div>
     <small class="qn">${esc(s.desc)}</small><div class="macts"><button class="btn sm ${s.on ? "" : "primary"}" data-s="toggle" data-id="${s.id}">${s.on ? "Desativar" : "Ativar"}</button><button class="btn sm" data-s="detail" data-id="${s.id}">Ver detalhes</button>${s.src !== "sistema" ? `<button class="btn sm danger" data-s="remove" data-id="${s.id}">Remover</button>` : ""}</div></div>`;
 }
-function skillDetail() {
-  const s = M.skills.find((x) => x.id === M.skDetail);
-  return `<button class="btn sm" data-s="back">${icon("back")} Voltar às skills</button>
-    <div class="mname" style="margin-top:6px"><h3 class="skh">${esc(s.name)}</h3>${s.on ? `<span class="tag on">Ativa</span>` : ""}<span class="tag">${SKSRC[s.src]}</span>${s.adult ? `<span class="tag bad">+18</span>` : ""}</div>
-    <p class="rsmall">Licença: <b>${esc(s.lic)}</b>${s.repo ? ` · origem: github.com/${esc(s.repo)} · versão ${s.hash}` : ""}</p><p class="help">${esc(s.desc)}</p>
-    <div class="sub"><h4>Conteúdo (SKILL.md)</h4></div><pre class="skmd">${esc(s.body.replace(/\\n/g, "\n"))}</pre>
-    <div class="sub"><h4>Arquivos</h4></div><ul class="skfiles">${s.files.map((f) => `<li>${esc(f)}${(s.ignored || []).includes(f) ? ` <span class="tag bad">ignorado: nunca é executado</span>` : ""}</li>`).join("")}</ul>
-    <div class="macts"><button class="btn primary" data-s="toggle" data-id="${s.id}">${s.on ? "Desativar" : "Ativar"}</button>${s.src !== "sistema" ? `<button class="btn danger" data-s="remove" data-id="${s.id}">Remover</button>` : `<span class="hint">As skills do sistema não podem ser removidas, só desativadas.</span>`}</div>`;
+function skillBody(s) {
+  return `<p class="help">${esc(s.desc)}</p>
+    <div class="sub"><h4>SKILL.md</h4></div><pre class="skmd">${esc(s.body.replace(/\\n/g, "\n"))}</pre>
+    <p class="rsmall skf"><b>Arquivos:</b> ${s.files.map((f) => `${esc(f)}${(s.ignored || []).includes(f) ? ` <span class="tag bad">ignorado: nunca é executado</span>` : ""}`).join(" · ")}</p>${s.repo ? `<p class="rsmall">Origem: github.com/${esc(s.repo)} · versão ${s.hash}</p>` : ""}`;
 }
-function paneSkills() {
-  if (M.skDetail) return skillDetail();
-  const q = norm(M.skQ), f = M.skFilter;
-  const list = M.skills.filter((s) => (!q || norm(s.name + s.desc).includes(q)) && !(M.skHideAdult && s.adult) && (f === "todas" || (f === "ativas" && s.on) || (f === "sistema" && s.src === "sistema") || (f === "importadas" && s.src !== "sistema")));
-  const F = [["todas", "Todas", M.skTotal], ["ativas", "Ativas", skActive()], ["sistema", "Do sistema", M.skTotal], ["importadas", "Importadas", M.skills.filter((s) => s.src !== "sistema").length]];
-  return `<p class="help">${SK_NOTE} Cada Jornada usa até <b>3 skills ativas</b> ao mesmo tempo.</p>
-    <div class="sform"><label class="field"><span class="l"><span>Buscar skill</span></span><input data-mi="skq" value="${esc(M.skQ)}" placeholder="Nome ou assunto: noir, taverna, combate…" autocomplete="off"></label>
-      <span class="addwrap"><button class="btn primary" data-s="addmenu">${icon("plus")} Adicionar skill</button>${M.skMenu ? `<div class="menu2" role="menu"><button role="menuitem" data-s="imp1">Importar do skills.sh ou do GitHub…</button><button role="menuitem" data-s="imppasta">Importar de uma pasta…</button></div>` : ""}</span></div>
-    <div class="chips2"><span class="rsmall">Filtro:</span>${F.map(([k, l, n]) => `<button class="chip2 ${f === k ? "on" : ""}" aria-pressed="${f === k}" data-s="filter" data-k="${k}">${l} <b>${n}</b></button>`).join("")}
-      <label class="check2"><input type="checkbox" data-mi="skadult" ${M.skHideAdult ? "checked" : ""}> Ocultar conteúdo adulto (+18)</label></div>
-    <div class="mlist">${list.map(skillCard).join("") || `<p class="help">Nenhuma skill combina com o filtro.</p>`}</div>
-    <p class="rsmall">Mostrando ${list.length} de ${M.skTotal}. O acervo do sistema vem do Caliope; as licenças de cada skill são mostradas e preservadas.</p>`;
+function viewSkills() {
+  const q = norm(M.skQ);
+  if (M.skDetail && !S.dialog) { S.dialog = { type: "skill", id: M.skDetail }; setTimeout(renderDialog, 0); }
+  const okF = (x) => !(M.skHideAdult && x.adult) && !(M.skHideNoLic && x.lic === "sem licença informada");
+  const mine = M.skills.filter((x) => x.on || x.src !== "sistema");
+  const avail = M.skills.filter((x) => !x.on && x.src === "sistema" && okF(x) && (!q || norm(x.name + x.desc).includes(q)));
+  const row = (x) => `<button class="wi wi1" role="option" aria-selected="false" data-s="detail" data-id="${x.id}"><b>${esc(x.name)}</b><span class="wb">${x.adult ? `<i class="mk bad">+18</i>` : ""}${x.lic === "sem licença informada" ? `<i class="mk warn" title="Sem licença informada">!</i>` : ""}</span></button>`;
+  const nAct = (M.skHideAdult ? 1 : 0) + (M.skHideNoLic ? 1 : 0);
+  const sopt = (k, on, l) => `<button class="fopt" role="menuitemcheckbox" aria-checked="${!!on}" data-m="sfset" data-k="${k}"><i class="dot sq"></i>${l}</button>`;
+  const fmenu = M.fmenu ? `<div class="fmenu" role="menu" aria-label="Filtros">
+      <p class="fh">Conteúdo</p>${sopt("adult", M.skHideAdult, "Ocultar conteúdo adulto (+18)")}
+      <p class="fh">Licença</p>${sopt("nolic", M.skHideNoLic, "Esconder as sem licença informada")}
+      <button class="btn sm ghost fclear" data-m="sfclear" ${nAct ? "" : "disabled"}>Limpar filtros</button></div>` : "";
+  const left = `<aside class="gen sec">
+    <div class="sline"><div class="sbox2"><span class="sico">${icon("search")}</span><input data-mi="skq" aria-label="Buscar skills" value="${esc(M.skQ)}" placeholder="Buscar skills…" autocomplete="off">${M.skQ ? `<button class="sclr" data-s="skclr" aria-label="Limpar a busca" title="Limpar">${icon("x")}</button>` : ""}</div><button class="btn ibtn fbtn ${nAct ? "act" : ""}" data-m="fmenu" aria-haspopup="menu" aria-expanded="${!!M.fmenu}" aria-label="Filtros" title="Filtros">${icon("filter")}${nAct ? `<span class="badge gold">${nAct}</span>` : ""}</button><span class="addwrap"><button class="btn primary ibtn" data-s="addmenu" aria-haspopup="menu" aria-label="Adicionar skill" title="Adicionar skill">${icon("plus")}</button>${M.skMenu ? `<div class="menu2" role="menu"><button role="menuitem" data-s="imp1">Importar do skills.sh ou do GitHub…</button><button role="menuitem" data-s="imppasta">Importar de uma pasta…</button></div>` : ""}</span>${fmenu}</div>
+    <div class="wlist" role="listbox" aria-label="Skills do acervo">${avail.map(row).join("") || `<p class="help wempty">${q ? `Nada combina com “${esc(M.skQ)}”.` : "Nada com este filtro."}</p>`}</div>
+    <p class="rsmall" title="${esc(SK_NOTE)}">Acervo do sistema: clique numa skill para ver e ativar.</p></aside>`;
+  const right = `<div class="wcol"><section class="wcard"><div class="whead"><div class="wrow"><h3 class="skh">Skills ativas e importadas</h3></div><div class="wmeta"><span class="rsmall">${skActive()} de 3 ativas · até 3 por Cena · scripts nunca são executados</span></div></div><div class="wpane modpane" role="tabpanel">${mine.length ? `<div class="mlist">${mine.map(skillCard).join("")}</div>` : `<p class="help">Nenhuma skill ativa nem importada. Escolha uma no acervo, à esquerda, ou use <b>Adicionar skill</b>.</p>`}</div></section></div>`;
+  return `<div class="world mdl2">${left}${right}</div>`;
 }
+function paneSkills() { return viewSkills(); }
 /* importação: skills.sh/GitHub ou pasta, sempre com prévia e confirmação */
 const FOUND_SK = [{ name: "Nomes de tavernas e estalagens", path: "skills/taverns", desc: "Gera nomes e donos de estalagens em tom medieval.", lic: "MIT" }, { name: "Mapas de masmorra em texto", path: "skills/dungeon-maps", desc: "Descreve salas e corredores de masmorras.", lic: "MIT" }, { name: "Chefes com fases", path: "skills/boss-phases", desc: "Estrutura confrontos em fases.", lic: "sem licença informada" }];
 function impDialog() {
@@ -1691,6 +1788,12 @@ function impDialog() {
 const _renderDialog = renderDialog;
 renderDialog = function () {
   const d = S.dialog;
+  if (d && d.type === "skill") {
+    const x = M.skills.find((y) => y.id === d.id);
+    if (!x) { S.dialog = null; $("#dlg").innerHTML = ""; return; }
+    const chips = `${x.on ? `<span class="tag on">Ativa</span>` : ""}<span class="tag ${x.src === "sistema" ? "" : "sel"}">${SKSRC[x.src]}</span>${x.lic === "sem licença informada" ? `<span class="fit warn">Sem licença informada</span>` : `<span class="tag">${esc(x.lic)}</span>`}${x.adult ? `<span class="tag bad">+18</span>` : ""}`;
+    $("#dlg").innerHTML = `<div class="scrim" id="scrim"><div class="dialog wide" role="dialog" aria-modal="true" aria-labelledby="dt"><h3 id="dt">${esc(x.name)}</h3><div class="dmeta">${chips}</div>${skillBody(x)}<div class="acts"><button class="btn ${x.on ? "" : "primary"}" data-s="toggle" data-id="${x.id}">${x.on ? "Desativar" : "Ativar"}</button>${x.src !== "sistema" ? `<button class="btn danger" data-s="remove" data-id="${x.id}">Remover</button>` : ""}<span style="flex:1"></span><button class="btn" data-m="dclose">Fechar</button></div></div></div>`; return;
+  }
   if (d && d.type === "imp") { $("#dlg").innerHTML = `<div class="scrim" id="scrim"><div class="dialog pdialog" role="dialog" aria-modal="true" aria-labelledby="dt">${impDialog()}</div></div>`; return; }
   return _renderDialog();
 };
@@ -1698,9 +1801,10 @@ document.addEventListener("click", (e) => {
   const t = e.target.closest("[data-s]"); if (!t) { if (M.skMenu && !e.target.closest(".addwrap")) { M.skMenu = false; if (M.tab === "skills") renderBody(); } return; }
   e.stopPropagation(); e.preventDefault(); const a = t.dataset.s, id = t.dataset.id;
   if (a === "toggle") { const s = M.skills.find((x) => x.id === id); if (!s.on && skActive() >= 3) say("Cada Jornada usa até 3 skills ativas. Desative uma antes (aqui é a disponibilidade; cada Jornada escolhe as suas)."); else s.on = !s.on; render(); }
-  else if (a === "detail") { M.skDetail = id; render(); } else if (a === "back") { M.skDetail = null; render(); }
+  else if (a === "detail") { S.dialog = { type: "skill", id }; renderDialog(); } else if (a === "back") { M.skDetail = null; render(); }
   else if (a === "remove") { M.skills = M.skills.filter((x) => x.id !== id); M.skDetail = null; render(); say("Skill removida."); }
   else if (a === "filter") { M.skFilter = t.dataset.k; M.skDetail = null; render(); }
+  else if (a === "skclr") { M.skQ = ""; render(); const i = document.querySelector("[data-mi=skq]"); if (i) i.focus(); }
   else if (a === "addmenu") { M.skMenu = !M.skMenu; render(); }
   else if (a === "imp1") { M.skMenu = false; S.dialog = { type: "imp", step: 1, url: (S.dialog && S.dialog.url) || "" }; render(); renderDialog(); }
   else if (a === "imp2") { M.skMenu = false; S.dialog = { type: "imp", step: 2, url: (S.dialog && S.dialog.url) || "exemplo/rpg-taverns" }; renderDialog(); }
@@ -1708,6 +1812,7 @@ document.addEventListener("click", (e) => {
   else if (a === "imppasta") { M.skMenu = false; S.dialog = { type: "imp", step: 3, fromFolder: true, ok: false, item: { name: "Cenas de feira medieval", lic: "sem licença informada", origin: "pasta D:\\Skills\\feira-medieval", files: ["SKILL.md", "references/barracas.md"], ignored: null, body: "# Cenas de feira medieval\\n\\nBarracas, pregões e trombadinhas. Uma pequena complicação por visita.", src: "pasta", desc: "Descreve feiras e mercados medievais." } }; say("A janela de escolha de pasta do Windows abriria aqui (simulada)."); render(); renderDialog(); }
   else if (a === "doimp") { const f = S.dialog.item; M.skills.unshift({ id: `x${Date.now()}`, name: f.name, desc: f.desc, src: f.src, repo: S.dialog.url, lic: f.lic, adult: false, on: false, files: f.files, ignored: f.ignored || [], hash: "a1b2c3d", body: f.body }); S.dialog = null; renderDialog(); M.skFilter = "importadas"; M.skDetail = null; render(); say("Skill importada. Ela está desativada: ative quando quiser."); }
   else if (a === "openweb") say("O skills.sh abriria no seu navegador. Escolha uma skill e cole o repositório aqui.");
+  if (S.dialog && S.dialog.type === "skill") renderDialog();
 }, true);
 document.addEventListener("input", (e) => { const t = e.target; if (t.dataset.mi === "skq") { M.skQ = t.value; renderBody(); const i = document.querySelector("[data-mi=skq]"); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } } if (t.dataset.mi === "impurl") S.dialog.url = t.value; });
 document.addEventListener("change", (e) => { const t = e.target; if (t.dataset.mi === "skadult") { M.skHideAdult = t.checked; renderBody(); } if (t.dataset.mi === "impok") { S.dialog.ok = t.checked; renderDialog(); } });
@@ -1728,9 +1833,10 @@ const PROTO3 = {
     ["Ocultar +18", () => { M.tab = "skills"; M.skHideAdult = true; render(); }]],
   dialogos: [["Carregar com ajustes", () => { M.tab = "meus"; M.models = M.models.length ? M.models : mkModels(); M.ld = { ctx: 8192, auto: false, layers: 20 }; S.dialog = { type: "load", id: "m2" }; render(); renderDialog(); }], ["Apagar modelo", () => { S.dialog = { type: "del", id: "m2" }; renderDialog(); }], ["Baixar arquivo", () => { M.repo = REPOS[1].id; M.tab = "meus"; render(); S.dialog = { type: "dl", q: "Q4_K_M", g: 4.7 }; renderDialog(); }]],
 };
+PROTO3.largura = [["Janela cheia", () => { $("#panel").style.maxWidth = ""; $("#panel").style.margin = ""; render(); }], ["Diálogo estreito (Configurar modelo)", () => { $("#panel").style.maxWidth = "760px"; $("#panel").style.margin = "0 auto"; render(); }]];
 function renderProto() {
   const box = $("#protobox"); if (box.dataset.m3) return; box.dataset.m3 = "1";
-  const names = { skills: "Skills", estado: "Estado", aba: "Aba", filtro: "Filtro da aba Modelos", busca: "Busca online", pc: "Procura no PC", dialogos: "Diálogos" };
+  const names = { skills: "Skills", estado: "Estado", aba: "Aba", filtro: "Filtro da aba Modelos", busca: "Busca online", pc: "Procura no PC", dialogos: "Diálogos", largura: "Largura" };
   box.innerHTML = Object.keys(PROTO3).map((g) => `<div><h5>${names[g]}</h5><div class="opts" data-g3="${g}"></div></div>`).join("");
   box.querySelectorAll("[data-g3]").forEach((o) => PROTO3[o.dataset.g3].forEach(([label, fn]) => { const b = document.createElement("button"); b.textContent = label; b.onclick = fn; o.appendChild(b); }));
 }
@@ -1765,6 +1871,41 @@ css3.textContent = `
 .skmd { margin: 0; white-space: pre-wrap; background: var(--parch-200); border: 3px solid var(--parch-500); padding: 12px 14px; font-family: var(--font-serif); font-size: 1.05rem; line-height: 1.4; color: var(--brown-900); max-height: 220px; overflow: auto; } .skmd.small { max-height: 150px; background: var(--parch-100); color: var(--brown-900); }
 .skfiles { margin: 0; padding-left: 1.2em; font-family: var(--font-serif); color: var(--brown-900); } .skh { font-family: var(--font-serif); font-size: 1.7rem; color: var(--brown-900); }
 @media (max-width: 1180px) { .sbar { grid-template-columns: 1fr; } .sform { flex-wrap: wrap; } }
+.sbox { gap: 2px !important; padding: 6px 12px !important; } .sbox > .btn { margin-top: 0 !important; } .mwrap { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; } .mmain { flex: 1; min-height: 0; display: flex; flex-direction: column; container-type: inline-size; }
+.mmain > .world, .mmain > .wcol { flex: 1; min-height: 0; } .mmain > .wcol { display: flex; }
+.mtabs .wtabs { padding: 0; border-bottom: 3px solid var(--ink-600); gap: 8px; } .mtabs .wtab { background: var(--ink-900); color: var(--muted); border-color: var(--ink-600); } .mtabs .wtab:hover { background: var(--ink-800); color: var(--ivory-100); } .mtabs .wtab[aria-selected="true"] { background: var(--purple-800); color: var(--gold-200); border-color: var(--gold-400); } .mtabs .wtab .badge.plain { background: var(--ink-600); color: var(--ivory-100); }
+.mdl2 { grid-template-columns: 380px minmax(0, 1fr); } .mdl2 .gen .wlist { padding-right: 6px; } .wgroup { font-family: var(--font-pixel); font-size: var(--fs-xs); color: var(--gold-400); margin-top: 6px; } .wlist details.more summary { color: var(--muted); cursor: pointer; padding: 4px 0; font-size: var(--fs-xs); } .wlist details.more { display: grid; gap: 8px; }
+.gen .chip2 { background: var(--ink-900); border-color: var(--ink-600); color: var(--ivory-100); } .gen .chip2:hover { border-color: var(--frame); } .gen .chip2.on { background: var(--purple-800); color: var(--gold-200); border-color: var(--gold-400); } .gen .check2 { margin-left: 0; color: var(--ivory-100); } .gen .sform { align-items: flex-end; }
+.mdl2 .wcard .whead .skh { font-size: 1.9rem; } .mdl2 .wcard .wmeta { padding-left: 0; align-items: center; } .mdl2 .wpane > .macts { margin-top: 8px; }
+.head { padding: 8px 14px !important; gap: 12px; } .head .seal { width: 44px; height: 44px; } .head .seal svg { width: 24px; height: 24px; } .head h2 { font-size: 1.45rem; }
+.head .sbar { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; justify-content: flex-end; } .sg { display: flex; align-items: center; gap: 8px; background: var(--surface); border: 3px solid var(--ink-600); padding: 3px 10px; min-height: 36px; font-size: var(--fs-xs); } .sg b { font-family: var(--font-serif); font-size: 1.05rem; font-weight: 600; } .sg small { color: var(--muted); font-size: var(--fs-xs); max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .sg .srow { font-size: 1.05rem; } .sg .btn { min-height: 28px; } .bar2.inl { width: 90px; height: 10px; }
+.mwrap { gap: 8px !important; } .mtabs .wtab { min-height: 34px; padding: 4px 12px; }
+.mdl2 { grid-template-columns: 340px minmax(0, 1fr) !important; gap: 12px !important; } .mdl2 .gen { padding: 8px 10px 10px !important; gap: 8px !important; } .mdl2 .wi { padding: 6px 10px; } .mdl2 .wi b { font-size: 1.1rem; } .mdl2 .wlist { gap: 6px; }
+.wi.wi1 { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 10px; } .wi.wi1 b { font-size: 1.05rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .wb { display: flex; gap: 4px; flex: none; } .mk { font: 600 11px/1 var(--font-pixel); font-style: normal; padding: 2px 6px; border: 2px solid var(--ink-600); color: var(--ivory-100); } .mk.on { background: var(--purple-600); border-color: var(--gold-600); color: var(--gold-200); } .mk.bad { background: var(--red-800); border-color: var(--red-600); } .mk.warn { background: var(--gold-700); border-color: var(--gold-400); color: var(--ink-950); }
+.gen .sform { gap: 6px; } .gen .sform input { flex: 1; min-width: 0; } .gen .sform .btn { white-space: nowrap; } .gen .chips2 { gap: 4px; } .gen .chip2 { padding: 2px 8px; min-height: 28px; }
+.whead .wrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; } .whead .wact { display: flex; gap: 8px; flex-wrap: wrap; } .mdl2 .wcard .whead { padding: 10px 16px 8px; gap: 4px; } .mdl2 .wcard .whead .skh { font-size: 1.6rem; } .mdl2 .wpane { padding-top: 10px; } .skmd { max-height: none !important; flex: 1; min-height: 120px; margin: 0; } .mdl2 .wpane { display: flex; flex-direction: column; gap: 8px; } .mdl2 .wlist { overflow-x: hidden; } .wi.wi1 { width: 100%; min-width: 0; } .mdl2 .gen > .rsmall { font-size: 12px; line-height: 1.3; color: var(--muted); } .modpane .skf { line-height: 1.8; }
+.head .titles { flex: none !important; } .head .sbar { flex: 1 1 auto !important; flex-wrap: nowrap; min-width: 0; } .sg { min-width: 0; white-space: nowrap; } .sg .btn, .sg .srow { white-space: nowrap; flex: none; } .sg small { flex: 0 1 auto; } @media (max-width: 1100px) { .head .sbar { flex-wrap: wrap; } }
+.wgroup { display: flex !important; justify-content: space-between; align-items: center; margin: 10px 0 0 !important; padding: 5px 8px; background: var(--ink-800); border-left: 4px solid var(--gold-400); color: var(--gold-200) !important; } .wgroup:first-child { margin-top: 0 !important; } .wgroup b { color: var(--ivory-100); font-weight: 600; } .wi.dim { opacity: .65; } .wi.dim b { font-style: italic; }
+.whead .chip2.on, .wpane .chip2.on { background: var(--purple-600); color: var(--gold-200); border-color: var(--gold-600); } .wpane .chips2 { padding-bottom: 2px; }
+.dhead { display: grid; gap: 6px; padding-bottom: 8px; border-bottom: 3px solid var(--parch-300); } .dhead .wrow { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; } .dhead .wact { display: flex; gap: 8px; flex-wrap: wrap; } .dhead .wmeta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; } .dhead .skh { font-size: 1.6rem; }
+.mdl2 .wcard > .wtabs { flex: none; }
+.dialog.wide { width: min(780px, 100%); max-height: 88vh; overflow: auto; } .dialog .frow .fpath { color: var(--brown-900); } .mcard.pick { box-shadow: 0 0 0 3px var(--purple-600); } .mdl2 .wcard .whead .wmeta { padding-left: 0; }
+.dialog .sub h4 { color: var(--gold-200); } .dialog .frow > div { display: grid; gap: 2px; min-width: 0; } .dialog .frow .qn { display: block; }
+.sbox2 { position: relative; display: flex; align-items: center; } .sbox2 .sico { position: absolute; left: 10px; display: grid; color: var(--gold-400); pointer-events: none; } .sbox2 .sico svg { width: 16px; height: 16px; } .sbox2 input { width: 100%; min-height: 40px; padding: 6px 34px 6px 34px; background: var(--ink-950); border: 3px solid var(--ink-600); color: var(--ivory-100); } .sbox2 input:focus { outline: none; border-color: var(--gold-400); box-shadow: 0 0 0 3px rgba(201,150,46,.3); } .sbox2 input::placeholder { color: var(--muted); }
+.sbox2 .sclr { position: absolute; right: 6px; display: grid; place-items: center; width: 26px; height: 26px; background: none; border: 0; color: var(--muted); } .sbox2 .sclr:hover { color: var(--ivory-100); } .sbox2 .sclr svg { width: 12px; height: 12px; }
+.srow2 { display: flex; gap: 8px; align-items: center; justify-content: space-between; } .srow2 .btn { min-height: 38px; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; } .srow2 .btn svg { width: 14px; height: 14px; flex: none; } .srow2 .fbtn .badge { height: 18px; min-width: 18px; }
+.fwrap { position: relative; } .fbtn.act { border-color: var(--gold-400); }
+.fmenu { position: absolute; left: 0; top: calc(100% + 6px); z-index: 30; width: 310px; display: grid; gap: 2px; padding: 8px; background: var(--ink-950); border: 3px solid var(--gold-400); box-shadow: var(--shadow); }
+.fmenu .fh { font: 600 var(--fs-xs) var(--font-pixel); color: var(--gold-400); text-transform: uppercase; letter-spacing: .06em; padding: 6px 8px 2px; } .fmenu .fh:first-child { padding-top: 2px; }
+.fopt { display: flex; align-items: center; gap: 10px; text-align: left; background: none; border: 0; padding: 7px 8px; color: var(--ivory-100); font-size: var(--fs-sm); min-height: 36px; } .fopt:hover { background: var(--ink-800); } .fopt[aria-checked="true"] { color: var(--gold-200); }
+.fopt .dot { flex: none; width: 14px; height: 14px; border: 3px solid var(--ink-600); border-radius: 50%; background: var(--ink-900); } .fopt .dot.sq { border-radius: 0; } .fopt[aria-checked="true"] .dot { background: var(--gold-400); border-color: var(--gold-600); box-shadow: inset 0 0 0 2px var(--ink-950); }
+.fmenu .fclear { justify-self: end; margin-top: 4px; }
+.srow2 .btn { padding-inline: 10px; min-width: 0; } .srow2 > .btn { flex: 1 1 auto; justify-content: center; } .srow2 .fwrap { flex: none; }
+.dialog .dmeta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; } .dialog .skmd { max-height: 260px !important; flex: none; } .dialog .help { color: var(--ivory-100); font-style: normal; }
+.sline { position: relative; display: flex; gap: 6px; align-items: center; } .sline .sbox2 { flex: 1; min-width: 0; } .sline .fwrap, .sline .addwrap { position: static; }
+.ibtn { position: relative; flex: none; width: 42px; height: 42px; min-height: 42px !important; padding: 0 !important; display: grid; place-items: center; } .ibtn svg { width: 18px; height: 18px; } .ibtn .badge { position: absolute; top: -7px; right: -7px; height: 18px; min-width: 18px; }
+.sline .fmenu { left: 0; right: 0; width: auto; } .sline .menu2 { right: 0; left: auto; top: calc(100% + 6px); }
+@container (max-width: 880px) { .mdl2 { display: flex; flex-direction: column; overflow: auto; gap: 14px; } .mdl2 .gen { flex: none; } .mdl2 .gen .wlist { flex: none; max-height: 240px; } .mdl2 .wcol { flex: none; min-height: 420px; } }
 `;
 document.body.appendChild(css3);
 document.title = "Modelos"; S.step = 0;

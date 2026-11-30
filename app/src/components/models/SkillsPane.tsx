@@ -10,16 +10,17 @@ import {
   type SkillSummary,
   type SkillsResponse,
 } from "../../api/skills";
-import { Badge, Button, Dialog, ListCard, PixelIcon, TextField } from "../../ui";
+import { Badge, Button, Dialog, ListCard, PixelIcon } from "../../ui";
+import { MenuAction, MenuButton, MenuCheck, MenuHeading, SearchBox } from "./ListTools";
 import { SkillFilesList, SkillImportDialog, type SkillImportRequest } from "./SkillImportDialog";
 import {
   describe,
   matchesWords,
   plural,
+  SKILLS_LICENSE_NOTE,
   SKILLS_NOTE,
   skillLicense,
   skillOriginLabel,
-  type SkillsFilter,
 } from "./modelsText";
 
 /** Cartões mostrados de cada vez (o acervo tem 520 skills). */
@@ -39,61 +40,46 @@ export interface SkillsPaneProps {
 type DetailState = { kind: "loading"; id: string } | { kind: "done"; skill: SkillDetail } | { kind: "error"; id: string; message: string };
 
 /**
- * Aba **Skills** (docs/ui-ux/14-modelos.md, seção 4): o acervo do sistema (Caliope) e as skills
- * importadas, com filtros, busca, a caixa "Ocultar conteúdo adulto (+18)" (sem padrão marcado),
- * Ativar/Desativar (só a **disponibilidade**; a escolha por Cena virá na tela da Jornada), detalhes
- * e a importação. Scripts nunca são executados.
+ * Aba **Skills** (docs/ui-ux/14-modelos.md, seção 11): à esquerda, o acervo do sistema que ainda não
+ * está ativo (uma linha por skill, com busca, filtros e o + de Adicionar skill); à direita, o cartão
+ * **Skills ativas e importadas**. Ativar/Desativar define só a **disponibilidade** (cada Cena usa até
+ * 3; a escolha por Cena virá na tela da Jornada). Scripts nunca são executados.
  */
 export function SkillsPane({ info, skills, error, onReload, copyText, pickFolder = defaultPickFolder }: SkillsPaneProps) {
   const ids = useId();
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<SkillsFilter>("todas");
   const [hideAdult, setHideAdult] = useState(false);
+  const [hideNoLicense, setHideNoLicense] = useState(false);
   const [shown, setShown] = useState(SKILLS_PAGE);
   const [pending, setPending] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
-  const [menuOpen, setMenuOpen] = useState(false);
   const [importing, setImporting] = useState<SkillImportRequest | null>(null);
   const [detail, setDetail] = useState<DetailState | null>(null);
   const [removing, setRemoving] = useState<{ skill: SkillSummary; sending: boolean } | null>(null);
-  const addButton = useRef<HTMLButtonElement>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
-  const listHeading = useRef<HTMLHeadingElement>(null);
+  const addFocus = useRef<HTMLElement | null>(null);
+  const mineHeading = useRef<HTMLHeadingElement>(null);
   const cancelRemoveRef = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => setShown(SKILLS_PAGE), [query, filter, hideAdult]);
-
-  useEffect(() => {
-    if (!menuOpen) return;
-    const first = menuRef.current?.querySelector<HTMLButtonElement>("[role=menuitem]");
-    first?.focus();
-    const onDown = (event: MouseEvent) => {
-      if (!menuRef.current?.contains(event.target as Node) && event.target !== addButton.current) setMenuOpen(false);
-    };
-    document.addEventListener("mousedown", onDown);
-    return () => document.removeEventListener("mousedown", onDown);
-  }, [menuOpen]);
+  useEffect(() => setShown(SKILLS_PAGE), [query, hideAdult, hideNoLicense]);
 
   if (error && !skills) return <p className="text-danger">Não foi possível listar as skills: {error}</p>;
   if (!skills) return <p className="hint">Carregando as skills…</p>;
 
   const all = skills.skills;
   const max = skills.max_active;
-  const base = all.filter((s) => !(hideAdult && s.adult));
   const active = all.filter((s) => s.enabled).length;
-  const inFilter = (s: SkillSummary, f: SkillsFilter) =>
-    f === "todas" || (f === "ativas" && s.enabled) || (f === "sistema" && s.source === "sistema") || (f === "importadas" && s.source === "importada");
-  const filters: [SkillsFilter, string][] = [
-    ["todas", "Todas"],
-    ["ativas", "Ativas"],
-    ["sistema", "Do sistema"],
-    ["importadas", "Importadas"],
-  ];
-  const list = base.filter(
-    (s) => inFilter(s, filter) && (!query.trim() || matchesWords(`${s.name} ${s.folder} ${s.description} ${s.tags.join(" ")}`, query)),
+  const mine = all.filter((s) => s.enabled || s.source === "importada");
+  const library = all.filter(
+    (s) =>
+      s.source === "sistema" &&
+      !s.enabled &&
+      !(hideAdult && s.adult) &&
+      !(hideNoLicense && !s.license) &&
+      (!query.trim() || matchesWords(`${s.name} ${s.folder} ${s.description} ${s.tags.join(" ")}`, query)),
   );
-  const visible = list.slice(0, shown);
+  const visible = library.slice(0, shown);
+  const activeFilters = (hideAdult ? 1 : 0) + (hideNoLicense ? 1 : 0);
 
   /* ------------------------------------------------------------ ações */
   const toggle = async (skill: SkillSummary) => {
@@ -134,7 +120,7 @@ export function SkillsPane({ info, skills, error, onReload, copyText, pickFolder
       setNotice(`${skill.name} foi removida.`);
       setDetail(null);
       await onReload();
-      requestAnimationFrame(() => listHeading.current?.focus());
+      requestAnimationFrame(() => mineHeading.current?.focus());
     } catch (err) {
       setActionError(describe(err));
     } finally {
@@ -143,7 +129,6 @@ export function SkillsPane({ info, skills, error, onReload, copyText, pickFolder
   };
 
   const startImport = async (mode: "github" | "pasta") => {
-    setMenuOpen(false);
     setActionError(null);
     if (mode === "github") {
       setImporting({ mode });
@@ -159,139 +144,155 @@ export function SkillsPane({ info, skills, error, onReload, copyText, pickFolder
     setImporting(picked === undefined ? { mode } : { mode, path: picked });
   };
 
+  /** Guarda o botão + para o foco voltar a ele quando a importação fechar. */
+  const rememberAdd = () => {
+    addFocus.current = document.activeElement?.closest(".mdl-menu-wrap")?.querySelector<HTMLElement>("button") ?? null;
+  };
+
   const detailSkill = detail?.kind === "done" ? detail.skill : null;
 
   return (
-    <div className="mdl-pane-body">
-      <p>
-        {SKILLS_NOTE} Cada Cena usa até <b>{max} skills ativas</b> ao mesmo tempo; aqui você define quais ficam
-        disponíveis.
-      </p>
-
-      <div className="mdl-skill-bar">
-        <TextField
-          id={`${ids}-q`}
-          className="mdl-skill-bar__search"
-          label="Buscar skill"
-          type="search"
-          value={query}
-          maxLength={100}
-          autoComplete="off"
-          placeholder="Nome ou assunto: noir, taverna, combate…"
-          onChange={(event) => setQuery(event.target.value)}
-        />
-        <div className="mdl-menu-wrap">
-          <Button
-            ref={addButton}
-            variant="primary"
-            aria-haspopup="menu"
-            aria-expanded={menuOpen}
-            aria-controls={`${ids}-menu`}
-            onClick={() => setMenuOpen((v) => !v)}
+    <div className="mdl-split">
+      <aside className="mdl-side" aria-label="Acervo de skills">
+        <div className="mdl-sline" role="search">
+          <SearchBox id={`${ids}-q`} label="Buscar skills" value={query} placeholder="Buscar skills…" onChange={setQuery} />
+          <MenuButton
+            label="Filtros"
+            icon="filter"
+            badge={activeFilters}
+            badgeText={activeFilters === 1 ? "1 filtro ativo" : `${activeFilters} filtros ativos`}
+            menuLabel="Filtros"
           >
-            <PixelIcon name="plus" /> Adicionar skill
-          </Button>
-          {menuOpen ? (
-            <div
-              id={`${ids}-menu`}
-              ref={menuRef}
-              className="mdl-menu"
-              role="menu"
-              aria-label="Adicionar skill"
-              onKeyDown={(event) => {
-                const items = [...(menuRef.current?.querySelectorAll<HTMLButtonElement>("[role=menuitem]") ?? [])];
-                const at = items.indexOf(document.activeElement as HTMLButtonElement);
-                if (event.key === "Escape") {
-                  setMenuOpen(false);
-                  addButton.current?.focus();
-                } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-                  event.preventDefault();
-                  const next = (at + (event.key === "ArrowDown" ? 1 : items.length - 1)) % items.length;
-                  items[next]?.focus();
-                }
-              }}
-            >
-              <button type="button" role="menuitem" className="mdl-menu__item" onClick={() => void startImport("github")}>
-                Importar do skills.sh ou do GitHub…
-              </button>
-              <button type="button" role="menuitem" className="mdl-menu__item" onClick={() => void startImport("pasta")}>
-                Importar de uma pasta…
-              </button>
+            {(close) => (
+              <>
+                <MenuHeading>Conteúdo</MenuHeading>
+                <MenuCheck checked={hideAdult} onToggle={() => setHideAdult((v) => !v)}>
+                  Ocultar conteúdo adulto (+18)
+                </MenuCheck>
+                <MenuHeading>Licença</MenuHeading>
+                <MenuCheck checked={hideNoLicense} onToggle={() => setHideNoLicense((v) => !v)}>
+                  Esconder as sem licença informada
+                </MenuCheck>
+                <MenuAction
+                  disabled={activeFilters === 0}
+                  onSelect={() => {
+                    setHideAdult(false);
+                    setHideNoLicense(false);
+                    close();
+                  }}
+                >
+                  Limpar filtros
+                </MenuAction>
+              </>
+            )}
+          </MenuButton>
+          <MenuButton label="Adicionar skill" icon="plus" variant="primary" menuLabel="Adicionar skill">
+            {(close) => (
+              <>
+                <MenuAction
+                  onSelect={() => {
+                    rememberAdd();
+                    close();
+                    void startImport("github");
+                  }}
+                >
+                  Importar do skills.sh ou do GitHub…
+                </MenuAction>
+                <MenuAction
+                  onSelect={() => {
+                    rememberAdd();
+                    close();
+                    void startImport("pasta");
+                  }}
+                >
+                  Importar de uma pasta…
+                </MenuAction>
+              </>
+            )}
+          </MenuButton>
+        </div>
+
+        <div className="mdl-wlist" tabIndex={-1}>
+          {visible.length ? (
+            <ul className="mdl-wlist__items" aria-label="Skills do acervo">
+              {visible.map((s) => (
+                <li key={s.id}>
+                  <button type="button" className="mdl-wi mdl-wi--line" title={s.description || s.name} onClick={() => void openDetail(s.id)}>
+                    <b>{s.name}</b>
+                    {s.adult || !s.license ? (
+                      <span className="mdl-wi__marks">
+                        {s.adult ? <i className="mdl-mk mdl-mk--bad">+18</i> : null}
+                        {!s.license ? (
+                          <i className="mdl-mk mdl-mk--warn" title="Sem licença informada">
+                            !<span className="visually-hidden"> Sem licença informada</span>
+                          </i>
+                        ) : null}
+                      </span>
+                    ) : null}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="hint mdl-wlist__empty">{query.trim() ? `Nada combina com “${query.trim()}”.` : "Nada com este filtro."}</p>
+          )}
+          {library.length > visible.length ? (
+            <div className="actions">
+              <Button size="sm" onClick={() => setShown((n) => n + SKILLS_PAGE)}>
+                Mostrar mais {Math.min(SKILLS_PAGE, library.length - visible.length)}
+              </Button>
             </div>
           ) : null}
         </div>
-      </div>
+        <p className="mdl-side__foot" title={SKILLS_NOTE}>
+          Acervo do sistema: mostrando {visible.length.toLocaleString("pt-BR")} de {library.length.toLocaleString("pt-BR")}. Clique numa
+          skill para ver e ativar.
+        </p>
+      </aside>
 
-      <div className="mdl-chips">
-        <div className="mdl-chips__group" role="group" aria-labelledby={`${ids}-filter`}>
-          <span id={`${ids}-filter`} className="mdl-chips__label">
-            Filtro:
-          </span>
-          {filters.map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              className={`mdl-chip${filter === key ? " mdl-chip--on" : ""}`}
-              aria-pressed={filter === key}
-              onClick={() => setFilter(key)}
-            >
-              {filter === key ? <PixelIcon name="check" /> : null}
-              {label} <b>{base.filter((s) => inFilter(s, key)).length}</b>
-            </button>
-          ))}
+      <section className="mdl-lib surface-parchment" aria-labelledby={`${ids}-mine`}>
+        <div className="mdl-lib__head">
+          <h3 id={`${ids}-mine`} ref={mineHeading} tabIndex={-1} className="mdl-lib__title">
+            Skills ativas e importadas
+          </h3>
+          <p className="mdl-lib__meta" title={`${SKILLS_NOTE} ${SKILLS_LICENSE_NOTE}`}>
+            {active} de {max} ativas · até {max} por Cena · scripts nunca são executados
+          </p>
         </div>
-        <label className="check">
-          <input type="checkbox" checked={hideAdult} onChange={(event) => setHideAdult(event.target.checked)} />
-          Ocultar conteúdo adulto (+18)
-        </label>
-      </div>
-
-      {active > max ? (
-        <p className="callout callout--warn" role="status">
-          Você tem {active} skills ativas. Cada Cena usa até {max} ao mesmo tempo: as ativas ficam disponíveis e a escolha
-          por Cena será feita na tela da Jornada.
-        </p>
-      ) : null}
-      {actionError ? (
-        <p className="callout callout--danger" role="alert">
-          Erro: {actionError}
-        </p>
-      ) : null}
-      <p className="visually-hidden" aria-live="polite">
-        {notice}
-      </p>
-
-      <section className="mdl-section" aria-labelledby={`${ids}-list`}>
-        <h3 id={`${ids}-list`} ref={listHeading} tabIndex={-1} className="mdl-section__title">
-          Skills ({list.length})
-        </h3>
-        {visible.length ? (
-          <ul className="card-list" aria-label="Skills">
-            {visible.map((s) => (
-              <SkillCard
-                key={s.id}
-                ids={ids}
-                skill={s}
-                busy={pending !== null}
-                pending={pending === s.id}
-                onToggle={() => void toggle(s)}
-                onDetail={() => void openDetail(s.id)}
-                onRemove={() => setRemoving({ skill: s, sending: false })}
-              />
-            ))}
-          </ul>
-        ) : (
-          <p className="hint">Nenhuma skill combina com o filtro.</p>
-        )}
-        {list.length > visible.length ? (
-          <div className="actions">
-            <Button onClick={() => setShown((n) => n + SKILLS_PAGE)}>Mostrar mais {Math.min(SKILLS_PAGE, list.length - visible.length)}</Button>
-          </div>
-        ) : null}
-        <p className="mdl-note">
-          Mostrando {visible.length.toLocaleString("pt-BR")} de {list.length.toLocaleString("pt-BR")}. O acervo do sistema vem do
-          Caliope; as licenças de cada skill são mostradas e preservadas.
-        </p>
+        <div className="mdl-lib__body">
+          {active > max ? (
+            <p className="callout callout--warn" role="status">
+              Você tem {active} skills ativas. Cada Cena usa até {max} ao mesmo tempo: as ativas ficam disponíveis e a escolha
+              por Cena será feita na tela da Jornada.
+            </p>
+          ) : null}
+          {actionError ? (
+            <p className="callout callout--danger" role="alert">
+              Erro: {actionError}
+            </p>
+          ) : null}
+          <p className="visually-hidden" aria-live="polite">
+            {notice}
+          </p>
+          {mine.length ? (
+            <ul className="card-list" aria-label="Skills ativas e importadas">
+              {mine.map((s) => (
+                <SkillCard
+                  key={s.id}
+                  ids={ids}
+                  skill={s}
+                  busy={pending !== null}
+                  pending={pending === s.id}
+                  onToggle={() => void toggle(s)}
+                  onDetail={() => void openDetail(s.id)}
+                  onRemove={() => setRemoving({ skill: s, sending: false })}
+                />
+              ))}
+            </ul>
+          ) : (
+            <p className="hint mdl-lib__empty">Nenhuma skill ativa nem importada. Escolha uma no acervo, à esquerda, ou use Adicionar skill.</p>
+          )}
+        </div>
       </section>
 
       <SkillImportDialog
@@ -299,11 +300,9 @@ export function SkillsPane({ info, skills, error, onReload, copyText, pickFolder
         request={importing}
         onClose={() => setImporting(null)}
         copyText={copyText}
-        returnFocusRef={addButton}
+        returnFocusRef={addFocus}
         onImported={(skill) => {
           setImporting(null);
-          setFilter("importadas");
-          setQuery("");
           setNotice(`${skill.name} importada. Ela está desativada: ative quando quiser.`);
           void onReload();
         }}
@@ -314,7 +313,7 @@ export function SkillsPane({ info, skills, error, onReload, copyText, pickFolder
         size="wide"
         title={detailSkill ? detailSkill.name : "Detalhes da skill"}
         onClose={() => setDetail(null)}
-        returnFocusRef={listHeading}
+        returnFocusRef={mineHeading}
         actions={
           <>
             {detailSkill ? (
@@ -361,7 +360,7 @@ export function SkillsPane({ info, skills, error, onReload, copyText, pickFolder
         }}
         dismissible={!removing?.sending}
         initialFocusRef={cancelRemoveRef}
-        returnFocusRef={listHeading}
+        returnFocusRef={mineHeading}
         actions={
           <>
             <Button ref={cancelRemoveRef} disabled={removing?.sending} onClick={() => setRemoving(null)}>
@@ -377,15 +376,27 @@ export function SkillsPane({ info, skills, error, onReload, copyText, pickFolder
   );
 }
 
-function SkillTags({ skill }: { skill: SkillSummary }) {
+/** Etiquetas da skill (como no protótipo): Ativa, origem, licença (ou "Sem licença informada") e +18. */
+function SkillTags({ skill, license = false }: { skill: SkillSummary; license?: boolean }) {
+  const lic = skillLicense(skill.license, skill.license_source);
   return (
     <>
       {skill.enabled ? (
-        <Badge tone="accent" icon={<PixelIcon name="star" />}>
+        <Badge tone="info" icon={<PixelIcon name="star" />}>
           Ativa
         </Badge>
       ) : null}
-      <Badge tone={skill.source === "sistema" ? "neutral" : "info"}>{skillOriginLabel(skill.source, skill.origin.kind)}</Badge>
+      <Badge tone={skill.source === "sistema" ? "neutral" : "accent"}>{skillOriginLabel(skill.source, skill.origin.kind)}</Badge>
+      {license ? (
+        lic ? (
+          <Badge>
+            <span className="visually-hidden">Licença: </span>
+            {lic}
+          </Badge>
+        ) : (
+          <Badge tone="warn">Sem licença informada</Badge>
+        )
+      ) : null}
       {skill.adult ? <Badge tone="danger">+18</Badge> : null}
     </>
   );
@@ -409,14 +420,12 @@ function SkillCard({
   onRemove: () => void;
 }) {
   const nameId = `${ids}-s-${skill.id}`;
-  const lic = skillLicense(skill.license, skill.license_source);
   return (
     <ListCard
       title={skill.name}
       titleId={nameId}
       selected={skill.enabled}
-      tags={<SkillTags skill={skill} />}
-      meta={lic ? `Licença: ${lic}` : <span className="mdl-note--warn">Sem licença informada</span>}
+      tags={<SkillTags skill={skill} license />}
       actions={
         <>
           <Button
@@ -440,7 +449,11 @@ function SkillCard({
         </>
       }
     >
-      {skill.description ? <p className="mdl-note mdl-skill-desc">{skill.description}</p> : null}
+      {skill.description ? (
+        <p className="mdl-note mdl-skill-desc" title={skill.description}>
+          {skill.description}
+        </p>
+      ) : null}
     </ListCard>
   );
 }
@@ -458,7 +471,7 @@ function SkillDetailBody({ skill }: { skill: SkillDetail }) {
           : "desconhecida";
   return (
     <div className="mdl-confirm">
-      <div className="list-card__tags">
+      <div className="list-card__tags mdl-tags">
         <SkillTags skill={skill} />
       </div>
       <p>

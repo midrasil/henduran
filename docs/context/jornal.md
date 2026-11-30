@@ -2,6 +2,15 @@
 
 Registro cronológico, cumulativo e conciso da execução do projeto. Este arquivo documenta o que aconteceu; `docs/backlog.md` continua sendo a lista autoritativa e ordenada de pendências.
 
+## 2026-11-29 — `modelos-layout-mundos` (claude, com o dev)
+
+- **Rodada 3 da tela Modelos:** layout na linguagem de Mundos, aprovado em protótipo (`prototipos/modelos.html`, `14-modelos.md` seção 11; estado na seção 12). Duas abas (Modelos e Skills); esquerda só com o que não foi baixado (lupa, funil e globo só com ícone); direita = cartão Downloads com cards Todos/Baixando/Baixados e **Carregar do computador** em diálogo; Skills com acervo à esquerda e ativas/importadas à direita; pílulas de estado no cabeçalho; diálogo estreito empilha.
+- Decisões: filtros e ocultos no menu do funil; Downloads é a biblioteca (o que pode ou não ser carregado); tela Modelos usa a largura total e sem faixa de céu (`app__panel--models`, `app__sky--modelos` oculta); lista da esquerda sem overflow-x, nome em uma linha com dica. Limites provisórios das skills e etiqueta +18 aprovados como estão. Registrados o modelo ajustado (LoRA) e a referência Hidden Door em `05-narrador-ia.md` (PR #57).
+- Arquivos principais: `app/src/components/ModelsView.tsx`, `app/src/components/models/` (`ModelsPane`, `LibraryCard`, `PcDialog`, `RepoDialog`, `ListTools`, `SkillsPane`, `StatusHeader`, `Models.css`), `app/src/styles/shell.css`, `app/src/App.tsx`, `docs/ui-ux/14-modelos.md`.
+- Validação: `npm run typecheck` limpo; frontend 369 testes passando (39 arquivos); capturas lado a lado com o protótipo e medição de overflow no Edge headless. Backend sem mudança. Não verificados: Tauri real, leitor de tela, DPI de 125% a 200%.
+- Entrega: branch `feat/modelos-layout-mundos` (PR no link abaixo).
+- Executor: Claude (planejador) e dev
+
 ## 2026-11-29 — `modelos-skills` (claude, com o dev)
 
 - **Rodada 2 da tela Modelos:** aba Skills (gerenciador reescrito do Caliope, acervo de 520 skills sem alteração a partir do commit `3ba3dd2`, importação do skills.sh/GitHub sem `npx`, só texto e com limites, skill importada entra desativada, filtros, +18 sem padrão, aviso acima de 3) e seletor nativo de pasta (`tauri-plugin-dialog` 2.8.4, só `dialog:allow-open`).

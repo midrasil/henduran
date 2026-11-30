@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 
 import type { BackendInfo } from "../api/backend";
-import { ACTIVE_DOWNLOAD_STATES, cancelDownload, forgetDownload, retryDownload } from "../api/hub";
+import { cancelDownload, forgetDownload, retryDownload } from "../api/hub";
 import {
   fetchHardware,
   fetchModels,
@@ -21,12 +21,10 @@ import {
 import type { FolderPicker } from "../api/folderPicker";
 import { fetchSkills, type SkillsResponse } from "../api/skills";
 import { useDownloads } from "../hooks/useDownloads";
-import { Button, Dialog, TabPanel, Tabs, tabId } from "../ui";
-import { DownloadsPane } from "./models/DownloadsPane";
+import { Button, Dialog, PixelIcon, TabPanel, Tabs } from "../ui";
 import { LoadModelDialog } from "./models/LoadModelDialog";
 import { ModelsPane } from "./models/ModelsPane";
 import { describe, displayName } from "./models/modelsText";
-import { PcPane } from "./models/PcPane";
 import { SkillsPane } from "./models/SkillsPane";
 import { StatusHeader } from "./models/StatusHeader";
 
@@ -46,15 +44,16 @@ export interface ModelsViewProps {
   pickFolder?: FolderPicker;
 }
 
-type ModelsTab = "modelos" | "skills" | "pc" | "downloads";
+type ModelsTab = "modelos" | "skills";
 
-/**
- * Tela Modelos (docs/ui-ux/14-modelos.md): cabeçalho com o estado do PC, do motor e do
- * Narrador e um cartão com as abas Modelos, Skills, Procurar neste PC e Downloads. O mesmo conteúdo
- * serve ao menu inicial, à tela da Jornada e ao diálogo Configurar modelo da Nova Jornada.
- */
 const defaultCopy = (text: string) => navigator.clipboard.writeText(text);
 
+/**
+ * Tela Modelos (docs/ui-ux/14-modelos.md, seção 11): faixa de cabeçalho com o título e o estado do PC,
+ * do motor e do Narrador em pílulas, e duas abas (Modelos e Skills), cada uma com a lista à esquerda e
+ * o cartão de pergaminho à direita. O mesmo conteúdo serve ao menu inicial, à tela da Jornada e ao
+ * diálogo Configurar modelo da Nova Jornada (lá, estreito, a lista e o cartão empilham).
+ */
 export function ModelsView({
   info,
   engine,
@@ -73,18 +72,16 @@ export function ModelsView({
   const [models, setModels] = useState<ModelsResponse | null>(null);
   const [modelsError, setModelsError] = useState<string | null>(null);
   const [suggestions, setSuggestions] = useState<ModelSuggestion[] | null>(null);
-  const [searchTerms, setSearchTerms] = useState<string[]>([]);
   const [pendingModel, setPendingModel] = useState<string | null>(null);
   const [loadTarget, setLoadTarget] = useState<LocalModel | null>(null);
   const [removing, setRemoving] = useState<{ model: LocalModel; sending: boolean } | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   const [completed, setCompleted] = useState(0);
-  const [showMine, setShowMine] = useState(0);
   const [engineDownloadToken, setEngineDownloadToken] = useState(0);
   const [skills, setSkills] = useState<SkillsResponse | null>(null);
   const [skillsError, setSkillsError] = useState<string | null>(null);
-  const mineHeading = useRef<HTMLHeadingElement>(null);
+  const libraryHeading = useRef<HTMLHeadingElement>(null);
   const cancelRemoveRef = useRef<HTMLButtonElement>(null);
 
   const loadModels = useCallback(async () => {
@@ -119,11 +116,7 @@ export function ModelsView({
       .then((hw) => active && setHardware(hw))
       .catch((error: unknown) => active && setHardwareError(describe(error)));
     fetchSuggestions(info)
-      .then((out) => {
-        if (!active) return;
-        setSuggestions(out.suggestions);
-        setSearchTerms(out.search_terms);
-      })
+      .then((out) => active && setSuggestions(out.suggestions))
       .catch(() => active && setSuggestions([]));
     void loadModels();
     void loadSkills();
@@ -131,11 +124,6 @@ export function ModelsView({
       active = false;
     };
   }, [info, loadModels, loadSkills]);
-
-  const goTab = (next: ModelsTab) => {
-    setTab(next);
-    requestAnimationFrame(() => document.getElementById(tabId(tabsId, next))?.focus());
-  };
 
   const selected = models?.models.find((m) => m.id === (engine?.active_model ?? models.active)) ?? null;
 
@@ -200,29 +188,32 @@ export function ModelsView({
     }
   };
 
-  const activeDownloads = downloads.downloads.filter((d) => ACTIVE_DOWNLOAD_STATES.has(d.state)).length;
   const activeSkills = skills?.counts.active ?? 0;
 
   return (
     <section className="models mdl" aria-labelledby={`${ids}-title`}>
-      <h2 id={`${ids}-title`} className="visually-hidden">
-        Modelos
-      </h2>
-
-      <StatusHeader
-        info={info}
-        engine={engine}
-        engineError={engineError}
-        hardware={hardware}
-        hardwareError={hardwareError}
-        selected={selected}
-        onEngineChange={onEngineChange}
-        onLoad={setLoadTarget}
-        onUnload={unload}
-        onRetry={retry}
-        busy={pendingModel !== null}
-        openDownloadToken={engineDownloadToken}
-      />
+      <header className="mdl-head">
+        <span className="mdl-seal" aria-hidden="true">
+          <PixelIcon name="spark" size={24} />
+        </span>
+        <h2 id={`${ids}-title`} className="mdl-head__title">
+          Modelos
+        </h2>
+        <StatusHeader
+          info={info}
+          engine={engine}
+          engineError={engineError}
+          hardware={hardware}
+          hardwareError={hardwareError}
+          selected={selected}
+          onEngineChange={onEngineChange}
+          onLoad={setLoadTarget}
+          onUnload={unload}
+          onRetry={retry}
+          busy={pendingModel !== null}
+          openDownloadToken={engineDownloadToken}
+        />
+      </header>
 
       {actionError ? (
         <p className="callout callout--danger" role="alert">
@@ -233,111 +224,78 @@ export function ModelsView({
         {notice}
       </p>
 
-      <section className="mdl-card surface-parchment" aria-label="Modelos, skills, procura e downloads">
-        <Tabs<ModelsTab>
-          items={[
-            { id: "modelos", label: "Modelos" },
-            {
-              id: "skills",
-              label: (
-                <>
-                  Skills
-                  {activeSkills ? (
-                    <>
-                      {" "}
-                      <span className="mdl-tab-badge" aria-hidden="true">
-                        {activeSkills}
-                      </span>
-                      <span className="visually-hidden">
-                        ({activeSkills} {activeSkills === 1 ? "ativa" : "ativas"})
-                      </span>
-                    </>
-                  ) : null}
-                </>
-              ),
-            },
-            { id: "pc", label: "Procurar neste PC" },
-            {
-              id: "downloads",
-              label: (
-                <>
-                  Downloads
-                  {activeDownloads ? (
-                    <>
-                      {" "}
-                      <span className="mdl-tab-badge" aria-hidden="true">
-                        {activeDownloads}
-                      </span>
-                      <span className="visually-hidden">
-                        ({activeDownloads} {activeDownloads === 1 ? "ativo" : "ativos"})
-                      </span>
-                    </>
-                  ) : null}
-                </>
-              ),
-            },
-          ]}
-          value={tab}
-          onChange={setTab}
-          label="Partes da tela Modelos"
-          idPrefix={tabsId}
-          className="mdl-tabs"
+      <Tabs<ModelsTab>
+        items={[
+          { id: "modelos", label: "Modelos" },
+          {
+            id: "skills",
+            label: (
+              <>
+                Skills
+                {activeSkills ? (
+                  <>
+                    {" "}
+                    <span className="mdl-tab-badge" aria-hidden="true">
+                      {activeSkills}
+                    </span>
+                    <span className="visually-hidden">
+                      ({activeSkills} {activeSkills === 1 ? "ativa" : "ativas"})
+                    </span>
+                  </>
+                ) : null}
+              </>
+            ),
+          },
+        ]}
+        value={tab}
+        onChange={setTab}
+        label="Partes da tela Modelos"
+        idPrefix={tabsId}
+        className="mdl-tabs"
+      />
+      <TabPanel idPrefix={tabsId} id="modelos" selected={tab === "modelos"} className="mdl-pane">
+        <ModelsPane
+          info={info}
+          models={models}
+          modelsError={modelsError}
+          engine={engine}
+          suggestions={suggestions}
+          pendingModel={pendingModel}
+          onLoad={setLoadTarget}
+          onUnload={unload}
+          onToggleHidden={toggleHidden}
+          onDelete={(model) => setRemoving({ model, sending: false })}
+          onEngineDownload={() => setEngineDownloadToken((n) => n + 1)}
+          refreshToken={completed}
+          downloads={downloads.downloads}
+          downloadsError={downloads.error}
+          onDownloadStarted={downloads.upsert}
+          onCancelDownload={async (id) => {
+            downloads.upsert(await cancelDownload(info, id));
+          }}
+          onRetryDownload={async (id) => {
+            downloads.upsert(await retryDownload(info, id));
+          }}
+          onForgetDownload={async (id) => {
+            await forgetDownload(info, id);
+            downloads.drop(id);
+          }}
+          onFoldersChanged={() => void loadModels()}
+          copyText={copyText}
+          {...(pickFolder ? { pickFolder } : {})}
+          libraryHeadingRef={libraryHeading}
         />
-        <TabPanel idPrefix={tabsId} id="modelos" selected={tab === "modelos"} className="mdl-pane">
-          <ModelsPane
-            info={info}
-            models={models}
-            modelsError={modelsError}
-            engine={engine}
-            suggestions={suggestions}
-            searchTerms={searchTerms}
-            pendingModel={pendingModel}
-            onLoad={setLoadTarget}
-            onUnload={unload}
-            onToggleHidden={toggleHidden}
-            onDelete={(model) => setRemoving({ model, sending: false })}
-            onDownloadStarted={downloads.upsert}
-            onEngineDownload={() => setEngineDownloadToken((n) => n + 1)}
-            onGoTab={goTab}
-            showMineToken={showMine}
-            refreshToken={completed}
-            mineHeadingRef={mineHeading}
-          />
-        </TabPanel>
-        <TabPanel idPrefix={tabsId} id="skills" selected={tab === "skills"} className="mdl-pane">
-          <SkillsPane
-            info={info}
-            skills={skills}
-            error={skillsError}
-            onReload={loadSkills}
-            copyText={copyText}
-            {...(pickFolder ? { pickFolder } : {})}
-          />
-        </TabPanel>
-        <TabPanel idPrefix={tabsId} id="pc" selected={tab === "pc"} className="mdl-pane">
-          <PcPane info={info} onChange={() => void loadModels()} copyText={copyText} {...(pickFolder ? { pickFolder } : {})} />
-        </TabPanel>
-        <TabPanel idPrefix={tabsId} id="downloads" selected={tab === "downloads"} className="mdl-pane">
-          <DownloadsPane
-            downloads={downloads.downloads}
-            error={downloads.error}
-            onCancel={async (id) => {
-              downloads.upsert(await cancelDownload(info, id));
-            }}
-            onRetry={async (id) => {
-              downloads.upsert(await retryDownload(info, id));
-            }}
-            onForget={async (id) => {
-              await forgetDownload(info, id);
-              downloads.drop(id);
-            }}
-            onShowMine={() => {
-              setShowMine((n) => n + 1);
-              goTab("modelos");
-            }}
-          />
-        </TabPanel>
-      </section>
+      </TabPanel>
+      <TabPanel idPrefix={tabsId} id="skills" selected={tab === "skills"} className="mdl-pane">
+        <SkillsPane
+          info={info}
+          skills={skills}
+          error={skillsError}
+          onReload={loadSkills}
+          copyText={copyText}
+          {...(pickFolder ? { pickFolder } : {})}
+        />
+      </TabPanel>
 
       <LoadModelDialog info={info} model={loadTarget} onClose={() => setLoadTarget(null)} onConfirm={confirmLoad} />
 
@@ -357,7 +315,7 @@ export function ModelsView({
         }}
         dismissible={!removing?.sending}
         initialFocusRef={cancelRemoveRef}
-        returnFocusRef={mineHeading}
+        returnFocusRef={libraryHeading}
         actions={
           <>
             <Button ref={cancelRemoveRef} disabled={removing?.sending} onClick={() => setRemoving(null)}>

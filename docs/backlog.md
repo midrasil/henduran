@@ -24,6 +24,8 @@
   - [ ] decisão: aprovar os limites provisórios da importação de skills e a heurística da etiqueta +18 (`14-modelos.md`, seção 10)
   - [ ] verificar no Tauri real e com o GitHub real: importar pelo comando do skills.sh, por link e por pasta; leitor de tela e DPI
   - [ ] feat: escolha de skills **por Cena** (automático/manual, troca a cada 6 turnos) e uso das ativas no prompt do Narrador (ADR-078, item 7)
+- [x] infra: tela Modelos, rodada 3: layout alinhado à tela de Mundos (faixa com pílulas de estado, abas Modelos e Skills, lista à esquerda e cartão à direita, Downloads como biblioteca, diálogos de arquivos e Carregar do computador, empilhado no diálogo estreito), conforme `14-modelos.md`, seção 11, e o protótipo aprovado — feito em 2026-11-29; diferenças em `14-modelos.md`, seção 12
+  - [ ] verificar no Tauri real: pílulas e empilhamento no diálogo Configurar modelo, Carregar do computador com `.gguf` reais, leitor de tela e DPI de 125% a 200%
 - [x] feat: seletor nativo de pasta do Windows na tela Modelos (`tauri-plugin-dialog` e a permissão `dialog:allow-open`; hoje se cola o caminho) — **aprovado pelo responsável em 2026-11-24**; o diálogo só devolve o caminho escolhido, sem dar acesso ao sistema de arquivos pelo Tauri — feito em 2026-11-29 (`tauri-plugin-dialog` 2.8.4, MIT OR Apache-2.0); falta conferir no app real
 - [ ] decisão: **refazer a lista de sugestões de modelos para o Henduran** (a do Caliope traz termos de busca, sem licença; `auditoria-caliope.md` manda refazer) — origem: relatório da rodada 1 de Modelos
 - [ ] infra: verificar a tela Modelos no app real (Tauri, motor e `.gguf` reais, `-ngl` numérico, estimativa de memória, leitor de tela, DPI) — origem: rodada 1 de Modelos

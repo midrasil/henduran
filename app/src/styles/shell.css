@@ -65,7 +65,8 @@
 }
 
 .app .app__sky--nova-jornada,
-.app .app__sky--mundos {
+.app .app__sky--mundos,
+.app .app__sky--modelos {
   display: none;
 }
 
@@ -116,7 +117,8 @@
   padding: var(--space-1) var(--space-1) var(--space-3);
 }
 
-.app__panel--journeys {
+.app__panel--journeys,
+.app__panel--models {
   max-width: none;
 }
 

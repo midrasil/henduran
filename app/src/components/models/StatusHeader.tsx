@@ -12,7 +12,7 @@ import {
   type LocalModel,
 } from "../../api/engine";
 import { Button, Dialog, ProgressBar } from "../../ui";
-import { describe, displayName } from "./modelsText";
+import { describe, displayName, shortGpuName, shortModelName } from "./modelsText";
 
 export interface StatusHeaderProps {
   info: BackendInfo;
@@ -47,7 +47,10 @@ function Led({ tone }: { tone: "ok" | "busy" | "bad" | "off" }) {
   return <span className={`mdl-led mdl-led--${tone}`} aria-hidden="true" />;
 }
 
-/** Cabeçalho da tela Modelos: três quadros com o estado do PC, do motor e do Narrador (sem título). */
+/**
+ * Estado da tela Modelos em três pílulas de uma linha (Este PC, Motor de IA e Narrador), na faixa do
+ * cabeçalho (docs/ui-ux/14-modelos.md, seção 11). CPU e sistema ficam na dica da pílula do PC.
+ */
 export function StatusHeader({
   info,
   engine,
@@ -95,124 +98,127 @@ export function StatusHeader({
   };
 
   /* ---------------------------------------------------------------- Este PC */
+  // Como no protótipo: "RTX 3060 · 12 GB · 32 GB RAM" (o nome inteiro, a CPU e o sistema ficam na dica).
   const biggest = hardware?.gpus.slice().sort((a, b) => b.memory_bytes - a.memory_bytes) ?? [];
+  const top = biggest[0];
+  const ram = hardware && hardware.ram_bytes > 0 ? `${gbText(hardware.ram_bytes)} RAM` : "RAM desconhecida";
+  const cpuOs = hardware ? `${hardware.cpu || "Processador desconhecido"}${hardware.os ? ` · ${hardware.os}` : ""}` : "";
+  const pcTip = hardware
+    ? [...biggest.map((g) => g.name), cpuOs].filter(Boolean).join(" · ")
+    : undefined;
   const pc = hardwareError ? (
-    <p className="text-danger">Não foi possível ler o hardware: {hardwareError}</p>
+    <span className="mdl-pill__small mdl-pill__bad" title={hardwareError}>
+      Não foi possível ler o hardware: {hardwareError}
+    </span>
   ) : !hardware ? (
-    <p className="mdl-box__small">Lendo o hardware…</p>
+    <span className="mdl-pill__small">Lendo o hardware…</span>
   ) : (
-    <>
-      {biggest.length === 0 ? (
-        <p className="mdl-box__main">Nenhuma placa de vídeo encontrada</p>
+    <span className="mdl-pill__small">
+      {top ? (
+        <>
+          {shortGpuName(top.name)} ·{" "}
+          {top.memory_bytes > 0 ? (
+            <>
+              {gbText(top.memory_bytes)}
+              <span className="visually-hidden"> de vídeo</span>
+            </>
+          ) : (
+            "memória de vídeo desconhecida"
+          )}
+        </>
       ) : (
-        biggest.map((gpu, index) => (
-          <p key={`${gpu.name}-${index}`} className={index === 0 ? "mdl-box__main" : "mdl-box__small"}>
-            {gpu.name}
-          </p>
-        ))
-      )}
-      <p className="mdl-box__small">
-        {biggest[0] && biggest[0].memory_bytes > 0
-          ? `${gbText(biggest[0].memory_bytes)} de memória de vídeo`
-          : biggest[0]
-            ? "Memória de vídeo desconhecida"
-            : "Sem memória de vídeo"}
-        {" · "}
-        {hardware.ram_bytes > 0 ? `${gbText(hardware.ram_bytes)} de RAM` : "RAM desconhecida"}
-      </p>
-      <p className="mdl-box__small">
-        {hardware.cpu || "Processador desconhecido"}
-        {hardware.os ? ` · ${hardware.os}` : ""}
-      </p>
-    </>
+        "sem placa de vídeo"
+      )}{" "}
+      · {ram}
+      <span className="visually-hidden"> · {cpuOs}</span>
+    </span>
   );
 
   /* ---------------------------------------------------------------- Motor */
+  const variantText = engine?.variant === "cpu" ? "CPU" : "Vulkan";
+  const variantTip = engine?.variant === "cpu" ? "CPU (só o processador)" : "Vulkan (usa a placa de vídeo)";
   let engineBody;
   if (!engine) {
     engineBody = (
-      <p className="mdl-box__line" role="status">
+      <span className="mdl-pill__state" role="status" title={engineError ?? undefined}>
         <Led tone={engineError ? "bad" : "off"} />
         {engineError ? `Não foi possível consultar o motor: ${engineError}` : "Consultando o motor…"}
-      </p>
+      </span>
     );
   } else if (state === "downloading") {
     const percent = Math.round((engine.progress ?? 0) * 100);
     engineBody = (
       <>
-        <p className="mdl-box__line" role="status">
+        <span className="mdl-pill__state" role="status">
           <Led tone="busy" />
           Baixando o motor… {percent}%
-        </p>
-        <ProgressBar label="Progresso do download do motor" value={engine.progress ?? 0} />
+        </span>
+        <ProgressBar className="mdl-pill__bar" label="Progresso do download do motor" value={engine.progress ?? 0} />
       </>
     );
   } else if (!installed) {
+    const failed = state === "error";
     engineBody = (
       <>
-        <p className="mdl-box__line" role="status">
-          <Led tone={state === "error" ? "bad" : "off"} />
-          {state === "error" ? "O download do motor falhou" : "Motor não instalado"}
-        </p>
-        <p className="mdl-box__small">
-          {state === "error" && engine.message
-            ? engine.message
-            : "Baixe o motor de IA (llama.cpp), conferido pelo SHA-256 quando publicado."}
-        </p>
-        <div className="mdl-box__actions">
-          <Button
-            ref={downloadButton}
-            size="sm"
-            variant="primary"
-            onClick={() => setDownload({ kind: "choose", variant: "vulkan", error: null })}
-          >
-            {state === "error" ? "Tentar de novo" : "Baixar o motor"}
-          </Button>
-        </div>
+        <span className="mdl-pill__state" role="status">
+          <Led tone={failed ? "bad" : "off"} />
+          {failed ? "O download do motor falhou" : "Motor não instalado"}
+        </span>
+        {failed && engine.message ? (
+          <span className="mdl-pill__small" title={engine.message}>
+            {engine.message}
+          </span>
+        ) : null}
+        <Button
+          ref={downloadButton}
+          size="sm"
+          variant="primary"
+          title="Baixa o motor de IA (llama.cpp), conferido pelo SHA-256 quando publicado"
+          onClick={() => setDownload({ kind: "choose", variant: "vulkan", error: null })}
+        >
+          {failed ? "Tentar de novo" : "Baixar o motor"}
+        </Button>
       </>
     );
   } else if (state === "error") {
     engineBody = (
       <>
-        <p className="mdl-box__line" role="status">
+        <span className="mdl-pill__state" role="status">
           <Led tone="bad" />O motor teve um erro
-        </p>
-        {engine.message ? <p className="mdl-box__small">{engine.message}</p> : null}
-        <div className="mdl-box__actions">
-          <Button size="sm" onClick={() => setLogOpen(true)}>
-            Ver o log
-          </Button>
-          <Button size="sm" variant="primary" disabled={busy || !engine.active_model} onClick={onRetry}>
-            Tentar de novo
-          </Button>
-        </div>
+        </span>
+        {engine.message ? (
+          <span className="mdl-pill__small" title={engine.message}>
+            {engine.message}
+          </span>
+        ) : null}
+        <Button size="sm" onClick={() => setLogOpen(true)}>
+          Ver o log
+        </Button>
+        <Button size="sm" variant="primary" disabled={busy || !engine.active_model} onClick={onRetry}>
+          Tentar de novo
+        </Button>
       </>
     );
   } else {
     const label = state === "ready" ? "Motor pronto" : state === "starting" ? "Carregando o modelo…" : "Motor parado";
+    const detail = `${variantText}${engine.version ? ` · ${engine.version}` : ""}${engine.verified === false ? " · sem verificação" : ""}`;
     engineBody = (
       <>
-        <p className="mdl-box__line" role="status">
+        <span className="mdl-pill__state" role="status">
           <Led tone={state === "ready" ? "ok" : state === "starting" ? "busy" : "off"} />
           {label}
-        </p>
-        <p className="mdl-box__small">
-          {engine.variant === "cpu" ? "CPU (só o processador)" : "Vulkan (usa a placa de vídeo)"}
-          {engine.version ? ` · versão ${engine.version}` : ""}
-          {engine.verified === false ? " · instalado sem verificação de integridade" : ""}
-        </p>
-        <div className="mdl-box__actions">
-          {state === "ready" || state === "starting" ? (
-            <Button size="sm" disabled={busy} onClick={onUnload}>
-              Parar o motor
-            </Button>
-          ) : null}
-          {engine.log ? (
-            <Button size="sm" variant="ghost" onClick={() => setLogOpen(true)}>
-              Ver o log
-            </Button>
-          ) : null}
-        </div>
+        </span>
+        <span
+          className="mdl-pill__small"
+          title={`${variantTip}${engine.version ? ` · versão ${engine.version}` : ""}${engine.verified === false ? " · instalado sem verificação de integridade" : ""}`}
+        >
+          {detail}
+        </span>
+        {state === "ready" || state === "starting" ? (
+          <Button size="sm" disabled={busy} onClick={onUnload}>
+            Parar
+          </Button>
+        ) : null}
       </>
     );
   }
@@ -220,56 +226,49 @@ export function StatusHeader({
   /* -------------------------------------------------------------- Narrador */
   const isLoaded = !!selected && state === "ready" && engine?.active_model === selected.id;
   const isLoading = !!selected && state === "starting" && engine?.active_model === selected.id;
+  // Carregado: só quantização e tamanho (o botão Descarregar e o Motor pronto já dizem o estado).
+  const narratorDetail = selected
+    ? `${selected.quant ? `${selected.quant} · ` : ""}${formatBytes(selected.size_bytes)}${isLoaded ? "" : isLoading ? " · carregando…" : " · selecionado"}`
+    : "";
   const narrator = !selected ? (
     <>
-      <p className="mdl-box__main">Nenhum modelo</p>
-      <p className="mdl-box__small">Escolha ou baixe um modelo para o Narrador responder.</p>
+      <b className="mdl-pill__main">Nenhum modelo</b>
+      <span className="mdl-pill__small">escolha ou baixe um</span>
     </>
   ) : (
     <>
-      <p className="mdl-box__main">{displayName(selected.name)}</p>
-      <p className="mdl-box__small">
-        {selected.quant ? `${selected.quant} · ` : ""}
-        {formatBytes(selected.size_bytes)} ·{" "}
-        {isLoaded ? "carregado" : isLoading ? "carregando…" : "selecionado, ainda não carregado"}
-      </p>
-      <div className="mdl-box__actions">
-        {isLoaded || isLoading ? (
-          <Button size="sm" disabled={busy} onClick={onUnload}>
-            Descarregar
-          </Button>
-        ) : (
-          <Button
-            size="sm"
-            variant="primary"
-            disabled={busy || !installed || state === "downloading" || !selected.complete}
-            onClick={() => onLoad(selected)}
-          >
-            Carregar
-          </Button>
-        )}
-      </div>
+      <b className="mdl-pill__main" title={displayName(selected.name)}>
+        {shortModelName(selected.name, selected.quant)}
+      </b>
+      <span className="mdl-pill__small" title={narratorDetail}>
+        {narratorDetail}
+      </span>
+      {isLoaded || isLoading ? (
+        <Button size="sm" disabled={busy} onClick={onUnload}>
+          Descarregar
+        </Button>
+      ) : (
+        <Button
+          size="sm"
+          variant="primary"
+          disabled={busy || !installed || state === "downloading" || !selected.complete}
+          onClick={() => onLoad(selected)}
+        >
+          Carregar
+        </Button>
+      )}
     </>
   );
 
   return (
-    <div className="mdl-status">
-      <section className="mdl-box" aria-labelledby={`${ids}-pc`}>
-        <h3 id={`${ids}-pc`} className="mdl-box__title">
-          Este PC
-        </h3>
+    <div className="mdl-pills">
+      <section className="mdl-pill mdl-pill--pc" aria-label="Este PC" title={pcTip}>
         {pc}
       </section>
-      <section className="mdl-box" aria-labelledby={`${ids}-engine`}>
-        <h3 id={`${ids}-engine`} className="mdl-box__title">
-          Motor de IA
-        </h3>
+      <section className="mdl-pill" aria-label="Motor de IA">
         {engineBody}
       </section>
-      <section className="mdl-box" aria-labelledby={`${ids}-narrator`}>
-        <h3 id={`${ids}-narrator`} className="mdl-box__title">
-          Narrador
-        </h3>
+      <section className="mdl-pill" aria-label="Narrador">
         {narrator}
       </section>
 
