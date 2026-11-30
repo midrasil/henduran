@@ -43,6 +43,43 @@ function dropClosingPunctuation(speech: string): string {
   return speech.replace(/(?<!\.)[.,;]$/, "");
 }
 
+/** Pedaço de um parágrafo como foi escrito: texto sem marca, fala ou ação (com as marcas em `raw`). */
+export interface MarkToken {
+  kind: "texto" | "fala" | "acao";
+  /** Texto original, com as marcas. */
+  raw: string;
+  /** Conteúdo sem as marcas (no texto, igual a `raw`). */
+  inner: string;
+}
+
+/**
+ * Pedaços de um parágrafo, na ordem: marcas válidas viram `fala` ou `acao`; o resto (inclusive
+ * par vazio e marca aberta) é `texto`. Juntar os `raw` devolve o parágrafo.
+ */
+export function tokenizeParagraph(paragraph: string): MarkToken[] {
+  const out: MarkToken[] = [];
+  const text = (raw: string) => {
+    if (!raw) return;
+    const last = out[out.length - 1];
+    if (last && last.kind === "texto") {
+      last.raw += raw;
+      last.inner += raw;
+    } else out.push({ kind: "texto", raw, inner: raw });
+  };
+  let at = 0;
+  MARK.lastIndex = 0;
+  for (let m = MARK.exec(paragraph); m; m = MARK.exec(paragraph)) {
+    const [whole, straight, curly, action] = m;
+    const inner = straight ?? curly ?? action ?? "";
+    if (!inner.trim()) continue; // par vazio: fica como texto comum
+    text(paragraph.slice(at, m.index));
+    at = m.index + whole.length;
+    out.push({ kind: action !== undefined ? "acao" : "fala", raw: whole, inner: inner.trim() });
+  }
+  text(paragraph.slice(at));
+  return out;
+}
+
 /** Trechos de um parágrafo. Trechos vizinhos do mesmo tipo são unidos. */
 export function parseParagraph(paragraph: string, role: MarkupRole): Segment[] {
   const plain: SegmentKind = role === "jogador" ? "acao" : "narracao";
@@ -54,23 +91,15 @@ export function parseParagraph(paragraph: string, role: MarkupRole): Segment[] {
     else out.push({ kind, text });
   };
 
-  let at = 0;
-  MARK.lastIndex = 0;
-  for (let m = MARK.exec(paragraph); m; m = MARK.exec(paragraph)) {
-    const [whole, straight, curly, action] = m;
-    const inner = straight ?? curly ?? action ?? "";
-    if (!inner.trim()) continue; // par vazio: fica como texto comum
-    push(plain, paragraph.slice(at, m.index));
-    at = m.index + whole.length;
-    if (action !== undefined) {
-      push("acao", inner.trim());
-      continue;
+  const tokens = tokenizeParagraph(paragraph);
+  tokens.forEach((t, i) => {
+    if (t.kind === "texto") push(plain, t.raw);
+    else if (t.kind === "acao") push("acao", t.inner);
+    else {
+      const more = tokens.slice(i + 1).some((n) => n.raw.trim().length > 0);
+      push("fala", more ? `— ${dropClosingPunctuation(t.inner)} —` : `— ${t.inner}`);
     }
-    const speech = inner.trim();
-    const more = paragraph.slice(at).trim().length > 0;
-    push("fala", more ? `— ${dropClosingPunctuation(speech)} —` : `— ${speech}`);
-  }
-  push(plain, paragraph.slice(at));
+  });
   return out;
 }
 

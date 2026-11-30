@@ -1477,6 +1477,15 @@ const RV_DEMO = [
   "Osvaldo: \"Maro, aqui não.\"",
   "Antes que você responda, a porta dos fundos range e a chuva entra junto com um cheiro de sal e de ferrugem.",
 ];
+const RV_NARR = [
+  "A porta do templo se abre com um baque surdo, e você entra em uma área circular, iluminada por uma luz suave que parece vir de dentro. A luz é suficiente para você ver detalhes da estrutura, mas não é clara o suficiente para revelar todas as características.",
+  "No centro da sala está uma grande estátua de Tarnadura, a deusa da Forja, com um martelo na mão e uma chama acesa em sua testa. A estátua é elaborada e parece recentemente polida, contrariando a impressão de abandono exterior.",
+  "Em volta da estátua, há várias mesas e banquetas de madeira escura, com toalhas de linho branco sobre elas. Vários objetos estão espalhados sobre as mesas, incluindo livros, mapas, instrumentos musicais e um pequeno recipiente com fogo aceso.",
+  "No fundo da sala, há uma porta de madeira mais pesada que leva a um corredor escuro. A porta está fechada, mas você pode ouvir um som de água correndo vindo do outro lado.",
+  "A atmosfera no interior do templo é estranha, mas não é exatamente hostil. Há uma sensação de expectativa, como se o local estivesse esperando seu retorno. A luz suave e a temperatura agradável contrastam com a escuridão da floresta externa.",
+  "Você se move em silêncio, examinando cada objeto e detalhe da sala. Quer entender melhor o propósito do templo e quem poderia estar por trás dessa estranha situação.",
+  "Enquanto você procura por respostas, você ouve novamente o som de passos ligeiros, agora mais perto, vindo do corredor escuro. Alguém ou alguma coisa está se aproximando...",
+];
 const RV_PREFIX = /^([A-ZÀ-Ý][\wÀ-ÿ-]{1,24}):\s+(?=["“*])/;
 /* Divide um parágrafo em unidades de uma só voz. "N" = Narrador, nome = personagem conhecido, "?" = personagem sem nome.
    Narração curta (até 60 caracteres) colada a uma fala fica com a fala ("Ele abaixa a voz."). */
@@ -1493,13 +1502,24 @@ function rvUnits(p, pi) {
   parts.forEach((q) => { const l = units[units.length - 1]; if (l && l.v === q.v) l.text += q.s; else units.push({ v: q.v, text: q.s, pi }); });
   return units.map((u) => ({ ...u, text: u.text.trim() })).filter((u) => u.text);
 }
+const RV_MAX = 400; /* narração do Narrador acima disto (em caracteres) é dividida em trechos, sempre em limite de parágrafo */
 function rvSegs(m) {
   const out = [];
   m.t.forEach((p, i) => rvUnits(p, i).forEach((u) => {
     const l = out[out.length - 1];
-    if (l && l.v === u.v) { l.paras.push(u.text); l.pi = i; } else out.push({ v: u.v, paras: [u.text], pi: i });
+    if (l && l.v === u.v) { l.paras.push(u.text); l.idx.push(i); l.pi = i; } else out.push({ v: u.v, paras: [u.text], idx: [i], pi: i });
   }));
-  return out;
+  /* Narração longa: fecha o trecho quando ele já passou de RV_MAX e vem outro parágrafo. Um parágrafo nunca é dividido. */
+  const res = [];
+  out.forEach((g) => {
+    if (g.v !== "N") { res.push(g); return; }
+    let cur = null, len = 0;
+    g.paras.forEach((t, j) => {
+      if (!cur || len >= RV_MAX) { cur = { v: "N", paras: [], idx: [], pi: 0 }; res.push(cur); len = 0; }
+      cur.paras.push(t); cur.idx.push(g.idx[j]); cur.pi = g.idx[j]; len += t.length;
+    });
+  });
+  return res;
 }
 const rvNamed = (v) => v !== "N" && v !== "?";
 const rvWho = (v) => (v === "N" ? "o Narrador" : v === "?" ? "um personagem" : v);
@@ -1546,10 +1566,10 @@ function rvBar(m, o) {
 function rvRepaint(focus) { renderStage(); const log = $("#mainlog"); if (log) log.scrollTop = log.scrollHeight; if (focus) { const b = $(".rv-next"); if (b) b.focus(); else { const t = $("#ta"); if (t && !t.disabled) t.focus(); } } }
 function rvNext() { const m = rvMsg(); if (!m) return; if (S.rvTyp) { S.rvTyp = null; rvRepaint(true); return; } const st = rvState(m); if (st.rev < st.ready) { m.rev = st.rev + 1; m.fresh = 1; rvRepaint(true); } }
 function rvAll() { const m = rvMsg(); if (!m) return; S.rvTyp = null; m.all = true; m.fresh = 0; rvRepaint(true); }
-function rvStartDemo(list) {
+function rvStartDemo(list, text) {
   if (S.dbt && S.dbt.status === "aberta") S.dbt.status = "respondida"; /* a demonstração não mistura a dúvida de continuidade */
   list.forEach((x) => { if (x.gated) x.settled = true; });
-  const m = { r: "n", t: RV_DEMO.slice(), gated: true, readyP: 0, rev: 0, typing: true };
+  const m = { r: "n", t: (text || RV_DEMO).slice(), gated: true, readyP: 0, rev: 0, typing: true };
   list.push(m); S.streaming = true; renderStage();
   const tick = () => {
     m.readyP++;
@@ -1590,7 +1610,7 @@ document.addEventListener("click", (e) => {
   else if (t.dataset.rv === "open") { closeCog(); rvDialog(); }
   else if (t.dataset.rvp) {
     const a = t.dataset.rvp;
-    if (a === "demo") { clearInterval(S._timer); S._timer = null; S.streaming = false; S.state = "cena"; S.center = "cena"; S.viewing = null; if (S.rvMode === "off") S.rvMode = "on"; rvStartDemo(openScene().msgs); }
+    if (a === "demo" || a === "narr") { clearInterval(S._timer); S._timer = null; S.streaming = false; S.state = "cena"; S.center = "cena"; S.viewing = null; if (S.rvMode === "off") S.rvMode = "on"; rvStartDemo(openScene().msgs, a === "narr" ? RV_NARR : null); }
     else if (a === "slow") { S.rvSlow = !S.rvSlow; t.textContent = S.rvSlow ? "Gerar devagar: sim" : "Gerar devagar: não"; }
     else { S.rvMode = a; render(); }
   }
@@ -1603,10 +1623,9 @@ document.addEventListener("keydown", (e) => {
   if (document.querySelector("#layer .dlg")) return;
   if (rvPending() && !el.closest(".rv-next")) { e.preventDefault(); rvNext(); }
 }, true);
-$("#cogmenu").insertAdjacentHTML("afterbegin", `<button role="menuitem" data-rv="open">Leitura por trechos<small>Mostrar a resposta da Cena aos poucos</small></button>`);
 {
   const box = $("#protobox"), rp = document.createElement("span");
-  rp.innerHTML = `Leitura por trechos <span class="seg"><button data-rvp="demo">Nova resposta longa</button><button data-rvp="on">Ligada</button><button data-rvp="off">Desligada</button><button data-rvp="slow">Gerar devagar: não</button></span>`;
+  rp.innerHTML = `Leitura por trechos <span class="seg"><button data-rvp="demo">Nova resposta longa</button><button data-rvp="narr">Resposta só do Narrador</button><button data-rvp="slow">Gerar devagar: não</button></span>`;
   box.prepend(rp);
 }
 {

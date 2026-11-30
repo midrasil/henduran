@@ -824,6 +824,237 @@
   }
 }
 
+/*
+ * Leitura da resposta da Cena por trechos (item 2.12 de 09-tela-da-jornada.md): trechos de uma voz,
+ * o botão Continuar no meio do chat e a pena escrevendo antes do primeiro trecho.
+ */
+.reading__seg {
+  margin: 0 0 0.7em;
+}
+
+.reading__seg:last-child {
+  margin-bottom: 0;
+}
+
+.reading__seg--voz {
+  padding: 8px 12px 8px 14px;
+  border-left: 4px solid var(--px-purple-600);
+  background: rgb(90 35 128 / 8%);
+}
+
+.msg__body .reading__seg--voz p {
+  margin-bottom: 0.35em;
+}
+
+.msg__body .reading__seg--voz p:last-child {
+  margin-bottom: 0;
+}
+
+/* Capitular só no começo da resposta (primeiro trecho do Narrador). */
+.stage--page .msg--first .msg__body .reading__seg + .reading__seg p::first-letter,
+.stage--page .msg--first .msg__body .reading__seg--voz p::first-letter {
+  float: none;
+  padding: 0;
+  font-size: inherit;
+  line-height: inherit;
+  font-weight: inherit;
+  color: inherit;
+}
+
+.reading__spk {
+  display: block;
+  margin-bottom: 2px;
+  font-family: var(--font-pixel);
+  font-size: var(--font-size-xs);
+  font-style: normal;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--px-purple-600);
+}
+
+.reading__cursor {
+  display: inline-block;
+  margin-left: 1px;
+  font-style: normal;
+  color: var(--color-text-on-parchment-muted);
+  animation: msg-blink 1s steps(1) infinite;
+}
+
+.msg--cut .msg__body--reading .reading__seg:last-child > p:last-child::after {
+  content: " …";
+}
+
+.reading {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin: 18px 0 4px;
+  font-family: var(--font-pixel);
+  font-size: var(--font-size-xs);
+  color: var(--px-brown-700);
+}
+
+/* Traço pontilhado dos dois lados do botão, na altura do meio dele. */
+.reading::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 22px;
+  border-top: 2px dotted var(--px-parchment-500);
+}
+
+.reading__next {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 4px 22px 4px 12px;
+  background: var(--px-purple-600);
+  color: var(--px-gold-200);
+  border: 3px solid var(--px-ink-950);
+  box-shadow: 3px 3px 0 var(--px-brown-700);
+  font: inherit;
+  cursor: pointer;
+}
+
+.reading__next b {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.reading__next:hover:not([aria-disabled="true"]) {
+  background: var(--px-purple-800);
+}
+
+.reading__next:focus-visible {
+  outline: 3px solid var(--px-gold-400);
+  outline-offset: 3px;
+}
+
+.reading__next[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: default;
+  box-shadow: none;
+}
+
+.reading__ico {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  background: var(--px-ink-950);
+  color: var(--px-gold-400);
+}
+
+.reading__all {
+  padding: 2px 6px;
+  background: none;
+  border: 0;
+  color: var(--px-brown-700);
+  font: inherit;
+  font-size: 11px;
+  text-decoration: underline;
+  cursor: pointer;
+  opacity: 0.85;
+}
+
+.reading__all:hover {
+  opacity: 1;
+}
+
+/* Antes do primeiro trecho: a pena de pixel escrevendo, no meio do chat. */
+.msg--writing {
+  display: flex;
+  justify-content: center;
+  padding: 22px 0 14px;
+}
+
+.reading-quill {
+  position: relative;
+  display: block;
+  width: 120px;
+  height: 44px;
+}
+
+.reading-quill__ink {
+  position: absolute;
+  left: 4px;
+  bottom: 6px;
+  width: 80px;
+  height: 4px;
+  background: repeating-linear-gradient(90deg, var(--px-brown-700) 0 10px, transparent 10px 16px);
+}
+
+.reading-quill__pen {
+  position: absolute;
+  left: 0;
+  bottom: 4px;
+  color: var(--px-red-800);
+}
+
+.reading-quill__pen .pixel-icon {
+  display: block;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.motion-reduced) .reading-quill__ink {
+    width: 0;
+    animation: reading-ink 2.6s steps(5, end) infinite;
+  }
+
+  :root:not(.motion-reduced) .reading-quill__pen {
+    animation: reading-pen 2.6s steps(5, end) infinite;
+  }
+
+  :root:not(.motion-reduced) .reading-quill__pen .pixel-icon {
+    animation: reading-bob 0.52s steps(2, end) infinite;
+  }
+
+  :root:not(.motion-reduced) .reading__next:not([aria-disabled="true"]) .reading__ico .pixel-icon {
+    animation: reading-nudge 1.4s steps(2) infinite;
+  }
+}
+
+@keyframes reading-ink {
+  from {
+    width: 0;
+  }
+  to {
+    width: 86px;
+  }
+}
+
+@keyframes reading-pen {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(86px);
+  }
+}
+
+@keyframes reading-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes reading-nudge {
+  50% {
+    transform: translateX(3px);
+  }
+}
+
 /* Ações da mensagem: discretas, só ao passar o mouse ou com foco do teclado. */
 .msg__actions {
   position: absolute;

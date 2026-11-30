@@ -125,7 +125,7 @@ describe("App", () => {
 });
 
 describe("App — chat da Jornada", () => {
-  it("envia mensagem na Cena e exibe a resposta em streaming, sem anunciar cada palavra", async () => {
+  it("envia mensagem na Cena e mostra a resposta por trechos, sem anunciar cada palavra", async () => {
     let fake: ReturnType<typeof controlledSse> | undefined;
     let sentBody: unknown;
     const fetchMock = stubFetch(
@@ -154,9 +154,10 @@ describe("App — chat da Jornada", () => {
     expect(sentBody).toEqual({ content: "Olá", channel: "cena" });
 
     fake?.push(sse("start", { id: "g1" }) + sse("token", { text: "Bem-vindo, " }));
-    expect(await within(log).findByText("Bem-vindo,")).toBeInTheDocument();
+    // Na Cena, a resposta é lida por trechos: antes do primeiro trecho, só a pena escrevendo.
+    expect(await within(log).findByRole("status", { name: "O Narrador está escrevendo" })).toBeInTheDocument();
     fake?.push(sse("token", { text: "viajante." }));
-    expect(await within(log).findByText("Bem-vindo, viajante.")).toBeInTheDocument();
+    expect(within(log).queryByText(/Bem-vindo/)).not.toBeInTheDocument();
     // O serviço grava as duas mensagens antes do done.
     const screenState = fetchMock.api.state.screen;
     screenState.messages.push(
@@ -169,7 +170,7 @@ describe("App — chat da Jornada", () => {
     await waitFor(() => expect(screen.queryByRole("button", { name: "Parar" })).not.toBeInTheDocument());
     expect(screen.getByLabelText("Mensagem para o Narrador da Cena")).toHaveValue("");
     await waitFor(() => expect(screen.getByTestId("chat-live")).toHaveTextContent("Narrador: Bem-vindo, viajante."));
-    expect(within(log).getByText("Bem-vindo, viajante.")).toBeInTheDocument();
+    expect(await within(log).findByText("Bem-vindo, viajante.")).toBeInTheDocument();
   });
 
   it("Parar chama o endpoint de cancelamento e a resposta fica interrompida", async () => {
@@ -195,11 +196,13 @@ describe("App — chat da Jornada", () => {
     );
     const user = await renderInJourney();
     await user.type(screen.getByLabelText("Mensagem para o Narrador da Cena"), "Conte{Enter}");
-    fake?.push(sse("start", { id: "abc" }) + sse("token", { text: "Era uma vez" }));
-    await screen.findByText("Era uma vez");
+    // Leitura por trechos: o primeiro trecho aparece quando um parágrafo completo com outra voz chega depois.
+    const partial = 'Era uma vez.\n\nOsvaldo: "Entre."\n\n';
+    fake?.push(sse("start", { id: "abc" }) + sse("token", { text: partial }));
+    await screen.findByText("Era uma vez.");
     fetchMock.api.state.screen.messages.push(
       { id: 60, channel: "cena", scene_id: 1, role: "jogador", content: "Conte", status: "concluida", created_at: "x" },
-      { id: 61, channel: "cena", scene_id: 1, role: "narrador", content: "Era uma vez", status: "cancelada", created_at: "x" },
+      { id: 61, channel: "cena", scene_id: 1, role: "narrador", content: partial.trim(), status: "cancelada", created_at: "x" },
     );
 
     await user.click(screen.getByRole("button", { name: "Parar" }));
