@@ -1,10 +1,10 @@
 # Handoff — estado atual do Henduran
 
-Atualizado em 2026-11-30 após a tarefa `diario-frontend` (rodada 2 dos NPCs; branch `feat/diario-frontend`, [PR #65](https://github.com/midrasil/henduran/pull/65), **empilhado sobre o [PR #64](https://github.com/midrasil/henduran/pull/64)**, da rodada 1, branch `feat/npcs-diario`; integrar o #64 primeiro). Os PRs #57 a #63 já foram integrados (Modelos rodadas 2 e 3, formatação do chat, leitura por trechos e Quadro da Cena). Este é o handoff do **desenvolvedor principal** (Claude: planejamento, protótipos, ADRs e rodadas com o dev). Os ajustes e tarefas menores do opencode ficam em [`handoff-opencode.md`](handoff-opencode.md); cada um escreve só no seu e lê os dois ao retomar.
+Atualizado em 2026-11-30 (branch `docs/handoff-pos-prs-64-65`). Os PRs [#64](https://github.com/midrasil/henduran/pull/64) (rodada 1 dos NPCs, backend) e [#65](https://github.com/midrasil/henduran/pull/65) (rodada 2, descoberta por blocos e Diário) **foram integrados à main**, assim como os #57 a #63 (Modelos rodadas 2 e 3, formatação do chat, leitura por trechos e Quadro da Cena). Este é o handoff do **desenvolvedor principal** (Claude: planejamento, protótipos, ADRs e rodadas com o dev). Os ajustes e tarefas menores do opencode ficam em [`handoff-opencode.md`](handoff-opencode.md); cada um escreve só no seu e lê os dois ao retomar.
 
 ## Estado
 
-- **NPCs, memórias e "O que sei", rodada 1 só backend (branch `feat/npcs-diario`):** com base no **ADR-080 (agentes internos do motor, aprovado em 2026-11-30)** e em `docs/main/design/elenco-da-cena.md` (aprovado):
+- **NPCs, memórias e "O que sei", rodada 1 só backend (PR #64, integrado):** com base no **ADR-080 (agentes internos do motor, aprovado em 2026-11-30)** e em `docs/main/design/elenco-da-cena.md` (aprovado):
   - elenco da Cena de até 3 NPCs (participantes, depois os do lugar, depois os sorteados das tabelas, com semente);
   - agente **Criador de NPCs** escreve a ficha narrativa em segundo plano, com reserva por tabela;
   - extrator do Quadro ampliado, na mesma chamada: NPCs improvisados, com gênero quando o texto diz, memórias e "O que sei", até 3 de cada por turno, desfeitos ao regenerar;
@@ -13,7 +13,7 @@ Atualizado em 2026-11-30 após a tarefa `diario-frontend` (rodada 2 dos NPCs; br
   - medição em log (`henduran.services.agents`), `agents_profile` completo ou leve e API do Diário;
   - uma chamada de agente por turno: improvisados recebem o Criador só na troca de Cena.
   - Validações: suíte do backend com 874 passando, 1 pulado e 1 falha intermitente (`test_bloqueio_contra_outro_processo_e_liberado_ao_matar`, que passou sozinha). **Nada testado com modelo real.**
-- **Rodada 2 dos NPCs: descoberta por blocos e Diário no frontend (branch `feat/diario-frontend`, PR empilhado sobre o #64):**
+- **Rodada 2 dos NPCs: descoberta por blocos e Diário no frontend (PR #65, integrado):**
   - estilo Hidden Door (decisão do responsável em 2026-11-30): a ficha mostra sempre nome, papel, aparência, lugar, atitude, memórias e estado; os blocos personalidade e voz, motivações e segredo ficam escondidos até serem descobertos;
   - o extrator do Quadro marca as descobertas na mesma chamada (`discoveries`, até 3 por turno, desfeitas ao regenerar); o Narrador recebe "a personagem ainda não conhece: …";
   - espiar (spoiler, só da interface) é separado de descobrir; migração `0010`, rota `POST /npcs/{id}/peek` no lugar de `/secret`; anotações e espiar funcionam durante a narração;
@@ -28,7 +28,6 @@ Atualizado em 2026-11-30 após a tarefa `diario-frontend` (rodada 2 dos NPCs; br
 ## Pendências
 
 - **Testes com modelo real, adiados para a máquina pessoal do responsável** (a máquina do trabalho não roda o modelo): Quadro da Cena (custo com 1 e 2 *slots*, "o Quadro vence"), NPCs (elenco, fichas do Criador, gênero, memórias ao voltar ao lugar, improvisados, perfil leve) e limites de tokens de saída de cada agente. Roteiro no PR.
-- **Integrar o PR #64 antes do PR da rodada 2** (empilhados).
 - Testar com modelo real também a descoberta por blocos (critério do extrator) e a linha "ainda não conhece"; conferir o Diário no Tauri, com teclado e leitor de tela.
 - Próximos dos NPCs: edição da ficha pelo jogador (acréscimo ao protótipo antes), chip "quem fala" e o "ver ficha" do Estado da Cena.
 - Fora das rodadas 1 e 2: `id_slot` (fixar o Narrador e os agentes em slots diferentes), perfil leve automático e opção na tela, apelidos, edição de memórias e fatos pelo jogador, relações, preenchimento automático do "estado atual".
@@ -51,4 +50,4 @@ Atualizado em 2026-11-30 após a tarefa `diario-frontend` (rodada 2 dos NPCs; br
 
 ## Próximo passo recomendado
 
-⭐ (1) Revisar e integrar o PR #64 e depois o [PR #65](https://github.com/midrasil/henduran/pull/65); (2) na máquina do trabalho, sem modelo: protótipo da edição da ficha do NPC e o chip "quem fala"; (3) na máquina pessoal, o roteiro de teste com modelo real (Quadro e NPCs) e, se estiver bom, a tela do Estado da Cena; (4) `id_slot` e o perfil leve automático (precisam de medição real); (5) fatias 2 e 3 do Astra.
+⭐ (1) Na máquina do trabalho, sem modelo: protótipo da edição da ficha do NPC e o chip "quem fala"; (2) na máquina pessoal, o roteiro de teste com modelo real (Quadro e NPCs) e, se estiver bom, a tela do Estado da Cena; (3) `id_slot` e o perfil leve automático (precisam de medição real); (4) fatias 2 e 3 do Astra.
