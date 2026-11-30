@@ -8,7 +8,7 @@ Registro cronológico, cumulativo e conciso da execução do projeto. Este arqui
 - Decisões: o chat do **Aduran mantém texto normal** (sem marcas, sem menu `/`, sem Melhorar texto, sem a convenção no prompt); o chip "quem fala" fica para depois do Diário; prompts em português até o ADR-079 ser fixado. Ideia nova registrada: **revelação por trechos** nas Cenas (inspirada no Hidden Door), em duas versões: apresentação (opcional, botão "Seguir", sem custo de IA; a prototipar) e estrutural (Narrador gera por batidas, com Reserva de Dados e interrupção do jogador; futura, com ADR).
 - Arquivos principais: `app/src/screens/journey/messageMarkup.ts`, `MessageList.tsx`, `FormatHelp.tsx`, `JourneyScreen.tsx`, `app/src/ui/Composer/`, `app/src/api/improveText.ts`, `backend/henduran/narrative/improve.py`, `narrative/context.py`, `api/app.py`.
 - Validação: `npm run typecheck` limpo; frontend 397 passando (40 arquivos); backend 806 passando e 1 pulado. Teste instável da Nova Jornada observado. Não verificados: Tauri real, modelo local real, leitor de tela, DPI.
-- Entrega: PR_PLACEHOLDER, branch `feat/chat-formatacao-texto`.
+- Entrega: [PR #59](https://github.com/midrasil/henduran/pull/59), branch `feat/chat-formatacao-texto`.
 - Executor: Claude (planejador) e dev
 
 ## 2026-11-29 — `modelos-layout-mundos` (claude, com o dev)

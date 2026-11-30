@@ -1,6 +1,6 @@
 # Handoff — estado atual do Henduran
 
-Atualizado em 2026-11-30 após a tarefa `chat-formatacao-texto` (branch `feat/chat-formatacao-texto`, PR_PLACEHOLDER). Os PRs #57 e #58 (Modelos, rodadas 2 e 3) já foram integrados. Este é o handoff do **desenvolvedor principal** (Claude: planejamento, protótipos, ADRs e rodadas com o dev). Os ajustes e tarefas menores do opencode ficam em [`handoff-opencode.md`](handoff-opencode.md); cada um escreve só no seu e lê os dois ao retomar.
+Atualizado em 2026-11-30 após a tarefa `chat-formatacao-texto` (branch `feat/chat-formatacao-texto`, [PR #59](https://github.com/midrasil/henduran/pull/59)). Os PRs #57 e #58 (Modelos, rodadas 2 e 3) já foram integrados. Este é o handoff do **desenvolvedor principal** (Claude: planejamento, protótipos, ADRs e rodadas com o dev). Os ajustes e tarefas menores do opencode ficam em [`handoff-opencode.md`](handoff-opencode.md); cada um escreve só no seu e lê os dois ao retomar.
 
 ## Estado
 
