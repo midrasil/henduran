@@ -94,7 +94,8 @@ describe("Jornada sem abertura", () => {
     await user.click(screen.getByRole("button", { name: "Gerar abertura" }));
     expect(await screen.findByText(OPENING_TEXT)).toBeInTheDocument();
     expect(sent(api, "/journeys/current/opening")).toHaveLength(1);
-    await waitFor(() => expect(screen.getByRole("textbox", { name: "Mensagem para o Narrador da Cena" })).toBeEnabled());
+    // A abertura é lida por trechos: o campo libera quando o trecho termina de ser escrito.
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Mensagem para o Narrador da Cena" })).toBeEnabled(), { timeout: 4000 });
     // A Cena inicial entra no primeiro arco, como a Cena em andamento.
     const arcs = screen.getByRole("navigation", { name: "Arcos e Cenas" });
     expect(await within(arcs).findByRole("button", { name: /A chegada 10.*em andamento/ })).toHaveAttribute("aria-current", "true");
@@ -481,7 +482,7 @@ describe("Melhorar texto", () => {
     expect(await screen.findByText(/Nenhum modelo de IA escolhido\..*Seu texto não mudou\./)).toBeInTheDocument();
   });
 
-  it("desabilitado durante a resposta do Narrador", async () => {
+  it("desabilitado durante a resposta do Narrador (o campo da Cena fica bloqueado para leitura)", async () => {
     let reply: ReturnType<typeof controlledSse> | null = null;
     const { user } = setup({
       narrate: (path, _body, init) => {
@@ -495,12 +496,267 @@ describe("Melhorar texto", () => {
     await user.type(input, "Espero.{Enter}");
     await waitFor(() => expect(reply).not.toBeNull());
     reply!.push(sse("start", { id: "g" }));
-    await user.type(input, "e depois?");
     const button = screen.getByRole("button", { name: "Melhorar texto" });
-    await waitFor(() => expect(button).toHaveAttribute("title", "Aguarde o fim da resposta do Narrador"));
+    await waitFor(() => expect(button).toHaveAttribute("title", "Continue lendo para poder responder…"));
     expect(button).toBeDisabled();
+    expect(input).toBeDisabled();
     reply!.push(sse("done", { reason: "completed", message: null, proposal: null }));
     reply!.close();
-    await waitFor(() => expect(screen.getByRole("button", { name: "Melhorar texto" })).toBeEnabled());
+    await waitFor(() => expect(input).toBeEnabled());
+    await user.type(input, "e depois?");
+    expect(screen.getByRole("button", { name: "Melhorar texto" })).toBeEnabled();
+  });
+});
+
+describe("Leitura da resposta da Cena por trechos", () => {
+  const P1 = "A chuva escorre pelas telhas do Corvo Manco.";
+  const P2 = 'Osvaldo: "Se vai pedir, peça rápido." Ele abaixa a voz. "E não olhe para o fundo."';
+  const P3 = 'Maro: "Ilsa, não é?"';
+  const P4 = "A porta dos fundos range.";
+  const FULL = [P1, P2, P3, P4].join("\n\n");
+
+  const reduceMotion = (on: boolean) => document.documentElement.classList.toggle("motion-reduced", on);
+  afterEach(() => {
+    reduceMotion(false);
+  });
+
+  /** Cena com a resposta do envio controlada pelo teste; `finish` grava a resposta e encerra o stream. */
+  function readingSetup(prepare?: (api: ReturnType<typeof stubGame>["api"]) => void) {
+    let reply: ReturnType<typeof controlledSse> | null = null;
+    let next = 900;
+    const env = setup(
+      {
+        narrate: (path, _body, init) => {
+          if (path !== "/journeys/current/messages") return undefined;
+          reply = controlledSse(init.signal);
+          return reply.response;
+        },
+      },
+      READY,
+      prepare,
+    );
+    const input = () => screen.getByRole("textbox", { name: "Mensagem para o Narrador da Cena" });
+    const send = async (text = "Espero.") => {
+      reply = null;
+      await env.user.type(input(), `${text}{Enter}`);
+      await waitFor(() => expect(reply).not.toBeNull());
+      reply!.push(sse("start", { id: `g${next}` }));
+    };
+    const push = (text: string) => reply!.push(sse("token", { text }));
+    const save = (content: string, status: "concluida" | "cancelada" = "concluida") => {
+      env.api.state.screen.messages.push(
+        { id: next++, channel: "cena", scene_id: 1, role: "jogador", content: "Espero.", status: "concluida", created_at: "x" },
+        { id: next++, channel: "cena", scene_id: 1, role: "narrador", content, status, created_at: "x" },
+      );
+    };
+    const finish = (content: string) => {
+      save(content);
+      reply!.push(sse("done", { reason: "completed", message: null, proposal: null }));
+      reply!.close();
+    };
+    return { ...env, input, send, push, save, finish, reply: () => reply! };
+  }
+
+  const log = () => screen.getByRole("log", { name: "Conversa da Cena" });
+  const continueButton = () => within(log()).getByRole("button", { name: /^Continuar/ });
+  const segments = () => Array.from(log().querySelectorAll<HTMLElement>(".reading__seg"));
+
+  it("a pena antes do primeiro trecho; o primeiro aparece sozinho; Continuar avança e espera o próximo ficar pronto", async () => {
+    reduceMotion(true);
+    const { user, input, send, push, finish } = readingSetup();
+    await screen.findByRole("log", { name: "Conversa da Cena" });
+    await send();
+    // Antes do primeiro trecho: só a pena, sem rótulo, sem texto e sem botão.
+    const quill = await within(log()).findByRole("status", { name: "O Narrador está escrevendo" });
+    expect(quill.textContent).toBe("");
+    expect(within(log()).queryByRole("button", { name: /^Continuar/ })).not.toBeInTheDocument();
+    // Campo bloqueado, com o Parar disponível.
+    expect(input()).toBeDisabled();
+    expect(input()).toHaveAttribute("placeholder", "Continue lendo para poder responder…");
+    expect(input()).toHaveAccessibleDescription("O campo libera quando você ler tudo · Enter ou espaço continua");
+    expect(screen.getByRole("button", { name: "Parar" })).toBeEnabled();
+
+    push(`${P1}\n\n`);
+    push(`${P2}\n\n`);
+    expect(await within(log()).findByText(P1)).toBeInTheDocument();
+    expect(within(log()).queryByRole("status", { name: "O Narrador está escrevendo" })).not.toBeInTheDocument();
+    // O próximo trecho (Osvaldo) ainda pode crescer: Continuar indisponível, com o motivo.
+    expect(continueButton()).toHaveAttribute("aria-disabled", "true");
+    expect(continueButton()).toHaveAttribute("title", "O próximo trecho ainda não está pronto");
+    expect(continueButton()).toHaveAccessibleName("Continuar (o próximo trecho ainda não está pronto)");
+    expect(within(log()).queryByRole("button", { name: "Mostrar tudo" })).not.toBeInTheDocument();
+    // Sem contador nem "a seguir" visível.
+    expect(log().querySelector(".reading")?.textContent).toBe("Continuar");
+
+    push(`${P3}\n\n`);
+    await waitFor(() => expect(continueButton()).not.toHaveAttribute("aria-disabled"));
+    expect(continueButton()).toHaveAccessibleName("Continuar: mostrar o próximo trecho. A seguir: Osvaldo");
+    // Só um trecho pronto a revelar: sem Mostrar tudo.
+    expect(within(log()).queryByRole("button", { name: "Mostrar tudo" })).not.toBeInTheDocument();
+    await user.click(continueButton());
+    const osvaldo = segments()[1]!;
+    expect(osvaldo).toHaveClass("reading__seg--voz");
+    expect(within(osvaldo).getByText("Osvaldo")).toHaveClass("reading__spk");
+    expect(within(osvaldo).getByText("— Se vai pedir, peça rápido —")).toHaveClass("msg__fala");
+    expect(osvaldo.textContent).toContain("Ele abaixa a voz.");
+    expect(segments()[0]).toHaveClass("reading__seg--narrador");
+    expect(continueButton()).toHaveAttribute("aria-disabled", "true");
+    expect(continueButton()).toHaveFocus();
+    expect(input()).toBeDisabled();
+
+    // A resposta termina: Maro e o Narrador ficam prontos; Mostrar tudo aparece (mais de um pronto).
+    finish(FULL);
+    await waitFor(() => expect(continueButton()).not.toHaveAttribute("aria-disabled"));
+    expect(within(log()).getByRole("button", { name: "Mostrar tudo" })).toBeInTheDocument();
+    // Enter fora de um campo e de outros botões continua; o foco vai para o Continuar.
+    (document.activeElement as HTMLElement | null)?.blur();
+    await user.keyboard("{Enter}");
+    expect(segments()).toHaveLength(3);
+    expect(within(segments()[2]!).getByText("Maro")).toBeInTheDocument();
+    expect(continueButton()).toHaveFocus();
+    expect(input()).toBeDisabled();
+    // Espaço no próprio Continuar mostra o último; o campo libera e recebe o foco.
+    await user.keyboard(" ");
+    expect(segments()).toHaveLength(4);
+    await waitFor(() => expect(input()).toBeEnabled());
+    expect(input()).toHaveFocus();
+    expect(input()).toHaveAttribute("placeholder", "O que Ilsa Corvalho faz?");
+    expect(within(log()).queryByRole("button", { name: /^Continuar/ })).not.toBeInTheDocument();
+
+    // Ao enviar a próxima mensagem, a resposta lida volta ao texto normal.
+    await send("Saio.");
+    await waitFor(() => expect(segments()).toHaveLength(0));
+    const previous = within(log()).getAllByRole("article", { name: "Narrador" }).at(-1)!;
+    expect(previous.textContent).toContain("Osvaldo: — Se vai pedir");
+  });
+
+  it("Mostrar tudo revela o que já está escrito, e o que chega depois entra sem clique", async () => {
+    reduceMotion(true);
+    const { user, input, send, push, finish } = readingSetup();
+    await screen.findByRole("log", { name: "Conversa da Cena" });
+    await send();
+    push([P1, P2, P3, P4, ""].join("\n\n"));
+    const all = await within(log()).findByRole("button", { name: "Mostrar tudo" });
+    expect(segments()).toHaveLength(1);
+    await user.click(all);
+    expect(segments()).toHaveLength(3);
+    expect(within(log()).queryByRole("button", { name: "Mostrar tudo" })).not.toBeInTheDocument();
+    // O Narrador ainda gera: o campo continua bloqueado.
+    expect(input()).toBeDisabled();
+    finish(`${FULL}\n\nOsvaldo: "Boa noite."`);
+    await waitFor(() => expect(segments()).toHaveLength(5));
+    await waitFor(() => expect(input()).toBeEnabled());
+  });
+
+  it("escrita letra a letra: Continuar completa o trecho; o clique seguinte avança; Mostrar tudo também completa", async () => {
+    const { user, send, finish } = readingSetup();
+    await screen.findByRole("log", { name: "Conversa da Cena" });
+    await send();
+    finish(FULL);
+    await waitFor(() => expect(segments()).toHaveLength(1));
+    const first = segments()[0]!;
+    expect(first).toHaveClass("reading__seg--typing");
+    expect(first).toHaveAttribute("aria-live", "off");
+    // O texto inteiro fica para o leitor de tela; o visual escrito aos poucos é oculto para ele.
+    expect(first.querySelector(".visually-hidden")).toHaveTextContent(P1);
+    expect(first.querySelector("[aria-hidden='true'] .reading__cursor")).not.toBeNull();
+    await user.click(continueButton());
+    expect(segments()).toHaveLength(1);
+    expect(segments()[0]).not.toHaveClass("reading__seg--typing");
+    expect(log().querySelector(".reading__cursor")).toBeNull();
+    expect(within(segments()[0]!).getByText(P1)).toBeInTheDocument();
+    await user.click(continueButton());
+    expect(segments()).toHaveLength(2);
+    expect(segments()[1]).toHaveClass("reading__seg--typing");
+    // O rótulo de quem fala aparece inteiro desde o começo.
+    expect(within(segments()[1]!.querySelector("[aria-hidden='true']") as HTMLElement).getByText("Osvaldo")).toBeInTheDocument();
+    await user.click(within(log()).getByRole("button", { name: "Mostrar tudo" }));
+    expect(segments()).toHaveLength(4);
+    expect(log().querySelector(".reading__seg--typing")).toBeNull();
+  });
+
+  it("a escrita termina sozinha e o campo libera; com movimento reduzido o trecho aparece inteiro", async () => {
+    const { input, send, finish } = readingSetup();
+    await screen.findByRole("log", { name: "Conversa da Cena" });
+    await send();
+    finish("O vento apaga a vela.");
+    await waitFor(() => expect(segments()[0]).toHaveClass("reading__seg--typing"));
+    await waitFor(() => expect(input()).toBeEnabled(), { timeout: 4000 });
+    expect(log().querySelector(".reading__cursor")).toBeNull();
+    expect(input()).toHaveFocus();
+
+    reduceMotion(true);
+    await send();
+    finish(FULL);
+    await waitFor(() => expect(segments()).toHaveLength(1));
+    expect(within(segments()[0]!).getByText(P1)).toBeInTheDocument();
+    expect(segments()[0]).not.toHaveClass("reading__seg--typing");
+    expect(log().querySelector(".reading__cursor")).toBeNull();
+  });
+
+  it("campo bloqueado: Melhorar texto e o menu / indisponíveis; o Aduran não é bloqueado", async () => {
+    reduceMotion(true);
+    const { user, input, send, push } = readingSetup();
+    await screen.findByRole("log", { name: "Conversa da Cena" });
+    await send();
+    push(`${P1}\n\n${P2}\n\n`);
+    await within(log()).findByText(P1);
+    const improve = screen.getByRole("button", { name: "Melhorar texto" });
+    expect(improve).toBeDisabled();
+    expect(improve).toHaveAttribute("title", "Continue lendo para poder responder…");
+    await user.type(input(), "/");
+    expect(input()).toHaveValue("");
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    // Fora da Cena, o Aduran continua livre e com texto normal.
+    await user.click(screen.getByRole("button", { name: "Aduran (não entra na Cena)" }));
+    const aduran = screen.getByRole("textbox", { name: "Mensagem para o Aduran" });
+    expect(aduran).toBeEnabled();
+    expect(aduran).toHaveAccessibleDescription("Enter envia · Shift+Enter pula linha");
+    expect(document.querySelector(".reading, .reading__seg")).toBeNull();
+    // De volta à Cena, a leitura continua de onde parou.
+    await user.click(screen.getByRole("button", { name: "Voltar à Cena" }));
+    expect(await within(log()).findByText(P1)).toBeInTheDocument();
+    expect(input()).toBeDisabled();
+  });
+
+  it("resposta interrompida conta como terminada; parar sem texto ou erro não prendem o campo", async () => {
+    reduceMotion(true);
+    const { user, input, send, push, save, reply } = readingSetup();
+    await screen.findByRole("log", { name: "Conversa da Cena" });
+    await send();
+    push(`${P1}\n\nOsvaldo: "Se vai`);
+    save(`${P1}\n\nOsvaldo: "Se vai`, "cancelada");
+    await user.click(screen.getByRole("button", { name: "Parar" }));
+    // Terminou: os trechos ficam prontos (a fala ainda aberta fica como texto do Narrador).
+    expect(await within(log()).findByText(P1)).toBeInTheDocument();
+    expect(await screen.findByText("Resposta interrompida.")).toBeInTheDocument();
+    expect(log().textContent).toContain('Osvaldo: "Se vai');
+    await waitFor(() => expect(input()).toBeEnabled());
+
+    // Parar antes de qualquer texto (nada gravado): o campo libera.
+    await send("Olho.");
+    await within(log()).findByRole("status", { name: "O Narrador está escrevendo" });
+    await user.click(screen.getByRole("button", { name: "Parar" }));
+    await waitFor(() => expect(input()).toBeEnabled());
+    expect(within(log()).queryByRole("status", { name: "O Narrador está escrevendo" })).not.toBeInTheDocument();
+
+    // Erro do serviço: o campo libera.
+    await send("Grito.");
+    reply().push(sse("error", { code: "generation_failed", message: "Falha ao gerar a resposta do Narrador." }));
+    reply().close();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Falha ao gerar a resposta do Narrador.");
+    await waitFor(() => expect(input()).toBeEnabled());
+  });
+
+  it("mensagens antigas e a última resposta ao abrir a Jornada aparecem inteiras", async () => {
+    reduceMotion(true);
+    const { input } = readingSetup((api) => {
+      api.state.screen.messages.push({ id: 70, channel: "cena", scene_id: 1, role: "narrador", status: "concluida", created_at: "x", content: FULL });
+    });
+    const narrator = (await within(await screen.findByRole("log", { name: "Conversa da Cena" })).findAllByRole("article", { name: "Narrador" })).at(-1)!;
+    expect(narrator.textContent).toContain("A porta dos fundos range.");
+    expect(segments()).toHaveLength(0);
+    expect(within(log()).queryByRole("button", { name: /^Continuar/ })).not.toBeInTheDocument();
+    expect(input()).toBeEnabled();
   });
 });

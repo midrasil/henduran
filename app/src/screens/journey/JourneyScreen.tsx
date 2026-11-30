@@ -22,6 +22,7 @@ import { MessageList, type ViewMessage } from "./MessageList";
 import { PortraitDialog } from "./PortraitDialog";
 import { ProposalCard } from "./ProposalCard";
 import { SheetSummary } from "./SheetSummary";
+import { useSceneReading } from "./useSceneReading";
 import { WorldDialog } from "./WorldDialog";
 
 import "./JourneyScreen.css";
@@ -79,6 +80,21 @@ function improveErrorText(err: unknown): string {
   const known = err instanceof BackendError || err instanceof StreamError;
   const message = known ? chatErrorMessage(err.code, err.message || "O Narrador não respondeu.") : "O serviço do Narrador não respondeu.";
   return /não mudou/i.test(message) ? message : `${message} Seu texto não mudou.`;
+}
+
+/** Campo da Cena enquanto há texto da resposta a ler (item 2.12). */
+export const READING_PLACEHOLDER = "Continue lendo para poder responder…";
+export const READING_HINT = "O campo libera quando você ler tudo · Enter ou espaço continua";
+
+/** Enter ou espaço continuam a leitura quando o foco não está num campo de texto nem em outro botão. */
+function continuesReading(event: KeyboardEvent): boolean {
+  if (event.key !== "Enter" && event.key !== " ") return false;
+  if (event.shiftKey || event.ctrlKey || event.metaKey || event.altKey || event.isComposing || event.defaultPrevented) return false;
+  const el = event.target instanceof Element ? event.target : null;
+  if (!el) return true;
+  if (el.closest("textarea, input, select, [contenteditable]:not([contenteditable='false'])")) return false;
+  if (el.closest(".reading__next")) return false; // o próprio botão responde ao clique
+  return !el.closest("button, a[href], summary, [role='button'], [role='tab'], [role='option'], [role='menuitem'], [role='dialog']");
 }
 
 const separated = (previous: string, addition: string) =>
@@ -185,6 +201,7 @@ export function JourneyScreen({ info, snapshot, rules, engine, onEngineProblem, 
   const [turn, setTurn] = useState(0);
   const [seenAduran, setSeenAduran] = useState<number | null>(null);
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
+  const readingNextRef = useRef<HTMLButtonElement | null>(null);
 
   /* ------------------------------------------------------------ estado derivado */
   const mode = history?.mode ?? snapshot.mode ?? "fora_de_cena";
@@ -194,6 +211,7 @@ export function JourneyScreen({ info, snapshot, rules, engine, onEngineProblem, 
   const aduranMessages = messages.filter((m) => m.channel === "fora_de_cena");
   const needsOpening = history !== null && messages.length === 0 && openScene === null && arcs.every((a) => a.scenes.length === 0);
   const liveScene = live && (live.kind === "opening" || live.kind === "accept") ? live : null;
+  const reading = useSceneReading(live, sceneMessages, messages);
 
   let view: View;
   if (viewing !== null) view = "readonly";
@@ -203,6 +221,41 @@ export function JourneyScreen({ info, snapshot, rules, engine, onEngineProblem, 
   else if (mode === "em_cena" && openScene) view = center;
   else view = center === "log" ? "log" : "aduran";
   const surface = view === "aduran" || view === "log" ? "margin" : "page";
+  /** Campo da Cena bloqueado: o Narrador ainda gera ou há trecho da resposta a ler. */
+  const readingLock = view === "cena" && reading !== null && reading.pending;
+  const readingBar = view === "cena" && reading !== null && reading.pending && !reading.loading;
+
+  // Leitura por trechos: Enter ou espaço continuam; o foco fica no Continuar e, no fim, vai ao campo.
+  const [readingFocus, setReadingFocus] = useState(0);
+  const readNext = reading?.onNext;
+  useEffect(() => {
+    if (!readingLock || modal !== null || !readNext) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (!continuesReading(event)) return;
+      event.preventDefault();
+      readNext();
+      setReadingFocus((n) => n + 1);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [readingLock, modal, readNext]);
+  useEffect(() => {
+    if (readingFocus === 0) return;
+    if (readingNextRef.current) readingNextRef.current.focus();
+    else if (composerRef.current && !composerRef.current.disabled) composerRef.current.focus();
+  }, [readingFocus]);
+  // O Continuar aparece: se o foco se perdeu (o campo ficou bloqueado), vai para ele.
+  useEffect(() => {
+    if (!readingBar) return;
+    const active = document.activeElement;
+    if (!active || active === document.body) readingNextRef.current?.focus();
+  }, [readingBar, reading?.messageKey]);
+  // Terminou de ler: o campo libera e recebe o foco.
+  const wasLocked = useRef(false);
+  useEffect(() => {
+    if (wasLocked.current && !readingLock && view === "cena") composerRef.current?.focus();
+    wasLocked.current = readingLock;
+  }, [readingLock, view]);
 
   // Ao entrar numa Cena, o centro vai para a página; ao sair, para o Aduran.
   const lastMode = useRef(mode);
@@ -335,7 +388,7 @@ export function JourneyScreen({ info, snapshot, rules, engine, onEngineProblem, 
 
   const submit = () => {
     const text = drafts[draftKey];
-    if (!text.trim() || session.streaming || improving === draftKey) return;
+    if (!text.trim() || session.streaming || improving === draftKey || (onPage && readingLock)) return;
     clearImprove(draftKey);
     setDrafts((d) => ({ ...d, [draftKey]: "" }));
     void session.send(text, channel);
@@ -346,7 +399,7 @@ export function JourneyScreen({ info, snapshot, rules, engine, onEngineProblem, 
   const improveDraft = async () => {
     const key = draftKey;
     const text = drafts[key];
-    if (!text.trim() || !ready || session.streaming || improving !== null) return;
+    if (!text.trim() || !ready || session.streaming || improving !== null || (key === "cena" && readingLock)) return;
     const controller = new AbortController();
     improveAbort.current = controller;
     setImproving(key);
@@ -375,13 +428,16 @@ export function JourneyScreen({ info, snapshot, rules, engine, onEngineProblem, 
     composerRef.current?.focus();
   };
 
-  const improveReason = !ready
-    ? "Sem modelo carregado"
-    : session.streaming
-      ? "Aguarde o fim da resposta do Narrador"
-      : !drafts[draftKey].trim()
-        ? "Escreva algo para melhorar"
-        : null;
+  const improveReason =
+    onPage && readingLock
+      ? READING_PLACEHOLDER
+      : !ready
+        ? "Sem modelo carregado"
+        : session.streaming
+          ? "Aguarde o fim da resposta do Narrador"
+          : !drafts[draftKey].trim()
+            ? "Escreva algo para melhorar"
+            : null;
   const improveProps: ComposerImprove = {
     onClick: () => void improveDraft(),
     disabledReason: improveReason,
@@ -560,13 +616,14 @@ export function JourneyScreen({ info, snapshot, rules, engine, onEngineProblem, 
     </div>
   ) : null;
 
-  const composer = (placeholder: string, disabled = false, hint?: string | null) => (
+  /** `locked`: leitura por trechos (item 2.12); o campo fica desabilitado, mas o Parar continua. */
+  const composer = (placeholder: string, disabled = false, hint?: string | null, locked = false) => (
     <div className="stage__composer">
       <Composer
         id="jornada-mensagem"
         ref={composerRef}
         label={onPage ? "Mensagem para o Narrador da Cena" : "Mensagem para o Aduran"}
-        value={disabled ? "" : drafts[draftKey]}
+        value={disabled || locked ? "" : drafts[draftKey]}
         onChange={(v) => {
           clearImprove(draftKey);
           setDrafts((d) => ({ ...d, [draftKey]: v }));
@@ -574,12 +631,12 @@ export function JourneyScreen({ info, snapshot, rules, engine, onEngineProblem, 
         onSubmit={submit}
         onStop={session.cancel}
         streaming={session.streaming && !disabled}
-        disabled={disabled}
-        placeholder={placeholder}
+        disabled={disabled || locked}
+        placeholder={locked ? READING_PLACEHOLDER : placeholder}
         formatting={onPage}
         {...(onPage ? { onFormatHelp: () => setModal("format") } : {})}
         {...(onPage && !disabled ? { improve: improveProps } : {})}
-        {...(hint !== undefined ? { hint } : onPage && !disabled && improveHint !== undefined ? { hint: improveHint } : {})}
+        {...(locked ? { hint: READING_HINT } : hint !== undefined ? { hint } : onPage && !disabled && improveHint !== undefined ? { hint: improveHint } : {})}
       />
     </div>
   );
@@ -722,8 +779,10 @@ export function JourneyScreen({ info, snapshot, rules, engine, onEngineProblem, 
           onCopy={copy}
           {...redo("cena")}
           footer={errorBox}
+          reading={reading}
+          readingNextRef={readingNextRef}
         />
-        {composer(`O que ${characterName} faz?`, liveScene !== null)}
+        {composer(`O que ${characterName} faz?`, liveScene !== null, undefined, readingLock)}
       </>
     );
   } else if (view === "aduran") {

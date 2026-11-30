@@ -1,7 +1,9 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, type ReactNode, type Ref } from "react";
 
 import { PixelIcon, type PixelIconName } from "../../ui";
 import { parseMarkup, splitParagraphs, type MarkupRole, type Segment } from "./messageMarkup";
+import { ReadingBar, ReadingQuill, ReadingSegments } from "./ReadingReply";
+import type { SceneReading } from "./useSceneReading";
 
 export interface ViewMessage {
   key: string;
@@ -35,6 +37,13 @@ export interface MessageListProps {
   footer?: ReactNode;
   empty?: ReactNode;
   label: string;
+  /**
+   * Leitura por trechos da resposta mais recente do Narrador (só na Cena aberta, item 2.12): a
+   * mensagem com `reading.messageKey` mostra os trechos revelados e o botão Continuar.
+   */
+  reading?: SceneReading | null;
+  /** Botão Continuar da leitura por trechos (o foco fica nele depois de revelar). */
+  readingNextRef?: Ref<HTMLButtonElement>;
 }
 
 function SegmentText({ segment }: { segment: Segment }) {
@@ -88,16 +97,20 @@ export function MessageList({
   footer,
   empty,
   label,
+  reading = null,
+  readingNextRef,
 }: MessageListProps) {
   const logRef = useRef<HTMLDivElement>(null);
   const last = messages[messages.length - 1];
   const lastText = last?.content.length ?? 0;
 
-  // Mantém a última mensagem visível enquanto o texto chega.
-  useEffect(() => {
+  const toBottom = useCallback(() => {
     const log = logRef.current;
     if (log && typeof log.scrollTo === "function") log.scrollTo({ top: log.scrollHeight });
-  }, [messages.length, lastText, footer]);
+  }, []);
+
+  // Mantém a última mensagem visível enquanto o texto chega (e a cada trecho revelado).
+  useEffect(toBottom, [toBottom, messages.length, lastText, footer, reading?.revealed, reading?.loading, reading?.pending]);
 
   const firstNarrator = messages.findIndex((m) => m.role === "narrador");
 
@@ -108,6 +121,14 @@ export function MessageList({
         const isLast = i === messages.length - 1;
         const narrator = m.role === "narrador";
         const canRedo = !readonly && !busy && narrator && isLast && m.id !== null;
+        const read = reading && narrator && reading.messageKey === m.key && (reading.loading || reading.segments.length > 0) ? reading : null;
+        if (read?.loading) {
+          return (
+            <article key={m.key} className="msg msg--narrator msg--writing" role="status" aria-label="O Narrador está escrevendo">
+              <ReadingQuill />
+            </article>
+          );
+        }
         return (
           <article
             key={m.key}
@@ -129,13 +150,16 @@ export function MessageList({
               </div>
             ) : null}
             <div className="msg__who">{narrator ? narratorName : playerName}</div>
-            <div className={`msg__body${m.streaming ? " msg__body--typing" : ""}`}>
-              {formatting ? (
+            <div className={`msg__body${m.streaming && !read ? " msg__body--typing" : ""}${read ? " msg__body--reading" : ""}`}>
+              {read ? (
+                <ReadingSegments reading={read} onTick={toBottom} />
+              ) : formatting ? (
                 <MarkedText text={m.content} role={m.role} />
               ) : (
                 splitParagraphs(m.content).map((p, j) => <p key={j}>{p}</p>)
               )}
             </div>
+            {read?.pending ? <ReadingBar ref={readingNextRef} reading={read} /> : null}
             {m.interrupted ? <p className="msg__note">Resposta interrompida.</p> : null}
           </article>
         );
