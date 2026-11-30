@@ -713,7 +713,7 @@ function msgHTML(m, i, list, o = {}) {
   const acts = (m.doubt && S.dbt && S.dbt.status !== "aberta" ? a("doubt", IC.doubt, "Ver a dúvida de continuidade") : "") + a("copy", IC.copy, "Copiar") + (!o.readonly && lastNarr && !S.streaming ? a("regen", IC.regen, "Regenerar") : "") + (!o.readonly && m.cut ? a("cont", IC.cont, "Continuar") : "");
   return `<article class="msg ${m.r === "p" ? "player" : "narr"} ${i === 0 && m.r === "n" ? "first" : ""} ${m.cut ? "cut" : ""}">
     <div class="actions" role="group" aria-label="Ações da mensagem">${acts}</div>
-    <div class="who">${m.r === "p" ? "Ilsa" : o.aduran ? "Aduran" : "Narrador"}</div><div class="body ${m.typing ? "typing" : ""}">${m.t.map((p) => `<p${fmtP(p)}>${fmt(p)}</p>`).join("")}</div>
+    <div class="who">${m.r === "p" ? "Ilsa" : o.aduran ? "Aduran" : "Narrador"}</div><div class="body ${m.typing && (!m.gated || S.rvMode === "off") ? "typing" : ""}">${rvParas(m, o)}</div>${rvBar(m, o)}
     ${m.cut ? `<div class="cutnote">Resposta interrompida.</div>` : ""}</article>`;
 }
 const HINT = "Enter envia · Shift+Enter pula linha · / para formatar";
@@ -723,7 +723,7 @@ function composer(placeholder, disabled = false) {
     <div class="field ${disabled ? "off" : ""}"><textarea id="ta" rows="1" placeholder="${placeholder}" ${disabled ? "disabled" : ""} aria-label="Mensagem" aria-controls="slash" aria-haspopup="listbox"></textarea>
     <button class="send improve" data-act="improve" data-tip="Escreva algo para melhorar" aria-label="Escreva algo para melhorar" disabled>${IC.wand}</button>
     ${S.streaming ? `<button class="send" data-act="stop" data-tip="Parar" aria-label="Parar">${IC.stop}</button>` : `<button class="send" data-act="send" data-tip="Enviar" aria-label="Enviar" ${disabled ? "disabled" : ""}>${IC.send}</button>`}</div>
-    <div class="field-hint"><span id="fhint" aria-live="polite">${disabled ? "" : HINT}</span></div></div>`;
+    <div class="field-hint"><span id="fhint" aria-live="polite">${rvPending() ? rvHint() : disabled ? "" : HINT}</span></div></div>`;
 }
 function logHTML(sceneN) {
   const items = sceneN == null ? S.log : S.log.filter((e) => e.scene === sceneN);
@@ -793,7 +793,7 @@ function renderStage() {
     const s = openScene();
     const eb = `${pIcon(S.period)} ${PLABEL[S.period]} · ${s.place}`;
     if (S.center === "cena") {
-      st.innerHTML = head(eb, s.title, s.motive, tools("cena"), sky, true) + `<div class="log" id="mainlog">${s.msgs.map((m, i, l) => msgHTML(m, i, l)).join("")}</div>` + composer("O que Ilsa faz?");
+      st.innerHTML = head(eb, s.title, s.motive, tools("cena"), sky, true) + `<div class="log" id="mainlog">${s.msgs.map((m, i, l) => msgHTML(m, i, l)).join("")}</div>` + composer(rvPending() ? rvPlaceholder() : "O que Ilsa faz?", rvPending());
     } else if (S.center === "aduran") {
       view = "margem";
       st.innerHTML = head(`Durante a Cena · ${s.title}`, "Aduran", "Dúvidas e regras. O que você fala aqui não entra na Cena.", tools("aduran"), false) +
@@ -951,7 +951,9 @@ function currentList() { if (S.state === "cena" && S.center === "cena") return o
 function send() {
   const ta = $("#ta"); if (!ta || S.streaming) return; const text = ta.value.trim(); if (!text) return;
   const list = currentList(); if (!list) return;
+  list.forEach((x) => { if (x.gated) x.settled = true; });
   list.push({ r: "p", t: [text.replace(/</g, "&lt;")] });
+  if (S.state === "cena" && S.center === "cena" && S.rvMode !== "off") { rvStartDemo(list); return; }
   const reply = S.state === "cena" && S.center === "cena"
     ? "Os dois homens trocam um olhar e se levantam sem pressa. Um deles deixa uma moeda sobre a mesa e segue para a porta dos fundos, ajeitando a capa."
     : "Entendido. Enquanto isso, lembre que nada do que conversamos aqui muda a Cena: quando quiser agir, escreva na página da Cena.";
@@ -1454,6 +1456,159 @@ document.addEventListener("input", (e) => { if (e.target.id === "ptn") S.ptName 
 $("#cogmenu").insertAdjacentHTML("afterbegin", `<button role="menuitem" data-pt="open">Pontos de retorno<small>Salvar e voltar a um momento</small></button>`);
 {
   const box = $("#protobox"), pp = document.createElement("span"); pp.innerHTML = `Pontos de retorno <span class="seg"><button data-pt="open">Abrir</button><button data-pt="demo">Limite manual</button></span>`; box.prepend(pp);
+}
+
+
+/* ---------------------------------------------------------- Revelação do texto da Cena por trechos (proposta) */
+/* O Narrador gera a resposta (e continua gerando enquanto você lê); a interface a mostra um TRECHO de cada vez, um por VOZ:
+   o Narrador fala um trecho, um personagem fala outro, e assim por diante. "Continuar" mostra o próximo.
+   Enquanto houver texto a ler (ou o Narrador ainda estiver escrevendo), o campo de escrita fica bloqueado.
+   É só apresentação: o texto, o histórico e o que o motor recebe são os mesmos. Padrão: ligada. Vale só para o chat da Cena. */
+S.rvMode = "on"; /* "on" | "off" */
+S.rvSlow = false;
+const RV_DEMO = [
+  "A chuva fina escorre pelas telhas do Corvo Manco e o salão cheira a lã molhada e a sebo queimado. No fundo, dois homens de capa cinzenta dividem uma mesa e não tocam na cerveja.",
+  "Osvaldo limpa o mesmo copo pela terceira vez, sem tirar os olhos da porta. Quando você chega ao balcão, ele finge não notar.",
+  "Osvaldo: \"Se vai pedir, peça rápido. Hoje não é noite para conversa.\" Ele abaixa a voz. \"E não olhe para a mesa do fundo.\"",
+  "Você sente o olhar de um dos homens subir pela sua nuca como um dedo frio.",
+  "Maro: \"Ilsa, não é?\" A voz vem de trás, rouca e calma. \"Tem uma moeda de ouro nessa bolsa que me deve uma explicação.\"",
+  "Osvaldo: \"Maro, aqui não.\"",
+  "Antes que você responda, a porta dos fundos range e a chuva entra junto com um cheiro de sal e de ferrugem.",
+];
+const RV_PREFIX = /^([A-ZÀ-Ý][\wÀ-ÿ-]{1,24}):\s+(?=["“*])/;
+/* Divide um parágrafo em unidades de uma só voz. "N" = Narrador, nome = personagem conhecido, "?" = personagem sem nome.
+   Narração curta (até 60 caracteres) colada a uma fala fica com a fala ("Ele abaixa a voz."). */
+function rvUnits(p, pi) {
+  let speaker = null, rest = String(p);
+  const m = rest.match(RV_PREFIX);
+  if (m && m[1] in SPEAKERS) { speaker = m[1]; rest = rest.slice(m[0].length); }
+  const parts = []; const re = /("[^"]+"|“[^”]+”|\*[^*]+\*)/g; let last = 0, x;
+  while ((x = re.exec(rest))) { if (x.index > last) parts.push({ k: "t", s: rest.slice(last, x.index) }); parts.push({ k: x[0][0] === "*" ? "a" : "f", s: x[0] }); last = x.index + x[0].length; }
+  if (last < rest.length) parts.push({ k: "t", s: rest.slice(last) });
+  parts.forEach((q) => { q.v = q.k === "f" ? (speaker || "?") : "N"; });
+  parts.forEach((q, i) => { if (q.k !== "f" && q.s.trim().length <= 60) { const a = parts[i - 1] && parts[i - 1].k === "f" ? parts[i - 1] : parts[i + 1] && parts[i + 1].k === "f" ? parts[i + 1] : null; if (a) q.v = a.v; } });
+  const units = [];
+  parts.forEach((q) => { const l = units[units.length - 1]; if (l && l.v === q.v) l.text += q.s; else units.push({ v: q.v, text: q.s, pi }); });
+  return units.map((u) => ({ ...u, text: u.text.trim() })).filter((u) => u.text);
+}
+function rvSegs(m) {
+  const out = [];
+  m.t.forEach((p, i) => rvUnits(p, i).forEach((u) => {
+    const l = out[out.length - 1];
+    if (l && l.v === u.v) { l.paras.push(u.text); l.pi = i; } else out.push({ v: u.v, paras: [u.text], pi: i });
+  }));
+  return out;
+}
+const rvNamed = (v) => v !== "N" && v !== "?";
+const rvWho = (v) => (v === "N" ? "o Narrador" : v === "?" ? "um personagem" : v);
+const rvReady = (m, segs) => segs.filter((g) => g.pi < (m.readyP ?? m.t.length)).length;
+const rvGated = (m, o = {}) => m && m.gated && m.r === "n" && !o.readonly && !o.aduran && S.viewing == null && !m.settled && S.rvMode !== "off";
+function rvState(m) {
+  const segs = rvSegs(m), ready = rvReady(m, segs), done = ((m.readyP ?? m.t.length) >= m.t.length && !m.typing) || !!m.cut;
+  let rev = Math.min(Math.max(m.rev || 0, ready ? 1 : 0), ready);
+  if (m.all) rev = ready;
+  return { segs, ready, done, rev, total: segs.length };
+}
+function rvParas(m, o) {
+  const plain = () => m.t.map((p) => `<p${fmtP(p)}>${fmt(p)}</p>`).join("");
+  if (!m.gated || m.r !== "n" || o.readonly || o.aduran || S.viewing != null || m.settled) return plain();
+  if (S.rvMode === "off") return m.t.slice(0, m.readyP ?? m.t.length).map((p) => `<p${fmtP(p)}>${fmt(p)}</p>`).join("");
+  const st = rvState(m);
+  if (!st.ready && !st.done) return `<div class="rv-typing" role="status" aria-label="O Narrador está escrevendo"><i></i><i></i><i></i><span>escrevendo…</span></div>`;
+  const fresh = m.fresh; m.fresh = 0;
+  return st.segs.slice(0, st.rev).map((g, k) => {
+    const html = g.paras.map((t, j) => { const raw = j === 0 && rvNamed(g.v) ? `${g.v}: ${t}` : t; return `<p${j === 0 ? fmtP(raw) : ""}>${fmt(raw)}</p>`; }).join("");
+    return `<div class="rvseg ${g.v === "N" ? "narr" : "voz"} ${fresh && k === st.rev - 1 ? "new" : ""}" data-voice="${g.v}">${html}</div>`;
+  }).join("");
+}
+function rvMsg() { const s = S.state === "cena" && S.center === "cena" && S.viewing == null ? openScene() : null; const m = s && s.msgs[s.msgs.length - 1]; return rvGated(m) ? m : null; }
+function rvPending() { const m = rvMsg(); if (!m) return false; const st = rvState(m); return st.rev < st.total || !st.done; }
+function rvPlaceholder() { return "Continue lendo para poder responder…"; }
+function rvHint() { return "O campo libera quando você ler tudo · Enter ou espaço continua"; }
+function rvBar(m, o) {
+  if (!rvGated(m, o)) return "";
+  const st = rvState(m); if (st.rev >= st.total && st.done) return "";
+  if (!st.ready) return "";
+  const can = st.rev < st.ready, next = can ? st.segs[st.rev] : null;
+  return `<div class="rv" role="group" aria-label="Leitura da resposta por trechos">
+    ${can ? `<button class="rv-next" data-rv="next" aria-label="Continuar: mostrar o próximo trecho. A seguir: ${rvWho(next.v)}"><span class="rv-ico">${IC.next || IC.cont || ""}</span><b>Continuar</b></button>`
+          : `<button class="rv-next" disabled aria-disabled="true" title="O próximo trecho ainda não está pronto" aria-label="Continuar (o próximo trecho ainda não está pronto)"><span class="rv-ico">${IC.next || IC.cont || ""}</span><b>Continuar</b></button>`}
+    ${can && st.ready - st.rev > 1 ? `<button class="rv-all" data-rv="all" data-tip="Mostrar o que já está escrito, de uma vez">Mostrar tudo</button>` : ""}</div>`;
+}
+function rvRepaint(focus) { renderStage(); const log = $("#mainlog"); if (log) log.scrollTop = log.scrollHeight; if (focus) { const b = $(".rv-next"); if (b) b.focus(); else { const t = $("#ta"); if (t && !t.disabled) t.focus(); } } }
+function rvNext() { const m = rvMsg(); if (!m) return; const st = rvState(m); if (st.rev < st.ready) { m.rev = st.rev + 1; m.fresh = 1; rvRepaint(true); } }
+function rvAll() { const m = rvMsg(); if (!m) return; m.all = true; m.fresh = 0; rvRepaint(true); }
+function rvStartDemo(list) {
+  if (S.dbt && S.dbt.status === "aberta") S.dbt.status = "respondida"; /* a demonstração não mistura a dúvida de continuidade */
+  list.forEach((x) => { if (x.gated) x.settled = true; });
+  const m = { r: "n", t: RV_DEMO.slice(), gated: true, readyP: 0, rev: 0, typing: true };
+  list.push(m); S.streaming = true; renderStage();
+  const tick = () => {
+    m.readyP++;
+    if (m.readyP >= m.t.length) { clearInterval(S._timer); S._timer = null; m.typing = false; S.streaming = false; }
+    if (!m.rev && rvReady(m, rvSegs(m))) { m.rev = 1; m.fresh = 1; }
+    renderStage();
+  };
+  clearInterval(S._timer); S._timer = setInterval(tick, S.rvSlow ? 6000 : 2200);
+}
+function rvDialog() {
+  const O = [["on", "Ligada", "Cada trecho do Narrador e cada fala de um personagem aparecem separados. Você continua quando quiser; o campo de escrita só libera depois que o Narrador terminar e você ler tudo."], ["off", "Desligada", "O texto da resposta aparece inteiro, como sempre, e você já pode responder."]];
+  dialog("Leitura da resposta por trechos", `<p style="margin:0 0 10px">A resposta do Narrador na <b>Cena</b> é mostrada <b>aos poucos</b>, uma voz de cada vez: o Narrador descreve, um personagem fala, o Narrador volta. É só apresentação: o texto é o mesmo, e o histórico e o botão Copiar usam sempre o texto completo. O Aduran continua com texto normal.</p>
+    <div class="rvopts" role="radiogroup" aria-label="Leitura por trechos">${O.map(([k, l, d]) => `<label class="rvopt ${S.rvMode === k ? "on" : ""}"><input type="radio" name="rvmode" value="${k}" ${S.rvMode === k ? "checked" : ""} data-rvmode="${k}"><span><b>${l}</b><small>${d}</small></span></label>`).join("")}</div>
+    <p style="margin:10px 0 0;font-size:var(--fs-xs);color:var(--muted)">Atalhos: <b>Enter</b> ou <b>espaço</b> continua; <b>Mostrar tudo</b> revela o que já foi escrito de uma vez.</p>`);
+}
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-rv],[data-rvp]"); if (!t) return;
+  e.stopPropagation(); e.preventDefault();
+  if (t.dataset.rv === "next") rvNext();
+  else if (t.dataset.rv === "all") rvAll();
+  else if (t.dataset.rv === "open") { closeCog(); rvDialog(); }
+  else if (t.dataset.rvp) {
+    const a = t.dataset.rvp;
+    if (a === "demo") { clearInterval(S._timer); S._timer = null; S.streaming = false; S.state = "cena"; S.center = "cena"; S.viewing = null; if (S.rvMode === "off") S.rvMode = "on"; rvStartDemo(openScene().msgs); }
+    else if (a === "slow") { S.rvSlow = !S.rvSlow; t.textContent = S.rvSlow ? "Gerar devagar: sim" : "Gerar devagar: não"; }
+    else { S.rvMode = a; render(); }
+  }
+}, true);
+document.addEventListener("change", (e) => { const t = e.target; if (t.dataset && t.dataset.rvmode) { S.rvMode = t.dataset.rvmode; render(); rvDialog(); } });
+document.addEventListener("keydown", (e) => {
+  /* Enter ou espaço continua quando o foco não está num campo de texto nem em outro botão */
+  if ((e.key !== "Enter" && e.key !== " ") || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+  const el = e.target; if (el.closest && (el.closest("textarea,input,select,[contenteditable]") || (el.closest("button") && !el.closest(".rv-next")))) return;
+  if (document.querySelector("#layer .dlg")) return;
+  if (rvPending() && !el.closest(".rv-next")) { e.preventDefault(); rvNext(); }
+}, true);
+$("#cogmenu").insertAdjacentHTML("afterbegin", `<button role="menuitem" data-rv="open">Leitura por trechos<small>Mostrar a resposta da Cena aos poucos</small></button>`);
+{
+  const box = $("#protobox"), rp = document.createElement("span");
+  rp.innerHTML = `Leitura por trechos <span class="seg"><button data-rvp="demo">Nova resposta longa</button><button data-rvp="on">Ligada</button><button data-rvp="off">Desligada</button><button data-rvp="slow">Gerar devagar: não</button></span>`;
+  box.prepend(rp);
+}
+{
+  const css = document.createElement("style");
+  css.textContent = `
+.proto .box[hidden] { display: none; }
+.rvseg { margin: 0 0 .7em; } .rvseg:last-child { margin-bottom: 0; }
+.rvseg.voz { padding: 8px 12px 8px 14px; border-left: 4px solid var(--purple-600, #5b3a8c); background: rgba(91, 58, 140, .08); }
+.rvseg.voz p { margin-bottom: .35em; } .rvseg.voz p:last-child { margin-bottom: 0; }
+.rv { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 18px 0 4px; padding: 0; font-family: var(--font-pixel); font-size: var(--fs-xs); color: var(--brown-700, #6b4a2b); }
+.rv::before { content: ""; position: absolute; left: 0; right: 0; top: 22px; border-top: 2px dotted var(--parch-500, #c9a878); z-index: 0; }
+.rv-next { position: relative; z-index: 1; }
+.rv-next:disabled { opacity: .45; cursor: default; box-shadow: none; }
+.rv-next { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 22px 4px 12px; background: var(--purple-600, #5b3a8c); color: var(--gold-200, #f0d890); border: 3px solid var(--ink-950, #1a1018); box-shadow: 3px 3px 0 var(--brown-700, #6b4a2b); font: inherit; cursor: pointer; }
+.rv-next b { font-size: var(--fs-sm); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+@media (prefers-reduced-motion: no-preference) { .rvseg.new { animation: rvin .45s ease-out; } } @keyframes rvin { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) { .rv-next:not(:disabled) .rv-ico svg { animation: rvnudge 1.4s steps(2) infinite; } } @keyframes rvnudge { 50% { transform: translateX(3px); } }
+.rv-typing { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; font-family: var(--font-pixel); font-size: var(--fs-xs); color: var(--brown-700, #6b4a2b); } .rv-typing i { width: 8px; height: 8px; background: var(--brown-700, #6b4a2b); display: inline-block; } .rv-typing span { margin-left: 4px; }
+@media (prefers-reduced-motion: no-preference) { .rv-typing i { animation: rvdot 1.2s steps(1) infinite; } .rv-typing i:nth-child(2) { animation-delay: .2s; } .rv-typing i:nth-child(3) { animation-delay: .4s; } } @keyframes rvdot { 0%, 60% { opacity: .25; transform: none; } 30% { opacity: 1; transform: translateY(-3px); } }
+.rv-next:hover { background: var(--purple-800, #3d2760); } .rv-next:focus-visible { outline: 3px solid var(--gold-400, #c9962e); outline-offset: 3px; }
+.rv-ico { display: grid; place-items: center; width: 24px; height: 24px; background: var(--ink-950, #1a1018); color: var(--gold-400, #c9962e); } .rv-ico svg { width: 14px; height: 14px; }
+.rv-all { background: none; border: 0; padding: 2px 6px; color: var(--brown-700, #6b4a2b); font: inherit; font-size: 11px; text-decoration: underline; cursor: pointer; opacity: .85; } .rv-all:hover { opacity: 1; }
+.field.off textarea::placeholder { font-style: italic; }
+.rvopts { display: grid; gap: 8px; } .rvopt { display: flex; gap: 10px; align-items: flex-start; padding: 8px 12px; background: var(--ink-900, #211a28); border: 3px solid var(--ink-600, #3b3046); cursor: pointer; } .rvopt.on { border-color: var(--gold-400, #c9962e); background: var(--purple-800, #3d2760); }
+.rvopt span { display: grid; gap: 2px; } .rvopt small { color: var(--muted, #b9aec7); font-size: var(--fs-xs); } .rvopt input { margin-top: 4px; }
+`;
+  document.head.appendChild(css);
 }
 
 render();
