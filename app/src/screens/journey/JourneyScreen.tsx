@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ReturnPoints } from "../ReturnPoints";
 
 import { BackendError, type BackendInfo } from "../../api/backend";
 import { chatErrorMessage, ENGINE_ERROR_CODES, isAbortError, StreamError } from "../../api/chatStream";
 import type { EngineStatus } from "../../api/engine";
-import { fetchPortraitImage, fetchScene, portraitErrorMessage, uploadPortrait, type ArcScene, type JourneyMessage } from "../../api/journeyScreen";
+import { fetchPortraitImage, fetchScene, portraitErrorMessage, uploadPortrait, type ArcScene, type JourneyMessage, type NameFound } from "../../api/journeyScreen";
 import { requestImprovedText } from "../../api/improveText";
 import type { CreationRules, JourneySnapshot, MessageChannel, OpenJourneySummary, PortraitCrop, PortraitInfo, SceneView } from "../../api/journeys";
 import { engineNoticeText } from "../../components/EngineNotice";
@@ -14,12 +14,13 @@ import { Button, Composer, Dialog, PERIOD_LABEL, PeriodIcon, PixelIcon, prefersR
 import { ArcsColumn } from "./ArcsColumn";
 import { EditJourneyDialog } from "./EditJourneyDialog";
 import { EventLog } from "./EventLog";
-import { DiaryDialog } from "./DiaryDialog";
+import { DiaryDialog, type DiaryTarget } from "./DiaryDialog";
 import { FullSheetDialog } from "./FullSheetDialog";
 import { JourneyTopBar, modelReady } from "./JourneyTopBar";
 import { calendarText } from "./journeyText";
 import { FormatHelp } from "./FormatHelp";
 import { MessageList, type ViewMessage } from "./MessageList";
+import { NameFoundLine, nameFoundText } from "./NameFoundLine";
 import { PortraitDialog } from "./PortraitDialog";
 import { ProposalCard } from "./ProposalCard";
 import { SheetSummary } from "./SheetSummary";
@@ -178,6 +179,7 @@ export function JourneyScreen({ info, snapshot, rules, engine, onEngineProblem, 
   const [side, setSide] = useState<Side>("chat");
   const [arcsCollapsed, setArcsCollapsed] = useState(false);
   const [modal, setModal] = useState<Modal>(null);
+  const [diaryTarget, setDiaryTarget] = useState<DiaryTarget | null>(null);
   const [pointBusy, setPointBusy] = useState(false);
   const [drafts, setDrafts] = useState<Record<DraftKey, string>>({ cena: "", aduran: "" });
   // Melhorar texto (só no chat da Cena): pedido em curso, texto anterior (Desfazer) e erro.
@@ -191,6 +193,7 @@ export function JourneyScreen({ info, snapshot, rules, engine, onEngineProblem, 
   const [titleSaving, setTitleSaving] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
+  const [nameAnnouncement, setNameAnnouncement] = useState("");
   const [pendingProposal, setPendingProposal] = useState<"accept" | null>(null);
   const [portrait, setPortrait] = useState<PortraitInfo | null>(character?.portrait ?? null);
   const [portraitVersion, setPortraitVersion] = useState(0);
@@ -213,6 +216,16 @@ export function JourneyScreen({ info, snapshot, rules, engine, onEngineProblem, 
   const needsOpening = history !== null && messages.length === 0 && openScene === null && arcs.every((a) => a.scenes.length === 0);
   const liveScene = live && (live.kind === "opening" || live.kind === "accept") ? live : null;
   const reading = useSceneReading(live, sceneMessages, messages);
+  const namesFound = history?.names_found;
+  const namesByMessage = useMemo(() => {
+    const map = new Map<number, NameFound[]>();
+    for (const f of namesFound ?? []) {
+      if (f.message_id === null) continue;
+      map.set(f.message_id, [...(map.get(f.message_id) ?? []), f]);
+    }
+    return map;
+  }, [namesFound]);
+  const sceneTitles = useMemo(() => new Map(arcs.flatMap((a) => a.scenes.map((s) => [s.id, s.title] as [number, string]))), [arcs]);
 
   let view: View;
   if (viewing !== null) view = "readonly";
@@ -298,6 +311,36 @@ export function JourneyScreen({ info, snapshot, rules, engine, onEngineProblem, 
     const who = f.channel === "fora_de_cena" ? "Aduran" : "Narrador";
     setAnnouncement(f.interrupted ? `Resposta interrompida. ${who}: ${f.text}` : `${who}: ${f.text}`);
   }, [session.finished]);
+
+  // Descoberta de nome: anunciada quando a linha aparece (não durante a leitura do trecho, nem as já existentes ao abrir).
+  const readingKey = reading?.pending ? reading.messageKey : null;
+  const announcedNames = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    if (history === null) return;
+    const visible = (history.names_found ?? []).filter((f) => readingKey === null || readingKey !== `m${f.message_id}`);
+    const keys = visible.map((f) => `${f.npc_id}:${f.message_id}`);
+    if (announcedNames.current === null) {
+      announcedNames.current = new Set(keys);
+      return;
+    }
+    const fresh = visible.filter((f) => !announcedNames.current!.has(`${f.npc_id}:${f.message_id}`));
+    keys.forEach((k) => announcedNames.current!.add(k));
+    if (fresh.length) setNameAnnouncement(fresh.map((f) => `${characterName} descobriu um nome: ${nameFoundText(f)}.`).join(" "));
+  }, [history, readingKey, characterName]);
+
+  const openDiaryAt = (target: DiaryTarget | null) => {
+    setDiaryTarget(target);
+    setModal("diary");
+  };
+  /** Linhas de descoberta de nome abaixo da resposta que mostrou o nome (fora da leitura em curso). */
+  const nameLines = (m: ViewMessage) => {
+    if (m.id === null || readingKey === m.key) return null;
+    const list = namesByMessage.get(m.id);
+    if (!list) return null;
+    return list.map((f) => (
+      <NameFoundLine key={f.npc_id} found={f} characterName={characterName} onOpen={(npcId) => openDiaryAt({ npcId })} />
+    ));
+  };
 
   // Cena encerrada em leitura.
   useEffect(() => {
@@ -743,6 +786,7 @@ export function JourneyScreen({ info, snapshot, rules, engine, onEngineProblem, 
             capital
             readonly
             onCopy={copy}
+            after={nameLines}
             footer={
               readonly.scene.summary ? (
                 <section className="summary-box" aria-label="Resumo da Cena">
@@ -782,6 +826,7 @@ export function JourneyScreen({ info, snapshot, rules, engine, onEngineProblem, 
           footer={errorBox}
           reading={reading}
           readingNextRef={readingNextRef}
+          after={nameLines}
         />
         {composer(`O que ${characterName} faz?`, liveScene !== null, undefined, readingLock)}
       </>
@@ -920,13 +965,16 @@ export function JourneyScreen({ info, snapshot, rules, engine, onEngineProblem, 
           portraitUrl={portraitUrl}
           crop={portrait?.crop ?? null}
           onOpenFull={() => setModal("sheet")}
-          onOpenDiary={() => setModal("diary")}
+          onOpenDiary={() => openDiaryAt(null)}
           onPortrait={() => setModal("portrait")}
         />
       </div>
 
       <p className="visually-hidden" aria-live="polite" data-testid="chat-live">
         {announcement}
+      </p>
+      <p className="visually-hidden" aria-live="polite" data-testid="name-live">
+        {nameAnnouncement}
       </p>
       {toast ? (
         <p className="jscreen__toast" role="status">
@@ -1024,7 +1072,15 @@ export function JourneyScreen({ info, snapshot, rules, engine, onEngineProblem, 
       ) : null}
 
       {character ? (
-        <DiaryDialog open={modal === "diary"} onClose={() => setModal(null)} info={info} characterName={character.name} />
+        <DiaryDialog
+          open={modal === "diary"}
+          onClose={() => setModal(null)}
+          info={info}
+          characterName={character.name}
+          target={diaryTarget}
+          inScene={mode === "em_cena" && openScene !== null}
+          sceneTitles={sceneTitles}
+        />
       ) : null}
 
       {character ? (

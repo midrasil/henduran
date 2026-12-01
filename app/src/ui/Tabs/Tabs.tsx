@@ -18,6 +18,8 @@ export interface TabsProps<T extends string> {
   idPrefix: string;
   /** `vertical` usa as setas para cima e para baixo (abas laterais). */
   orientation?: "horizontal" | "vertical";
+  /** Aceita as setas dos dois eixos (abas que mudam de orientação com a largura da janela, como as do Diário). */
+  bothAxes?: boolean;
   className?: string;
 }
 
@@ -28,7 +30,16 @@ export const tabPanelId = (prefix: string, id: string) => `${prefix}-panel-${id}
  * Lista de abas WAI-ARIA com ativação automática: setas esquerda e direita,
  * Home e End movem o foco e selecionam. Só a aba ativa entra na tabulação.
  */
-export function Tabs<T extends string>({ items, value, onChange, label, idPrefix, orientation = "horizontal", className }: TabsProps<T>) {
+export function Tabs<T extends string>({
+  items,
+  value,
+  onChange,
+  label,
+  idPrefix,
+  orientation = "horizontal",
+  bothAxes = false,
+  className,
+}: TabsProps<T>) {
   const refs = useRef(new Map<T, HTMLButtonElement | null>());
 
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
@@ -36,8 +47,10 @@ export function Tabs<T extends string>({ items, value, onChange, label, idPrefix
     let next: number | null = null;
     const forward = orientation === "vertical" ? "ArrowDown" : "ArrowRight";
     const backward = orientation === "vertical" ? "ArrowUp" : "ArrowLeft";
-    if (event.key === forward) next = (index + 1) % items.length;
-    else if (event.key === backward) next = (index - 1 + items.length) % items.length;
+    const isForward = event.key === forward || (bothAxes && (event.key === "ArrowDown" || event.key === "ArrowRight"));
+    const isBackward = event.key === backward || (bothAxes && (event.key === "ArrowUp" || event.key === "ArrowLeft"));
+    if (isForward) next = (index + 1) % items.length;
+    else if (isBackward) next = (index - 1 + items.length) % items.length;
     else if (event.key === "Home") next = 0;
     else if (event.key === "End") next = items.length - 1;
     const target = next === null ? undefined : items[next];

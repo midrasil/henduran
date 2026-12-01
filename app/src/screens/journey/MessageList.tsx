@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, type ReactNode, type Ref } from "react";
+import { Fragment, useCallback, useEffect, useRef, type ReactNode, type Ref } from "react";
 
 import { PixelIcon, type PixelIconName } from "../../ui";
 import { parseMarkup, splitParagraphs, type MarkupRole, type Segment } from "./messageMarkup";
@@ -44,6 +44,8 @@ export interface MessageListProps {
   reading?: SceneReading | null;
   /** Botão Continuar da leitura por trechos (o foco fica nele depois de revelar). */
   readingNextRef?: Ref<HTMLButtonElement>;
+  /** Conteúdo logo abaixo de uma mensagem (a linha de descoberta de nome, item 2.9). */
+  after?: (message: ViewMessage) => ReactNode;
 }
 
 function SegmentText({ segment }: { segment: Segment }) {
@@ -99,6 +101,7 @@ export function MessageList({
   label,
   reading = null,
   readingNextRef,
+  after,
 }: MessageListProps) {
   const logRef = useRef<HTMLDivElement>(null);
   const last = messages[messages.length - 1];
@@ -130,38 +133,40 @@ export function MessageList({
           );
         }
         return (
-          <article
-            key={m.key}
-            className={[
-              "msg",
-              narrator ? "msg--narrator" : "msg--player",
-              capital && i === firstNarrator ? "msg--first" : "",
-              m.interrupted ? "msg--cut" : "",
-            ]
-              .filter(Boolean)
-              .join(" ")}
-            aria-label={`${narrator ? narratorName : playerName}`}
-          >
-            {!m.streaming ? (
-              <div className="msg__actions" role="group" aria-label="Ações da mensagem">
-                <ActionButton icon="copy" label="Copiar" onClick={() => onCopy(m.content)} />
-                {canRedo && onRegenerate ? <ActionButton icon="regen" label="Regenerar" onClick={onRegenerate} /> : null}
-                {canRedo && m.interrupted && onContinue ? <ActionButton icon="resume" label="Continuar" onClick={onContinue} /> : null}
+          <Fragment key={m.key}>
+            <article
+              className={[
+                "msg",
+                narrator ? "msg--narrator" : "msg--player",
+                capital && i === firstNarrator ? "msg--first" : "",
+                m.interrupted ? "msg--cut" : "",
+              ]
+                .filter(Boolean)
+                .join(" ")}
+              aria-label={`${narrator ? narratorName : playerName}`}
+            >
+              {!m.streaming ? (
+                <div className="msg__actions" role="group" aria-label="Ações da mensagem">
+                  <ActionButton icon="copy" label="Copiar" onClick={() => onCopy(m.content)} />
+                  {canRedo && onRegenerate ? <ActionButton icon="regen" label="Regenerar" onClick={onRegenerate} /> : null}
+                  {canRedo && m.interrupted && onContinue ? <ActionButton icon="resume" label="Continuar" onClick={onContinue} /> : null}
+                </div>
+              ) : null}
+              <div className="msg__who">{narrator ? narratorName : playerName}</div>
+              <div className={`msg__body${m.streaming && !read ? " msg__body--typing" : ""}${read ? " msg__body--reading" : ""}`}>
+                {read ? (
+                  <ReadingSegments reading={read} onTick={toBottom} />
+                ) : formatting ? (
+                  <MarkedText text={m.content} role={m.role} />
+                ) : (
+                  splitParagraphs(m.content).map((p, j) => <p key={j}>{p}</p>)
+                )}
               </div>
-            ) : null}
-            <div className="msg__who">{narrator ? narratorName : playerName}</div>
-            <div className={`msg__body${m.streaming && !read ? " msg__body--typing" : ""}${read ? " msg__body--reading" : ""}`}>
-              {read ? (
-                <ReadingSegments reading={read} onTick={toBottom} />
-              ) : formatting ? (
-                <MarkedText text={m.content} role={m.role} />
-              ) : (
-                splitParagraphs(m.content).map((p, j) => <p key={j}>{p}</p>)
-              )}
-            </div>
-            {read?.pending ? <ReadingBar ref={readingNextRef} reading={read} /> : null}
-            {m.interrupted ? <p className="msg__note">Resposta interrompida.</p> : null}
-          </article>
+              {read?.pending ? <ReadingBar ref={readingNextRef} reading={read} /> : null}
+              {m.interrupted ? <p className="msg__note">Resposta interrompida.</p> : null}
+            </article>
+            {after?.(m)}
+          </Fragment>
         );
       })}
       {footer}
