@@ -2,6 +2,12 @@
 
 Registro cronológico, cumulativo e conciso da execução do projeto. Este arquivo documenta o que aconteceu; `docs/backlog.md` continua sendo a lista autoritativa e ordenada de pendências.
 
+## 2026-12-01 — `ultima-jornada-janela-estreita` (opencode)
+
+- Decisão aprovada: ocultar o cartão **Última Jornada** abaixo de 1180 px, inclusive com hover ou foco. Ajuste em `MainMenu.css`, `11-menu-inicial.md` e `prototipos/menu-inicial.html`.
+- Validação: 20 testes do menu passaram; redimensionamento no navegador inconclusivo. Falta conferir no Tauri/Windows.
+- Entrega: branch `fix/ultima-jornada-janela-estreita`, para revisão por PR.
+
 ## 2026-12-01 — `provedores-cli`, rodada 1 (claude, com o dev)
 
 - **Claude Code e OpenCode como alternativa ao modelo local** (ADR-081, novo e aprovado), atrás do `NarratorProvider`, sem mudar motor nem prompts. Claude: um `claude -p` por chamada, streaming token a token, `--json-schema` para os agentes, sem ferramentas nem MCP, numa pasta temporária vazia. OpenCode: `opencode serve` mantido pelo app, com senha por execução, ferramentas negadas em três camadas e configuração só no ambiente do processo. Erros claros (`cli_not_found`, `cli_outdated`, `cli_not_logged_in`, `cli_quota`, `cli_timeout`); cancelar encerra a árvore de processos; tokens para a medição do ADR-080.
