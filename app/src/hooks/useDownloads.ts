@@ -17,6 +17,8 @@ export function useDownloads(
 ) {
   const [downloads, setDownloads] = useState<DownloadItem[]>([]);
   const [error, setError] = useState<string | null>(null);
+  /** A primeira consulta terminou (com ou sem erro). */
+  const [loaded, setLoaded] = useState(false);
   const previous = useRef<Map<string, DownloadItem["state"]>>(new Map());
   const completedRef = useRef(onCompleted);
   completedRef.current = onCompleted;
@@ -33,8 +35,12 @@ export function useDownloads(
       previous.current = new Map(next.map((d) => [d.id, d.state]));
       setDownloads(next);
       setError(null);
+      setLoaded(true);
     } catch (err) {
-      if (mounted.current) setError(err instanceof Error ? err.message : "falha ao consultar os downloads");
+      if (mounted.current) {
+        setError(err instanceof Error ? err.message : "falha ao consultar os downloads");
+        setLoaded(true);
+      }
     }
   }, [info]);
 
@@ -70,5 +76,5 @@ export function useDownloads(
     return () => clearTimeout(timer);
   }, [active, downloads, pollMs, refresh]);
 
-  return { downloads, error, refresh, upsert, drop, active };
+  return { downloads, error, loaded, refresh, upsert, drop, active };
 }

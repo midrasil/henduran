@@ -344,6 +344,13 @@ describe("Aba Skills — importação", () => {
   });
 });
 
+/** Sem modelos, a aba abre o guia (seção 14): Neste computador, passo 2, Já tenho modelos neste PC. */
+async function openPcFromGuide(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByRole("button", { name: /Começar neste computador/ }));
+  await user.click(screen.getByRole("button", { name: /Passo 2: Um modelo/ }));
+  await user.click(screen.getByRole("button", { name: "Já tenho modelos neste PC" }));
+}
+
 describe("Carregar do computador — seletor de pasta", () => {
   it("Adicionar pasta… usa o seletor do Windows quando existe", async () => {
     const calls = stub({ skills: [] }, (path, init) =>
@@ -354,7 +361,7 @@ describe("Carregar do computador — seletor de pasta", () => {
     const picker = vi.fn(async () => "D:\\Modelos");
     const user = userEvent.setup();
     render(<Harness pickFolder={picker} />);
-    await user.click(await screen.findByRole("button", { name: "Já tenho modelos neste PC" }));
+    await openPcFromGuide(user);
     const pc = await screen.findByRole("dialog", { name: "Carregar do computador" });
     await user.click(within(pc).getByRole("button", { name: /Adicionar pasta/ }));
     await waitFor(() => expect(calls.find((c) => c.path === "/models/folders" && c.method === "POST")?.body).toEqual({ path: "D:\\Modelos" }));
@@ -365,7 +372,7 @@ describe("Carregar do computador — seletor de pasta", () => {
     const calls = stub({ skills: [] });
     const user = userEvent.setup();
     render(<Harness pickFolder={async () => null} />);
-    await user.click(await screen.findByRole("button", { name: "Já tenho modelos neste PC" }));
+    await openPcFromGuide(user);
     const pc = await screen.findByRole("dialog", { name: "Carregar do computador" });
     await user.click(within(pc).getByRole("button", { name: /Adicionar pasta/ }));
     expect(screen.queryByRole("dialog", { name: "Adicionar pasta de modelos" })).not.toBeInTheDocument();

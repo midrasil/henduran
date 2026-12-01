@@ -41,10 +41,11 @@ Ele escuta **somente em `127.0.0.1`**.
 | Variável | Padrão | Uso |
 | --- | --- | --- |
 | `HENDURAN_TOKEN` | (obrigatória) | Token Bearer exigido em todas as rotas. |
-| `HENDURAN_PROVIDER` | `local` | `local` (motor llama-server), `fake` (texto fixo, para testes), `cli-claude` (Claude Code CLI) ou `cli-opencode` (OpenCode), ver **Provedores por CLI** abaixo. Outro valor: o serviço não inicia (código 3). |
-| `HENDURAN_CLI_MODEL` | (vazia) | Provedores por CLI: modelo do Narrador. No Claude, um apelido (`sonnet`, `opus`, `haiku`) ou o nome completo; no OpenCode, `provedor/modelo` (por exemplo `openai/gpt-5.6-terra`). Vazia: o padrão do CLI. |
+| `HENDURAN_PROVIDER` | (vazia) | **Sobreposição** para desenvolvimento e testes: `local` (motor llama-server), `fake` (texto fixo), `cli-claude` (Claude Code CLI), `cli-opencode` (OpenCode) ou `cli-codex` (Codex CLI). Vazia: vale a escolha do jogador na tela Modelos (gravada nas preferências; padrão `local`). Definida, prevalece sobre a escolha gravada e trava a troca pela tela (409 `provedor_fixo`). Outro valor: o serviço não inicia (código 3). |
+| `HENDURAN_LOG_LEVEL` | `INFO` | Nível dos logs `henduran.*` na stderr (`DEBUG`, `INFO`, `WARNING`…); o `uvicorn` fica em `warning`. |
+| `HENDURAN_CLI_MODEL` | (vazia) | Provedores por CLI: modelo do Narrador. No Claude, um apelido (`sonnet`, `opus`, `haiku`) ou o nome completo; no OpenCode, `provedor/modelo` (por exemplo `openai/gpt-5.6-terra`); no Codex, um modelo da lista do Codex (por exemplo `gpt-5.6-sol`). Vazia: o padrão do CLI (no Codex, o primeiro da lista dele). |
 | `HENDURAN_CLI_AGENT_MODEL` | `HENDURAN_CLI_MODEL` | Provedores por CLI: modelo das respostas completas (agentes internos, proposta do Aduran, resumo, preenchimento, Melhorar texto). |
-| `HENDURAN_CLAUDE_BIN`, `HENDURAN_OPENCODE_BIN` | (o `PATH`) | Caminho do executável do CLI, quando não está no `PATH`. Atalhos `.cmd` do npm são trocados pelo `.exe` que eles chamam. |
+| `HENDURAN_CLAUDE_BIN`, `HENDURAN_OPENCODE_BIN`, `HENDURAN_CODEX_BIN` | (o `PATH`) | Caminho do executável do CLI, quando não está no `PATH`. Atalhos `.cmd` do npm são trocados pelo `.exe` que eles chamam. |
 | `HENDURAN_FAKE_PROPOSE` | (vazia) | Com `fake`, `1` faz toda resposta terminar com a marcação `[[propor_cena]]`, para testar à mão a proposta de Cena do Aduran. |
 
 Códigos de saída: `0` normal; `2` sem `HENDURAN_TOKEN`; `3` provedor inválido; `4` o banco de dados não pôde ser aberto ou migrado (a mensagem no stderr traz o código do erro, por exemplo `banco_mais_novo`, `checksum_divergente`, `migracao_falhou` ou `banco_inacessivel`).
@@ -52,18 +53,19 @@ Códigos de saída: `0` normal; `2` sem `HENDURAN_TOKEN`; `3` provedor inválido
 
 ### Provedores por CLI (ADR-081)
 
-Alternativa ao modelo local para máquinas sem GPU: o Narrador, o Aduran e os agentes internos (extrator do Quadro, Criador de NPCs) passam a usar o **Claude Code CLI** ou o **OpenCode** que o jogador já tem instalado e logado. O motor e os prompts não mudam; a saída continua sendo validada pelo motor.
+Alternativa ao modelo local para máquinas sem GPU: o Narrador, o Aduran e os agentes internos (extrator do Quadro, Criador de NPCs) passam a usar o **Claude Code CLI**, o **OpenCode** ou o **Codex CLI** que o jogador já tem instalado e logado. O motor e os prompts não mudam; a saída continua sendo validada pelo motor.
 
-> **Aviso de privacidade:** com um provedor por CLI, o texto da Jornada (instruções do Narrador, histórico e mensagens) **sai da máquina** para o serviço do CLI (Anthropic, ou o provedor escolhido no OpenCode). O padrão continua `local`.
+> **Aviso de privacidade:** com um provedor por CLI, o texto da Jornada (instruções do Narrador, histórico e mensagens) **sai da máquina** para o serviço do CLI (Anthropic, OpenAI no Codex, ou o provedor escolhido no OpenCode). O padrão continua `local`.
 
 Pré-requisitos: o CLI instalado e **logado** pelo próprio jogador (o Henduran nunca guarda chave nem token):
 
 - **Claude:** Claude Code 2.1.0 ou mais novo (`claude --version`); login com `claude` (uma vez, no terminal). O estado do login é conferido por `claude auth status --json`, que não gasta cota.
 - **OpenCode:** 1.19.0 ou mais novo (`opencode --version`); login no provedor com `opencode auth login`. Defina `HENDURAN_CLI_MODEL=provedor/modelo` com um modelo que a sua conta aceita (`opencode models` lista os disponíveis; o padrão do OpenCode pode não servir para a sua assinatura).
+- **Codex:** 0.170.0 ou mais novo (`codex --version`); login com `codex login` (conta do ChatGPT ou chave de API). O estado do login é conferido por `codex login status` (o Henduran mostra só o tipo: "conta ChatGPT" ou "chave de API") e a lista de modelos por `codex debug models`; nenhum dos dois gasta cota.
 
 ```powershell
-$env:HENDURAN_PROVIDER = "cli-claude"      # ou "cli-opencode"
-$env:HENDURAN_CLI_MODEL = "sonnet"         # opcional; no OpenCode: "openai/gpt-5.6-terra"
+$env:HENDURAN_PROVIDER = "cli-claude"      # ou "cli-opencode" ou "cli-codex"
+$env:HENDURAN_CLI_MODEL = "sonnet"         # opcional; no OpenCode: "openai/gpt-5.6-terra"; no Codex: "gpt-5.6-sol"
 cd app; npm run tauri dev                  # o Tauri repassa o ambiente ao serviço
 ```
 
@@ -71,8 +73,13 @@ Isolamento (nenhuma ferramenta, nunca):
 
 - **Claude** (`henduran/providers/claude_cli.py`): um processo `claude -p` por chamada, numa **pasta temporária vazia** (apagada no fim), com `--tools ""`, `--strict-mcp-config` (sem MCP), `--setting-sources ""` (sem configurações do usuário, do projeto ou locais), `--safe-mode` (sem CLAUDE.md, skills, plugins instalados e hooks), `--disable-slash-commands` e `--no-session-persistence`. O sistema do motor vai por `--system-prompt-file` (fora da pasta de trabalho) e a conversa pela stdin, com o histórico serializado e os papéis marcados. `--bare` não é usado porque nesse modo o CLI ignora o login da assinatura.
 - **OpenCode** (`henduran/providers/opencode.py`): o serviço mantém um `opencode serve --pure` só em `127.0.0.1`, numa pasta temporária vazia, com senha aleatória por execução e a configuração do Henduran apenas no ambiente do processo (`OPENCODE_CONFIG_CONTENT`; a configuração global do usuário não é alterada): agente `henduran` com todas as permissões negadas (só a ferramenta interna `StructuredOutput`, que registra o JSON, é permitida). Cada chamada cria uma sessão com a regra "negar tudo", desliga todas as ferramentas na mensagem e **apaga a sessão no fim**. O servidor para com o serviço (e, se o serviço cair, pelo Job Object).
+- **Codex** (`henduran/providers/codex_cli.py`): um processo `codex exec --json` por chamada, numa **pasta temporária vazia**, com `--ephemeral`, `--ignore-user-config` (nem o `~/.codex/config.toml` nem os servidores MCP do usuário; o login continua valendo), `--ignore-rules`, `--sandbox read-only`, `approval_policy="never"` e `--skip-git-repo-check`. O `--sandbox read-only` sozinho não basta (deixa ler arquivos), então as ferramentas são **tiradas do modelo**: um catálogo de modelo próprio (`-c model_catalog_json=`, a entrada do modelo copiada do `codex debug models` com `shell_type="disabled"` e sem `apply_patch`, busca, modo "só código" e subagentes), recursos desligados por `-c features.<nome>=false` (shell, apps, plugins, multiagente, imagens, navegador, hooks, skills, memórias...), `web_search="disabled"` e sem as instruções de permissões, apps e ambiente. Antes da primeira chamada com cada modelo, `codex debug prompt-input` (sem chamar a API, num `CODEX_HOME` vazio) confere que o modelo não recebe **nenhuma** ferramenta; se receber, o Henduran recusa. Na saída, um item de ferramenta (comando, arquivo, MCP, busca) encerra o processo na hora. O sistema do motor vai por `-c model_instructions_file=` (fora da pasta de trabalho), o JSON dos agentes por `--output-schema`, e a conversa pela stdin. O `codex exec --json` não manda a resposta em trechos: ela chega inteira, num fragmento só. Nada do `~/.codex/config.toml` é alterado.
 
-Erros viram `ProviderUnavailable` com código estável e mensagem clara: `cli_not_found` (CLI ausente), `cli_outdated` (versão antiga), `cli_not_logged_in` (sem login), `cli_quota` (cota esgotada), `cli_timeout` (tempo esgotado) e `cli_error` (outros). `GET /health` informa o estado e `GET /engine/status` traz `provider_label` (por exemplo "Claude CLI · sonnet"), mostrado no rodapé e na barra da Jornada. Cancelar uma geração **encerra o processo** (Claude, com a árvore) ou interrompe a sessão (OpenCode). A medição dos agentes (ADR-080) usa os tokens que o CLI informa; cada chamada também gera uma linha no log `henduran.providers.cli` com tempo e tokens.
+Erros viram `ProviderUnavailable` com código estável e mensagem clara: `cli_not_found` (CLI ausente), `cli_outdated` (versão antiga), `cli_not_logged_in` (sem login), `cli_quota` (cota esgotada), `cli_timeout` (tempo esgotado) e `cli_error` (outros). `GET /health` informa o estado e `GET /engine/status` traz `provider_label` (por exemplo "Claude Code · sonnet" ou "Codex · gpt-5.6-sol"), mostrado no rodapé e na barra da Jornada. Cancelar uma geração **encerra o processo** (Claude e Codex, com a árvore) ou interrompe a sessão (OpenCode). A medição dos agentes (ADR-080) usa os tokens que o CLI informa; cada chamada também gera uma linha no log `henduran.providers.cli` com tempo e tokens.
+
+### Onde o Narrador roda (tela Modelos)
+
+O `ProviderRouter` (`henduran/providers/router.py`) delega ao provedor ativo e permite trocar com o app aberto. Rotas: `GET /narrator` (escolha, modelos de cada CLI, aviso aceito, estado do guia), `GET /narrator/cli[?refresh=true]` (instalado, versão, login e modelos de cada CLI, sem gastar cota; guardado 30 s), `POST /narrator` (`{"provider", "model", "agent_model"}`; 400 `modelo_invalido`, 409 `cli_not_found`/`cli_not_logged_in`/`cli_outdated`/`provedor_fixo`), `POST /narrator/test` (`{"provider", "model"}`; chamada curta, devolve `ok` e `seconds`, sem trocar o ativo) e `POST /narrator/preferences` (`cli_privacy_ack`, `welcome_guide`: `pendente`/`pulado`/`concluido`). A troca vale a partir da próxima chamada; o provedor antigo é desligado quando as chamadas dele terminam. `POST /engine/start` volta o Narrador para o modelo local. Ao iniciar, o serviço apaga pastas `%TEMP%\henduran-opencode-*`/`henduran-cli-*` antigas que nenhum processo usa.
 
 ### Pasta de dados
 

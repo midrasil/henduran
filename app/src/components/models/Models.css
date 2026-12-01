@@ -739,7 +739,7 @@
 
 /* Botões no pergaminho (como os do cartão de Mundos): bege com sombra marrom; o primário roxo;
    o de perigo discreto, no mesmo bege, só com o texto avermelhado. */
-:is(.mdl-lib, .mdl-welcome) .btn,
+:is(.mdl-lib, .mdl-welcome, .mdl-gcard) .btn,
 .mdl-dlg-list .btn {
   color: var(--color-text-on-parchment);
   background: var(--color-parchment-deep);
@@ -747,55 +747,55 @@
   box-shadow: 3px 3px 0 0 var(--px-brown-700);
 }
 
-:is(.mdl-lib, .mdl-welcome) .btn:hover:not(:disabled),
+:is(.mdl-lib, .mdl-welcome, .mdl-gcard) .btn:hover:not(:disabled),
 .mdl-dlg-list .btn:hover:not(:disabled) {
   background: var(--color-parchment-light);
   border-color: var(--px-brown-700);
 }
 
-:is(.mdl-lib, .mdl-welcome) .btn--primary,
+:is(.mdl-lib, .mdl-welcome, .mdl-gcard) .btn--primary,
 .mdl-dlg-list .btn--primary {
   color: var(--color-on-primary);
   background: var(--color-primary);
   border-color: var(--color-frame);
 }
 
-:is(.mdl-lib, .mdl-welcome) .btn--primary:hover:not(:disabled),
+:is(.mdl-lib, .mdl-welcome, .mdl-gcard) .btn--primary:hover:not(:disabled),
 .mdl-dlg-list .btn--primary:hover:not(:disabled) {
   background: var(--color-primary-hover);
   border-color: var(--color-accent-light);
 }
 
-:is(.mdl-lib, .mdl-welcome) .btn--danger,
+:is(.mdl-lib, .mdl-welcome, .mdl-gcard) .btn--danger,
 .mdl-dlg-list .btn--danger {
   color: var(--color-danger-text-on-parchment);
 }
 
-:is(.mdl-lib, .mdl-welcome) .btn--ghost,
+:is(.mdl-lib, .mdl-welcome, .mdl-gcard) .btn--ghost,
 .mdl-dlg-list .btn--ghost,
-:is(.mdl-lib, .mdl-welcome) .btn--ghost:hover:not(:disabled),
+:is(.mdl-lib, .mdl-welcome, .mdl-gcard) .btn--ghost:hover:not(:disabled),
 .mdl-dlg-list .btn--ghost:hover:not(:disabled) {
   color: var(--color-text-on-parchment-muted);
   background: none;
   box-shadow: none;
 }
 
-:is(.mdl-lib, .mdl-welcome) .btn--ghost,
+:is(.mdl-lib, .mdl-welcome, .mdl-gcard) .btn--ghost,
 .mdl-dlg-list .btn--ghost {
   border-color: transparent;
 }
 
-:is(.mdl-lib, .mdl-welcome) .btn:active:not(:disabled),
+:is(.mdl-lib, .mdl-welcome, .mdl-gcard) .btn:active:not(:disabled),
 .mdl-dlg-list .btn:active:not(:disabled) {
   box-shadow: 1px 1px 0 0 var(--px-brown-700);
 }
 
-:is(.mdl-lib, .mdl-welcome) .btn--ghost:active:not(:disabled),
+:is(.mdl-lib, .mdl-welcome, .mdl-gcard) .btn--ghost:active:not(:disabled),
 .mdl-dlg-list .btn--ghost:active:not(:disabled) {
   box-shadow: none;
 }
 
-:is(.mdl-lib, .mdl-welcome) .btn:disabled,
+:is(.mdl-lib, .mdl-welcome, .mdl-gcard) .btn:disabled,
 .mdl-dlg-list .btn:disabled {
   opacity: 0.45;
 }
@@ -803,7 +803,7 @@
 /* Cartões da lista em pergaminho claro, compactos como no protótipo: nome, etiquetas e meta na
    linha do topo; notas em uma linha pequena; ações numa linha. O carregado ganha borda roxa e
    contorno dourado (não só a cor). */
-:is(.mdl-lib, .mdl-welcome) .list-card,
+:is(.mdl-lib, .mdl-welcome, .mdl-gcard) .list-card,
 .mdl-dlg-list .list-card {
   display: flex;
   flex-flow: row wrap;
@@ -824,19 +824,19 @@
 
 /* Linha do topo: nome e etiquetas à esquerda, meta à direita; sem espaço, a meta desce para a linha
    de baixo. O resto (barra, notas, ações) ocupa uma linha inteira cada. */
-:is(.mdl-lib, .mdl-welcome) .list-card > *,
+:is(.mdl-lib, .mdl-welcome, .mdl-gcard) .list-card > *,
 .mdl-dlg-list .list-card > * {
   flex: 1 1 100%;
   min-width: 0;
 }
 
-:is(.mdl-lib, .mdl-welcome) .list-card > .list-card__head,
+:is(.mdl-lib, .mdl-welcome, .mdl-gcard) .list-card > .list-card__head,
 .mdl-dlg-list .list-card > .list-card__head {
   flex: 1 1 auto;
   gap: 8px;
 }
 
-:is(.mdl-lib, .mdl-welcome) .list-card > .list-card__meta,
+:is(.mdl-lib, .mdl-welcome, .mdl-gcard) .list-card > .list-card__meta,
 .mdl-dlg-list .list-card > .list-card__meta {
   display: flex;
   flex: 0 1 auto;
@@ -851,7 +851,7 @@
   text-align: right;
 }
 
-:is(.mdl-lib, .mdl-welcome) .list-card__title,
+:is(.mdl-lib, .mdl-welcome, .mdl-gcard) .list-card__title,
 .mdl-dlg-list .list-card__title {
   flex: 0 1 auto;
   font-size: calc(1.25rem * var(--text-scale));
@@ -859,12 +859,12 @@
   line-height: 1.2;
 }
 
-:is(.mdl-lib, .mdl-welcome) .list-card__tags,
+:is(.mdl-lib, .mdl-welcome, .mdl-gcard) .list-card__tags,
 .mdl-dlg-list .list-card__tags {
   gap: 8px;
 }
 
-:is(.mdl-lib, .mdl-welcome) .list-card__actions,
+:is(.mdl-lib, .mdl-welcome, .mdl-gcard) .list-card__actions,
 .mdl-dlg-list .list-card__actions {
   align-items: center;
   gap: var(--space-1);
@@ -873,24 +873,24 @@
 }
 
 /* No protótipo, os botões dos cartões herdam a fonte serifada do cartão. */
-:is(.mdl-lib, .mdl-welcome) .list-card__actions .btn,
+:is(.mdl-lib, .mdl-welcome, .mdl-gcard) .list-card__actions .btn,
 .mdl-dlg-list .list-card__actions .btn {
   font-family: var(--font-serif);
   letter-spacing: 0;
 }
 
-:is(.mdl-lib, .mdl-welcome) .list-card__actions .hint {
+:is(.mdl-lib, .mdl-welcome, .mdl-gcard) .list-card__actions .hint {
   font-family: var(--font-serif);
   font-size: calc(12px * var(--text-scale));
 }
 
-:is(.mdl-lib, .mdl-welcome) .list-card--selected {
+:is(.mdl-lib, .mdl-welcome, .mdl-gcard) .list-card--selected {
   border-color: var(--color-primary);
   box-shadow: 0 0 0 3px var(--color-accent);
 }
 
 /* Etiquetas no pergaminho: pequenas, em fonte pixel; o ícone some (o texto já diz o estado). */
-:is(.mdl-lib, .mdl-welcome) .badge,
+:is(.mdl-lib, .mdl-welcome, .mdl-gcard) .badge,
 .mdl-dlg-list .badge,
 .mdl-tags .badge {
   min-height: 0;
@@ -903,13 +903,13 @@
   border-color: var(--color-parchment-edge);
 }
 
-:is(.mdl-lib, .mdl-welcome) .badge__icon,
+:is(.mdl-lib, .mdl-welcome, .mdl-gcard) .badge__icon,
 .mdl-dlg-list .badge__icon,
 .mdl-tags .badge__icon {
   display: none;
 }
 
-:is(.mdl-lib, .mdl-welcome) .badge--info,
+:is(.mdl-lib, .mdl-welcome, .mdl-gcard) .badge--info,
 .mdl-dlg-list .badge--info,
 .mdl-tags .badge--info {
   color: var(--color-accent-light);
@@ -917,7 +917,7 @@
   border-color: var(--color-frame);
 }
 
-:is(.mdl-lib, .mdl-welcome) .badge--accent,
+:is(.mdl-lib, .mdl-welcome, .mdl-gcard) .badge--accent,
 .mdl-dlg-list .badge--accent,
 .mdl-tags .badge--accent {
   color: var(--color-badge-dark-text);
@@ -925,7 +925,7 @@
   border-color: var(--color-frame-dark);
 }
 
-:is(.mdl-lib, .mdl-welcome) .badge--danger,
+:is(.mdl-lib, .mdl-welcome, .mdl-gcard) .badge--danger,
 .mdl-dlg-list .badge--danger,
 .mdl-tags .badge--danger {
   color: var(--color-badge-light-text);
@@ -934,7 +934,7 @@
 }
 
 /* Cabe / não cabe: fundo leve e borda e texto na cor do tom. */
-:is(.mdl-lib, .mdl-welcome) .badge--success,
+:is(.mdl-lib, .mdl-welcome, .mdl-gcard) .badge--success,
 .mdl-dlg-list .badge--success,
 .mdl-tags .badge--success {
   color: var(--color-success-text-on-parchment);
@@ -942,7 +942,7 @@
   border-color: var(--color-success-text-on-parchment);
 }
 
-:is(.mdl-lib, .mdl-welcome) .badge--warn,
+:is(.mdl-lib, .mdl-welcome, .mdl-gcard) .badge--warn,
 .mdl-dlg-list .badge--warn,
 .mdl-tags .badge--warn {
   color: var(--color-warn-text-on-parchment);
@@ -951,7 +951,7 @@
 }
 
 /* Progresso no pergaminho: barra roxa contínua sobre bege. */
-:is(.mdl-lib, .mdl-welcome) .progress,
+:is(.mdl-lib, .mdl-welcome, .mdl-gcard) .progress,
 .mdl-dlg-list .progress {
   height: 14px;
   padding: 0;
@@ -984,10 +984,10 @@
 }
 
 /* Notas dentro dos cartões: uma linha pequena em fonte pixel. */
-:is(.mdl-lib, .mdl-welcome) .list-card .mdl-note,
-:is(.mdl-lib, .mdl-welcome) .list-card .hint,
-:is(.mdl-lib, .mdl-welcome) .list-card .text-danger,
-:is(.mdl-lib, .mdl-welcome) .list-card .text-ok,
+:is(.mdl-lib, .mdl-welcome, .mdl-gcard) .list-card .mdl-note,
+:is(.mdl-lib, .mdl-welcome, .mdl-gcard) .list-card .hint,
+:is(.mdl-lib, .mdl-welcome, .mdl-gcard) .list-card .text-danger,
+:is(.mdl-lib, .mdl-welcome, .mdl-gcard) .list-card .text-ok,
 .mdl-dlg-list .list-card .mdl-note,
 .mdl-dlg-list .list-card .hint,
 .mdl-dlg-list .list-card .text-danger {
@@ -1007,13 +1007,13 @@
   height: 12px;
 }
 
-:is(.mdl-lib, .mdl-welcome) .list-card .callout {
+:is(.mdl-lib, .mdl-welcome, .mdl-gcard) .list-card .callout {
   padding: 2px 8px;
   font-family: var(--font-pixel);
   font-size: calc(12px * var(--text-scale));
 }
 
-:is(.mdl-lib, .mdl-welcome) .list-card .path {
+:is(.mdl-lib, .mdl-welcome, .mdl-gcard) .list-card .path {
   font-size: calc(12px * var(--text-scale));
 }
 

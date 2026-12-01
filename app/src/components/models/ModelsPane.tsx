@@ -1,15 +1,21 @@
-import { useId, useRef, useState, type RefObject } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
 
 import type { BackendInfo } from "../../api/backend";
-import { FIT_LABEL, type EngineStatus, type LocalModel, type ModelFit, type ModelSuggestion, type ModelsResponse } from "../../api/engine";
+import { FIT_LABEL, formatBytes, type EngineStatus, type LocalModel, type ModelFit, type ModelSuggestion, type ModelsResponse } from "../../api/engine";
 import type { FolderPicker } from "../../api/folderPicker";
 import { formatCount, licenseLabel, searchHub, type DownloadItem, type HubResult } from "../../api/hub";
-import { Badge, Button, ListCard, PixelIcon } from "../../ui";
 import { LibraryCard, type LibraryFilter } from "./LibraryCard";
 import { IconButton, MenuAction, MenuButton, MenuCheck, MenuHeading, MenuRadio, SearchBox } from "./ListTools";
 import { describe, displayName, normalizeSearch } from "./modelsText";
 import { PcDialog } from "./PcDialog";
 import { RepoDialog } from "./RepoDialog";
+import { WelcomeGuide, type WelcomeGuideProps } from "./WelcomeGuide";
+
+/** O que a tela Modelos passa ao guia; o resto (diálogos, busca) vem desta aba. */
+export type GuideBindings = Omit<WelcomeGuideProps, "onOpenRepo" | "onOpenPc" | "onSearchTerm" | "onSearchOthers" | "copyText" | "info"> & {
+  /** Fecha o guia para a busca (Buscar outros modelos ou Buscar este modelo). */
+  onExitToSearch: () => void;
+};
 
 /** Filtro de capacidade da coluna da esquerda. */
 export type CapacityFilter = "qualquer" | "esconder" | "placa";
@@ -26,7 +32,6 @@ export interface ModelsPaneProps {
   onUnload: () => void;
   onToggleHidden: (model: LocalModel) => void;
   onDelete: (model: LocalModel) => void;
-  onEngineDownload: () => void;
   /** Muda quando um download termina, para atualizar "Você já tem" no repositório aberto. */
   refreshToken: number;
   downloads: DownloadItem[];
@@ -41,6 +46,12 @@ export interface ModelsPaneProps {
   pickFolder?: FolderPicker;
   /** Título "Downloads" (o foco volta para ele depois de apagar um modelo). */
   libraryHeadingRef?: RefObject<HTMLHeadingElement | null>;
+  /** Guia de boas-vindas aberto (seção 14): ocupa a aba no lugar da lista e de Downloads. */
+  guide?: GuideBindings | null;
+  /** Visão Por CLI (seção 13): ocupa a aba no lugar da lista e de Downloads. */
+  cliPane?: ReactNode;
+  /** Reabre o guia (botão no vazio de Downloads). */
+  onOpenGuide?: () => void;
 }
 
 type SearchState =
@@ -55,8 +66,8 @@ const CAPACITY_LABEL: Record<CapacityFilter, string> = {
   placa: "Só os que cabem na placa de vídeo",
 };
 
-/** Onde a sugestão roda, pelo que a lista informa (`gpu`); a lista só sugere o que cabe neste PC. */
-const suggestionFit = (s: ModelSuggestion): ModelFit => (s.gpu ? "gpu" : "cpu_lento");
+/** Onde a sugestão roda: pelo tamanho quando a lista o tem; senão, pelo campo `gpu`. */
+const suggestionFit = (s: ModelSuggestion): ModelFit => s.fit ?? (s.gpu ? "gpu" : "cpu_lento");
 
 /** O filtro de capacidade só vale para o que tem estimativa; resultados da busca online não têm. */
 function capacityOk(fit: ModelFit | null, cap: CapacityFilter): boolean {
@@ -79,7 +90,7 @@ export function ModelsPane(props: ModelsPaneProps) {
   const [libFilter, setLibFilter] = useState<LibraryFilter>("todos");
   const [repoId, setRepoId] = useState<string | null>(null);
   const [pcOpen, setPcOpen] = useState(false);
-  const [welcomeDone, setWelcomeDone] = useState(false);
+  const [focusSearch, setFocusSearch] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   const pcButtonRef = useRef<HTMLElement | null>(null);
 
@@ -103,6 +114,15 @@ export function ModelsPane(props: ModelsPaneProps) {
     pcButtonRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setPcOpen(true);
   };
+
+  // Saindo do guia para a busca: o foco vai ao campo assim que a lista aparece.
+  const guideOpen = !!props.guide;
+  useEffect(() => {
+    if (focusSearch && !guideOpen) {
+      document.getElementById(`${ids}-q`)?.focus();
+      setFocusSearch(false);
+    }
+  }, [focusSearch, guideOpen, ids]);
 
   if (modelsError && !models) {
     return <p className="text-danger">Não foi possível listar os modelos: {modelsError}</p>;
@@ -144,51 +164,36 @@ export function ModelsPane(props: ModelsPaneProps) {
     </>
   );
 
-  /* ---------------------------------------------- tela inicial sem modelo */
-  const welcome = !welcomeDone && all.length === 0 && downloads.length === 0 && search.kind === "idle" && !query;
-  if (welcome) {
-    const installed = engine?.installed ?? false;
+  /* --------------------------------------- guia de boas-vindas (seção 14) */
+  if (props.guide) {
+    const guide = props.guide;
     return (
       <>
-        <div key="welcome" className="mdl-welcome surface-parchment">
-          <h3 className="mdl-welcome__title">Vamos dar uma voz ao Narrador</h3>
-          <p>Para jogar, o Henduran precisa de um modelo de IA que rode neste computador. São dois passos.</p>
-          <ol className="mdl-steps">
-            <li className={installed ? "mdl-steps__done" : ""}>
-              <strong>1. Motor de IA</strong>
-              <span>
-                {installed ? (
-                  <>
-                    <PixelIcon name="check" /> Instalado.
-                  </>
-                ) : (
-                  "Baixe o motor de IA (llama.cpp)."
-                )}
-              </span>
-              {installed ? null : (
-                <Button size="sm" variant="primary" onClick={props.onEngineDownload}>
-                  Baixar o motor
-                </Button>
-              )}
-            </li>
-            <li>
-              <strong>2. Um modelo</strong>
-              <span>Escolha uma das sugestões para este PC, busque outro ou use modelos que você já tem.</span>
-            </li>
-          </ol>
-          <WelcomeSuggestions ids={ids} suggestions={suggestions} onSearch={searchTerm} />
-          <div className="actions">
-            <Button
-              onClick={() => {
-                setWelcomeDone(true);
-                requestAnimationFrame(() => document.getElementById(`${ids}-q`)?.focus());
-              }}
-            >
-              Buscar modelos
-            </Button>
-            <Button onClick={openPc}>Já tenho modelos neste PC</Button>
-          </div>
-        </div>
+        <WelcomeGuide
+          {...guide}
+          info={info}
+          copyText={props.copyText}
+          onOpenRepo={(repo) => setRepoId(repo)}
+          onOpenPc={openPc}
+          onSearchOthers={() => {
+            guide.onExitToSearch();
+            setFocusSearch(true);
+          }}
+          onSearchTerm={(term) => {
+            guide.onExitToSearch();
+            searchTerm(term);
+          }}
+        />
+        {dialogs}
+      </>
+    );
+  }
+
+  /* --------------------------------------------- visão Por CLI (seção 13) */
+  if (props.cliPane) {
+    return (
+      <>
+        {props.cliPane}
         {dialogs}
       </>
     );
@@ -233,7 +238,7 @@ export function ModelsPane(props: ModelsPaneProps) {
       <ul className="mdl-wlist__items" aria-label="Sugestões para este PC">
         {sugRows.map((s) => (
           <li key={`${s.search}-${s.quant}`}>
-            <SuggestionRow suggestion={s} onSearch={() => searchTerm(s.search)} />
+            <SuggestionRow suggestion={s} onOpen={() => (s.repo ? setRepoId(s.repo) : searchTerm(s.search))} />
           </li>
         ))}
       </ul>
@@ -345,6 +350,7 @@ export function ModelsPane(props: ModelsPaneProps) {
           onRetry={props.onRetryDownload}
           onForget={props.onForgetDownload}
           onOpenPc={openPc}
+          {...(props.onOpenGuide ? { onOpenGuide: props.onOpenGuide } : {})}
           {...(props.libraryHeadingRef ? { headingRef: props.libraryHeadingRef } : {})}
         />
       </div>
@@ -355,15 +361,19 @@ export function ModelsPane(props: ModelsPaneProps) {
 
 /* ------------------------------------------------------------ linhas */
 
-function SuggestionRow({ suggestion: s, onSearch }: { suggestion: ModelSuggestion; onSearch: () => void }) {
+function SuggestionRow({ suggestion: s, onOpen }: { suggestion: ModelSuggestion; onOpen: () => void }) {
   const fit = suggestionFit(s);
+  const action = s.repo ? "Ver os arquivos deste repositório." : "Buscar este modelo no Hugging Face.";
   return (
-    <button type="button" className="mdl-wi" title={`${s.name}. Buscar este modelo no Hugging Face. ${s.why}`} onClick={onSearch}>
+    <button type="button" className="mdl-wi" title={`${s.name}. ${action} ${s.why}`} onClick={onOpen}>
       <b>{s.name}</b>
       <span>
-        {s.quant} · {FIT_LABEL[fit]}
+        {s.quant}
+        {s.size_bytes ? ` · ${formatBytes(s.size_bytes)}` : ""} · {FIT_LABEL[fit]}
       </span>
-      <span className="visually-hidden">. {s.why} Buscar este modelo.</span>
+      <span className="visually-hidden">
+        . {s.why} {action}
+      </span>
     </button>
   );
 }
@@ -387,39 +397,5 @@ function ResultRow({ result: r, have, onOpen }: { result: HubResult; have: strin
         </span>
       ) : null}
     </button>
-  );
-}
-
-function WelcomeSuggestions({ ids, suggestions, onSearch }: { ids: string; suggestions: ModelSuggestion[] | null; onSearch: (term: string) => void }) {
-  if (suggestions === null) return <p className="hint">Lendo as sugestões para este PC…</p>;
-  return (
-    <>
-      <ul className="mdl-sugs" aria-label="Sugestões para este PC">
-        {suggestions.map((s, index) => {
-          const titleId = `${ids}-s-${index}`;
-          return (
-            <ListCard
-              key={`${s.search}-${s.quant}`}
-              title={s.name}
-              titleId={titleId}
-              tags={<Badge tone={s.gpu ? "success" : "warn"}>{FIT_LABEL[suggestionFit(s)]}</Badge>}
-              meta={<>{s.quant}</>}
-              actions={
-                <Button size="sm" aria-describedby={titleId} onClick={() => onSearch(s.search)}>
-                  Buscar este modelo
-                </Button>
-              }
-            >
-              <p className="mdl-note mdl-note--why">{s.why}</p>
-              <p className="mdl-note">Licença: {s.license ?? "a lista não informa; confira no repositório antes de baixar."}</p>
-            </ListCard>
-          );
-        })}
-      </ul>
-      <p className="hint">
-        Sugestões baseadas na sua placa e na memória, vindas da lista do Caliope. São só sugestões: nada é escolhido
-        nem baixado sozinho.
-      </p>
-    </>
   );
 }

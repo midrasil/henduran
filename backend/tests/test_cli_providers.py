@@ -61,8 +61,10 @@ class Spawned:
 def fake_env(monkeypatch, tmp_path):
     record = tmp_path / "registro.json"
     monkeypatch.setenv("FAKE_CLI_RECORD", str(record))
+    monkeypatch.setenv("FAKE_CLI_RECORD_DEBUG", str(tmp_path / "registro-debug.json"))
     for name in ("FAKE_CLI_FIXTURE", "FAKE_CLI_SLEEP", "FAKE_CLI_EXIT", "FAKE_CLI_VERSION", "FAKE_CLI_AUTH",
-                 "FAKE_CLI_DELAY", "FAKE_CLI_STDERR"):
+                 "FAKE_CLI_DELAY", "FAKE_CLI_STDERR", "FAKE_CLI_LOGIN", "FAKE_CLI_CODEX_MODELS",
+                 "FAKE_CLI_PROMPT_INPUT", "FAKE_CLI_MODELS"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("HENDURAN_TOKEN", "segredo-do-servico")
     return record

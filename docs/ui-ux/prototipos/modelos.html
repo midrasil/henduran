@@ -1579,7 +1579,8 @@ function paneLib() {
   return body ? `<div class="mlist">${body}</div>` : `<p class="help">${lf === "todos" ? "Nada por aqui ainda. Baixe uma sugestão da lista ou use <b>Carregar do computador</b> para achar modelos que você já tem." : lf === "baixando" ? "Nenhum download em andamento." : "Nenhum modelo baixado ainda."}</p>`;
 }
 function viewModelos() {
-  if (!M.models.length && !M.results && !M.repo && M.filter === "todos" && !M.q && !M.downloads.length) return `<div class="wcol"><section class="wcard"><div class="wpane modpane" role="tabpanel">${paneModelos()}</div></section></div>`;
+  /* A tela inicial sem modelo agora é o guia de Boas-vindas (seção 14 de 14-modelos.md; script no fim do arquivo). */
+  if (typeof bvActive === "function" && bvActive()) return bvView();
   if (M.filter === "baixar") M.filter = "todos";
   const FL = M.fl, q = norm(M.q), hidN = M.models.filter((m) => m.hidden).length;
   const capOk = (fit) => !fit || FL.cap === "qualquer" || (FL.cap === "esconder" ? fit !== "pesado_demais" : fit === "gpu");
@@ -1633,7 +1634,7 @@ function repoView() {
     <div class="flist">${FILES.map(([q, g, f]) => { const have = q === "Q4_K_M" && M.repo === REPOS[0].id; return `<div class="frow col"><div class="mtop"><div class="mname"><b>${q}</b>${q === "Q4_K_M" ? `<span class="tag on">Recomendado</span>` : ""}${have ? `<span class="tag sel">Você já tem</span>` : ""}</div><div class="mmeta">${gbText(g)} · ${fitBadge(f)}</div></div>${qual(q)}<div class="macts">${have ? `<button class="btn sm" data-m="back">Ver em Downloads</button>` : `<button class="btn sm primary" data-m="dl" data-q="${q}" data-g="${g}">Baixar</button><span class="hint">Verificação SHA-256 disponível</span>`}</div></div>`; }).join("")}</div>`;
 }
 function paneModelos() {
-  if (!M.models.length && !M.results && !M.repo && M.filter === "todos" && !M.q) {
+  if (false) { /* tela inicial antiga ("Vamos dar uma voz ao Narrador", versão de 2026-11-24), substituída pelo guia de Boas-vindas; mantida só como referência */
     return `<div class="welcome"><h3>Vamos dar uma voz ao Narrador</h3><p class="help">Para jogar, o Henduran precisa de um modelo de IA que rode neste computador. São dois passos.</p>
       <ol class="wsteps"><li class="${M.engine.installed ? "done" : ""}"><b>1. Motor de IA</b><span>${M.engine.installed ? "Instalado." : "Baixe o motor (cerca de 40 MB)."}</span>${M.engine.installed ? "" : `<button class="btn sm primary" data-m="engine-dl">Baixar o motor</button>`}</li>
         <li><b>2. Um modelo</b><span>Escolha uma das sugestões para este PC, busque outro ou use modelos que você já tem.</span></li></ol>${suggestHtml()}
@@ -1990,4 +1991,365 @@ document.body.appendChild(css3);
 document.title = "Modelos"; S.step = 0;
 $("#panel").querySelectorAll(".corner").forEach((c) => c.remove()); addCorners($("#panel"));
 render();
+</script>
+<script>
+/* ===== Boas-vindas: dar voz ao Narrador (14-modelos.md, seção 14; aprovada pelo responsável em 2026-12-01).
+   Guia para quem entra sem modelo: escolher onde o Narrador roda (neste computador ou por CLI, ADR-081) e seguir
+   três passos com uma ação principal por vez. Ao concluir ou pular, dá lugar à tela normal (seções 11 e 13). ===== */
+"use strict";
+const BV_HW_GPU = { ...HW };
+const BV_HW_CPU = { gpu: "Intel UHD Graphics 730 (integrada)", vram: 0, ram: 16, cpu: "Intel Core i5-12400", os: "Windows 11" };
+M.bv = { on: false, path: null, step: 0, focus: false, focusSel: null, cliPicked: false, recheck: false, pick: null };
+const bvActive = () => M.tab === "meus" && M.bv.on;
+const bvHasGpu = () => HW.vram > 0;
+/* PROPOSTA: recomenda "Neste computador" quando alguma sugestão cabe na placa de vídeo (mesmo cálculo de "Cabe na placa"); senão, "Por CLI". */
+const bvRec = () => (SUGGEST.some((s) => fitOf(s.gb) === "gpu") ? "local" : "cli");
+const bvModels = () => M.models.filter((m) => !m.hidden);
+const bvDl = () => M.downloads.find((d) => d.bv && ["downloading", "verifying", "queued"].includes(d.state));
+const bvDone = () => (M.bv.path === "local" ? !!(M.loaded && M.engine.state === "ready") : M.bv.path === "cli" ? M.run !== "local" : false);
+const bvHwLine = () => `${esc(HW.gpu)} · ${HW.vram ? `${HW.vram} GB de vídeo` : "sem memória de vídeo dedicada"} · ${HW.ram} GB de RAM`;
+const bvCliState = (c) => (c.soon ? "Em breve" : !c.installed ? "Não encontrado" : !c.login ? "Sem login" : "Com login");
+
+function bvSteps() {
+  if (M.bv.path === "cli") {
+    const c = M.cli[M.cliSel], ok = c.installed && c.login, tested = c.test && c.test !== "busy";
+    return [
+      { t: "Ferramenta", st: M.bv.cliPicked ? "done" : "todo", sub: M.bv.cliPicked ? c.name : "A fazer" },
+      { t: "Instalação e login", st: !M.bv.cliPicked ? "todo" : M.bv.recheck ? "busy" : ok ? "done" : "bad", sub: !M.bv.cliPicked ? "A fazer" : M.bv.recheck ? "Conferindo…" : ok ? "Pronto" : !c.installed ? "Não encontrado" : "Sem login" },
+      { t: "Modelo e teste", st: M.run === M.cliSel ? "done" : c.test === "busy" ? "busy" : "todo", sub: M.run === M.cliSel ? "Em uso" : c.test === "busy" ? "Testando…" : tested ? "Testado; falta Usar" : "A fazer" },
+    ];
+  }
+  const e = M.engine, dl = bvDl(), has = bvModels();
+  return [
+    { t: "Motor de IA", st: e.installed ? "done" : e.state === "downloading" ? "busy" : e.state === "error" ? "bad" : "todo", sub: e.installed ? "Instalado" : e.state === "downloading" ? `Baixando… ${e.progress}%` : e.state === "error" ? "Falhou; tente de novo" : "A fazer" },
+    { t: "Um modelo", st: has.length ? "done" : dl ? "busy" : "todo", sub: has.length ? has[0].name : dl ? `Baixando… ${dl.prog}%` : "A fazer" },
+    { t: "Carregar", st: bvDone() ? "done" : M.engine.state === "starting" ? "busy" : "todo", sub: bvDone() ? "Pronto" : M.engine.state === "starting" ? "Carregando…" : "A fazer" },
+  ];
+}
+const bvFirstOpen = () => { const s = bvSteps(); const i = s.findIndex((x) => x.st !== "done"); return i < 0 ? s.length - 1 : i; };
+
+/* ---------------------------------------------------------------- moldura */
+function bvCard(eyebrow, title, body, foot, noSkip) {
+  return `<div class="wcol"><section class="wcard bvcard" aria-labelledby="bv-h"><div class="whead"><div class="wrow"><div class="bvtt"><span class="bveye">${eyebrow}</span><h3 class="skh" id="bv-h" tabindex="-1">${title}</h3></div>
+    ${noSkip ? "" : `<div class="wact"><button class="btn ghost" data-bv="skip" title="Fecha o guia e mostra a tela completa. Para voltar a ele, use Abrir o guia em Downloads.">Pular: já sei o que fazer</button></div>`}</div></div>
+    <div class="wpane modpane bvpane">${body}</div>${foot ? `<div class="bvfoot">${foot}</div>` : ""}</section></div>`;
+}
+const bvPrev = () => (M.bv.step > 0 ? `<button class="btn" data-bv="go" data-i="${M.bv.step - 1}">${icon("back")} Passo anterior</button>` : "");
+const bvFoot = (hint, main) => `${bvPrev()}<span class="sp"></span>${hint ? `<span class="hint" id="bv-hint">${hint}</span>` : ""}${main}`;
+const bvProg = (label, pct, meta, extra = "") => `<div class="bvprog"><div class="bvprow"><b>${label}</b><span>${pct}%</span></div><div class="bar2" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="${label}"><i style="width:${pct}%"></i></div><div class="bvprow"><small>${meta}</small>${extra}</div></div>`;
+const bvOk = (html) => `<div class="bvok" role="status">${icon("check")}<div>${html}</div></div>`;
+const bvBad = (title, html) => `<div class="clibox bad" role="alert">${icon("warn")}<div><b>${title}</b>${html}</div></div>`;
+
+function bvView() {
+  if (!M.bv.path) return bvChoice();
+  if (bvDone()) return bvFinish();
+  const steps = bvSteps(), i = Math.min(M.bv.step, steps.length - 1), where = M.bv.path === "cli" ? "Por CLI" : "Neste computador";
+  const [title, body, foot] = M.bv.path === "cli" ? [bvCli0, bvCli1, bvCli2][i]() : [bvLoc0, bvLoc1, bvLoc2][i]();
+  return `<div class="bv">${bvAside(steps)}${bvCard(`${where} · passo ${i + 1} de ${steps.length}`, title, body, foot)}</div>`;
+}
+function bvAside(steps) {
+  const rec = bvRec();
+  const opt = (k, l) => `<button class="bvrad" role="radio" aria-checked="${M.bv.path === k}" tabindex="${M.bv.path === k ? 0 : -1}" data-bv="path" data-k="${k}"><i class="dot"></i><span class="bvrl"><b>${l}</b>${rec === k ? `<small>Recomendado para este PC</small>` : ""}</span></button>`;
+  const glyph = (s, n) => (s.st === "done" ? icon("check") : s.st === "bad" ? icon("warn") : n + 1);
+  const list = steps.map((s, n) => `<li><button class="bvstep ${s.st}" data-bv="go" data-i="${n}" ${M.bv.step === n ? 'aria-current="step"' : ""}><span class="num" aria-hidden="true">${glyph(s, n)}</span><span class="lbl"><b><span class="sr">Passo ${n + 1}: </span>${s.t}</b><small>${esc(s.sub)}</small></span></button></li>`).join("");
+  return `<aside class="bvside" aria-label="Guia: onde o Narrador roda e passos">
+    <p class="bvlab" id="bv-rg">Onde o Narrador roda</p>
+    <div class="bvrg" role="radiogroup" aria-labelledby="bv-rg">${opt("local", "Neste computador")}${opt("cli", "Por CLI")}</div>
+    <p class="bvlab" id="bv-ps">Passos</p><ol class="bvsteps" aria-labelledby="bv-ps">${list}</ol>
+    <div class="bvhwmini"><p><b>Este PC:</b> ${bvHwLine()}</p>${M.bv.path === "cli" ? `<div class="cliwarn">${icon("warn")}<span>Por CLI, <b>o texto da Jornada sai deste computador</b>.</span></div>` : `<p>Neste computador, nada da Jornada sai daqui.</p>`}</div>
+  </aside>`;
+}
+
+/* ------------------------------------------------- primeira entrada: escolher o caminho */
+function bvChoice() {
+  const rec = bvRec(), fit = SUGGEST.filter((s) => fitOf(s.gb) !== "pesado_demais").map((s) => s.gb);
+  const range = fit.length ? `de ${gbText(Math.min(...fit))} a ${gbText(Math.max(...fit))}` : "de alguns GB";
+  const fact = (k, t) => `<li class="${k}">${icon(k === "ok" ? "check" : k === "warn" ? "warn" : "down")}<span><span class="sr">${k === "ok" ? "Vantagem: " : k === "warn" ? "Atenção: " : "Precisa: "}</span>${t}</span></li>`;
+  const card = (k, title, lead, facts, steps, btn) => `<section class="bvopt ${rec === k ? "rec" : ""}" aria-labelledby="bvo-${k}"><div class="bvoh"><h4 id="bvo-${k}">${title}</h4>${rec === k ? `<span class="tag on">Recomendado para este PC</span>` : ""}</div>
+    <p class="bvlead">${lead}</p><ul class="bvfacts">${facts}</ul><p class="bvpre"><b>3 passos:</b> ${steps}</p>
+    <button class="btn ${rec === k ? "primary" : ""}" data-bv="start" data-k="${k}">${btn} ${icon("next")}</button></section>`;
+  const clis = ["claude", "opencode"].map((k) => `${esc(M.cli[k].name)}: ${bvCliState(M.cli[k]).toLowerCase()}`).join(" · ");
+  const local = card("local", "Neste computador", "Um modelo de IA roda no seu PC, pelo motor llama.cpp.",
+    fact("ok", "Nada sai deste computador: a Jornada fica só aqui.") + fact("ok", "Sem custo por resposta; depois de baixar, funciona sem internet.")
+    + (bvHasGpu() ? fact("ok", `Rápido com a sua placa de vídeo (${HW.vram} GB).`) : fact("warn", "Este PC não tem placa de vídeo dedicada: o modelo roda na CPU, devagar."))
+    + fact("need", `Baixar o motor (cerca de 40 MB) e um modelo (${range}).`),
+    "motor de IA · um modelo · carregar", "Começar neste computador");
+  const cli = card("cli", "Por CLI", "Usa o Claude Code ou o OpenCode, com a assinatura que você já tem.",
+    fact("ok", "Não precisa de placa de vídeo: a IA roda no serviço do CLI.") + fact("warn", "O texto da Jornada sai deste computador e cada resposta gasta a cota da sua assinatura.")
+    + fact("need", `Um dos CLIs instalado e com login. Neste PC: ${clis}.`),
+    "ferramenta · instalação e login · modelo e teste", "Começar por CLI");
+  const why = rec === "local" ? `A sua placa (${esc(HW.gpu.replace("NVIDIA GeForce ", ""))}, ${HW.vram} GB) roda bem os modelos sugeridos, então recomendamos <b>Neste computador</b>.`
+    : `Sem placa de vídeo dedicada, os modelos deste computador rodam na CPU, devagar; por isso recomendamos <b>Por CLI</b>. Os dois caminhos funcionam.`;
+  const body = `<p class="bvp">O Narrador é a IA que conta a sua Jornada. Escolha onde ele vai rodar; dá para trocar depois, nesta mesma tela.</p>
+    <div class="bvhw">${icon("spark")}<div><b>Este PC:</b> ${bvHwLine()}<br><span>${why}</span></div></div>
+    <div class="bvopts">${rec === "local" ? local + cli : cli + local}</div>`;
+  return bvCard("Primeiros passos", "Vamos dar uma voz ao Narrador", body, "");
+}
+
+/* ------------------------------------------------------- Neste computador */
+function bvLoc0() {
+  const e = M.engine;
+  let body = `<p class="bvp">O motor é o programa que faz o modelo de IA funcionar neste computador (llama.cpp, de código aberto). Você baixa uma vez.</p>
+    <dl class="bvdl"><dt>Versão</dt><dd>${bvHasGpu() ? "Vulkan, para a sua placa de vídeo" : "CPU (este PC não tem placa de vídeo dedicada)"}</dd><dt>Tamanho</dt><dd>cerca de 40 MB</dd></dl>`;
+  let main, hint = "";
+  if (e.installed) { body += bvOk(`<b>Motor instalado.</b> ${e.variant === "vulkan" ? "Vulkan" : "CPU"} · versão ${esc(e.version)}.`); main = `<button class="btn primary" data-bv="go" data-i="1">Próximo: escolher um modelo ${icon("next")}</button>`; }
+  else if (e.state === "downloading") { body += bvProg("Baixando o motor…", e.progress, `${Math.round(40 * e.progress / 100)} de 40 MB`); hint = "O download continua enquanto você escolhe o modelo."; main = `<button class="btn primary" data-bv="go" data-i="1" aria-describedby="bv-hint">Próximo: escolher um modelo ${icon("next")}</button>`; }
+  else if (e.state === "error") { body += bvBad("O download do motor não terminou.", `<p>${esc(e.error || "A conexão caiu no meio do download.")} Nada foi instalado.</p><button class="btn sm" data-m="engine-log">Ver o log</button>`); main = `<button class="btn primary" data-m="engine-dl">Tentar de novo</button>`; }
+  else main = `<button class="btn primary" data-m="engine-dl">${icon("down")} Baixar o motor</button>`;
+  return ["Baixar o motor de IA", body, bvFoot(hint, main)];
+}
+function bvLoc1() {
+  const dl = bvDl(), has = bvModels();
+  const sugs = SUGGEST.map((s, idx) => ({ ...s, idx, fit: fitOf(s.gb) })).filter((s) => s.fit !== "pesado_demais").sort((a, b) => (a.fit === b.fit ? 0 : a.fit === "gpu" ? -1 : 1));
+  const out = SUGGEST.filter((s) => fitOf(s.gb) === "pesado_demais");
+  const prim = has.length || dl ? -1 : 0;
+  const row = (s, n) => `<div class="bvsug ${n === 0 ? "top" : ""}"><div class="mname"><b>${esc(s.name)}</b>${n === 0 ? `<span class="tag sel">Sugestão principal</span>` : ""}</div>
+    <div class="mmeta">${esc(s.quant)} · ${gbText(s.gb)} · ${fitBadge(s.fit)} · ${esc(s.lic)}</div><small class="why">${esc(s.why)}</small>
+    <div class="macts"><button class="btn sm ${n === prim ? "primary" : ""}" data-bv="sugdl" data-i="${s.idx}" aria-label="Baixar ${esc(s.name)}, ${gbText(s.gb)}" ${dl ? "disabled" : ""}>${icon("down")} Baixar…</button><button class="btn sm ghost" data-m="repo" data-id="${esc(s.id)}">Outros arquivos</button></div></div>`;
+  const intro = bvHasGpu() ? `Sugestões para a sua placa (${HW.vram} GB de vídeo) e memória (${HW.ram} GB). Se não souber qual escolher, fique com a sugestão principal. Nada é baixado sem a sua confirmação.`
+    : `Este PC não tem placa de vídeo dedicada: estes modelos rodam na CPU, devagar. Se a espera incomodar, o caminho <b>Por CLI</b> está à esquerda.`;
+  const list = `<div class="bvsugs">${sugs.map(row).join("")}</div>${out.length ? `<p class="rsmall">${plural(out.length, "sugestão ficou", "sugestões ficaram")} de fora por ser pesada demais para este PC: ${out.map((s) => esc(s.name)).join(", ")}.</p>` : ""}`;
+  const alt = `<div class="bvalt"><span class="rsmall">Prefere outro jeito?</span><button class="btn sm" data-bv="search">${icon("search")} Buscar outros modelos</button><button class="btn sm" data-m="pcopen">Já tenho modelos neste PC</button></div>`;
+  let body = "", main, hint = "";
+  if (has.length) {
+    const m = has[0];
+    body = bvOk(`<b>Você já tem um modelo:</b> ${esc(m.name)} (${esc(m.quant)}, ${gbText(m.gb)})${m.src === "extra" ? `, usado de onde está, em ${esc(m.folder)}` : ", baixado e conferido (SHA-256)"}.`)
+      + `<details class="bvmore"><summary>Baixar outro modelo</summary>${list}${alt}</details>`;
+    main = `<button class="btn primary" data-bv="go" data-i="2">Próximo: carregar o modelo ${icon("next")}</button>`;
+  } else {
+    if (dl) body = bvProg(`Baixando ${esc(dl.name)}…`, dl.prog, `${gbText(dl.total * dl.prog / 100)} de ${gbText(dl.total)}${dl.speed ? ` · ${dl.speed}` : ""}${dl.state === "verifying" ? " · conferindo o SHA-256" : ""}`, `<button class="btn sm" data-bv="dlcancel">Cancelar</button>`)
+      + `<p class="rsmall">Pode sair desta tela: o download continua e aparece em Downloads.</p>`;
+    body += dl ? `<details class="bvmore"><summary>Ver as outras sugestões</summary>${list}${alt}</details>` : `<p class="bvp">${intro}</p>${list}${alt}`;
+    hint = dl ? "Espere o download terminar." : "Escolha um modelo primeiro.";
+    main = `<button class="btn" disabled aria-describedby="bv-hint">Próximo: carregar o modelo ${icon("next")}</button>`;
+  }
+  return ["Escolher um modelo", body, bvFoot(hint, main)];
+}
+function bvLoc2() {
+  const has = bvModels(), e = M.engine;
+  if (!e.installed) return ["Carregar o modelo", bvBad("Falta o motor de IA.", `<p>Sem o motor, o modelo não roda.</p><button class="btn sm" data-bv="go" data-i="0">Ir para o passo 1</button>`), bvFoot("", "")];
+  if (!has.length) return ["Carregar o modelo", bvBad("Falta um modelo.", `<p>Baixe uma sugestão ou use um modelo que você já tem.</p><button class="btn sm" data-bv="go" data-i="1">Ir para o passo 2</button>`), bvFoot("", "")];
+  const pick = has.find((m) => m.id === M.bv.pick) || has[0], busy = e.state === "starting";
+  const choose = has.length > 1 ? `<div class="bvpick" role="radiogroup" aria-label="Modelo para carregar">${has.map((m) => `<button class="bvrad2" role="radio" aria-checked="${m.id === pick.id}" tabindex="${m.id === pick.id ? 0 : -1}" data-bv="pick" data-id="${m.id}"><i class="dot"></i><b>${esc(m.name)}</b><span class="mmeta">${esc(m.quant)} · ${gbText(m.gb)} · ${fitBadge(m.fit)}</span></button>`).join("")}</div>` : "";
+  const body = `<p class="bvp">Carregar põe o modelo na memória para o Narrador responder. Leva alguns instantes e fica assim até você descarregar ou fechar o Henduran.</p>${choose}
+    <div class="bvsug"><div class="mname"><b>${esc(pick.name)}</b><span class="tag">${esc(pick.quant)}</span></div><div class="mmeta">${gbText(pick.gb)} · ${fitBadge(pick.fit)}</div>${qual(pick.quant)}
+    <dl class="bvdl"><dt>Contexto</dt><dd>8.192 tokens</dd><dt>Placa de vídeo</dt><dd>${bvHasGpu() ? "camadas no automático" : "não usa (só CPU)"}</dd></dl>
+    <div class="macts"><button class="btn sm" data-m="load" data-id="${pick.id}" ${busy ? "disabled" : ""}>Ajustar e carregar…</button><span class="hint">Os padrões servem para a maioria.</span></div></div>
+    ${busy ? `<p class="bvp" role="status"><span class="spin"></span> Carregando o modelo na memória…</p>` : ""}`;
+  return ["Carregar o modelo", body, bvFoot("", `<button class="btn primary" data-bv="load" data-id="${pick.id}" ${busy ? "disabled" : ""}>${busy ? '<span class="spin"></span> Carregando…' : "Carregar o modelo"}</button>`)];
+}
+
+/* -------------------------------------------------------------- Por CLI */
+function bvCli0() {
+  const DESC = { claude: "Da Anthropic. Usa a sua assinatura do Claude.", opencode: "De código aberto. Usa os provedores e as contas configurados nele.", codex: "Da OpenAI. Chega numa próxima versão." };
+  const opts = ["claude", "opencode", "codex"].map((k) => { const c = M.cli[k], st = bvCliState(c), on = M.cliSel === k;
+    return `<button class="bvcli" role="radio" aria-checked="${on}" tabindex="${on ? 0 : -1}" data-bv="clipick" data-k="${k}" ${c.soon ? "disabled" : ""}><span class="bvcn"><i class="dot"></i><b>${esc(c.name)}</b><span class="tag ${c.soon ? "" : st === "Com login" ? "on" : "warn"}">${st}</span></span><small>${DESC[k]}</small>${c.installed ? `<small class="rsmall">CLI ${esc(c.version)}</small>` : ""}</button>`; }).join("");
+  const c = M.cli[M.cliSel];
+  const body = `<p class="bvp">Escolha a ferramenta de IA de linha de comando que você já assina. O Henduran conversa com ela neste computador, e a IA roda no serviço dela.</p>
+    <div class="bvclis" role="radiogroup" aria-label="CLI do Narrador">${opts}</div>
+    <p class="rsmall">O Henduran roda o CLI <b>sem nenhuma ferramenta</b>: ele não lê nem grava arquivos e não executa nada, numa pasta temporária vazia.</p>`;
+  return ["Escolher a ferramenta", body, bvFoot("", `<button class="btn primary" data-bv="clinext">Continuar com o ${esc(c.name)} ${icon("next")}</button>`)];
+}
+function bvCli1() {
+  const c = M.cli[M.cliSel], ok = c.installed && c.login, busy = M.bv.recheck;
+  let body, main;
+  if (busy) { body = `<p class="bvp" role="status"><span class="spin"></span> Procurando o ${esc(c.name)} neste computador…</p>`; main = `<button class="btn primary" disabled><span class="spin"></span> Conferindo…</button>`; }
+  else if (ok) { body = bvOk(`<b>${esc(c.name)} ${esc(c.version)} encontrado, com login</b> (${esc(c.account)}).`); main = `<button class="btn primary" data-bv="go" data-i="2">Próximo: modelo e teste ${icon("next")}</button>`; }
+  else if (!c.installed) {
+    body = bvBad(`O ${esc(c.name)} não foi encontrado neste computador.`, `<ol class="bvol"><li>Instale o ${esc(c.name)} seguindo as instruções do site oficial.</li><li>Volte aqui e clique em <b>Procurar de novo</b>.</li></ol><p class="bvsmall">O Henduran procura o comando <code>${esc(c.bin)}</code>.</p>`)
+      + `<p class="rsmall">Não quer instalar nada? O caminho <b>Neste computador</b> está à esquerda.</p>`;
+    main = `<button class="btn primary" data-bv="recheck">Procurar de novo</button>`;
+  } else {
+    body = bvBad(`O ${esc(c.name)} está instalado, mas sem login.`, `<ol class="bvol"><li>Abra um terminal (no menu Iniciar, procure “Terminal”).</li><li>Rode <code>${esc(c.bin)}</code> e faça o login como ele pedir.</li><li>Volte aqui e clique em <b>Conferir de novo</b>.</li></ol><p class="bvsmall">O login fica com o ${esc(c.name)}: o Henduran nunca vê a sua senha nem o seu token.</p><button class="btn sm" data-bv="copy" data-t="${esc(c.bin)}">Copiar o comando</button>`);
+    main = `<button class="btn primary" data-bv="recheck">Conferir de novo</button>`;
+  }
+  return [ok ? `${esc(c.name)} pronto` : "Instalar e entrar", body, bvFoot("", main)];
+}
+function bvCli2() {
+  const k = M.cliSel, c = M.cli[k], ok = c.installed && c.login, tested = c.test && c.test !== "busy";
+  if (!ok) return ["Modelo e teste", bvBad(`Falta resolver o passo 2.`, `<p>O ${esc(c.name)} precisa estar instalado e com login.</p><button class="btn sm" data-bv="go" data-i="1">Ir para o passo 2</button>`), bvFoot("", "")];
+  const body = `<div class="cliwarn">${icon("warn")}<span><b>O texto da Jornada sai deste computador</b> para o serviço do ${esc(c.name)}, pela sua conta. Cada resposta gasta a cota da sua assinatura.</span></div>
+    <label class="field"><span class="l"><span>Modelo do Narrador</span></span><input data-mi="climodel" list="bv-cm-${k}" value="${esc(c.model)}"><datalist id="bv-cm-${k}">${c.models.map((x) => `<option value="${esc(x)}">`).join("")}</datalist><span class="hint">${k === "claude" ? "sonnet, opus ou haiku (o que a sua assinatura permitir)." : "No formato provedor/modelo, como aparece no OpenCode."}</span></label>
+    <details class="bvmore"><summary>Mais opções</summary><label class="field"><span class="l"><span>Modelo dos agentes do motor (opcional)</span></span><input data-mi="cliagent" list="bv-cm-${k}" value="${esc(c.agent)}" placeholder="O mesmo do Narrador"><span class="hint">Quadro da Cena e Criador de NPCs. Um modelo mais rápido deixa o jogo mais ágil.</span></label></details>
+    <div class="macts"><button class="btn ${tested ? "" : "primary"}" data-m="clitest" data-k="${k}" ${c.test === "busy" ? "disabled" : ""}>${c.test === "busy" ? '<span class="spin"></span> Testando…' : tested ? "Testar de novo" : "Testar conexão"}</button>${tested ? `<span class="bvres" role="status">${icon("check")} ${esc(c.test)}</span>` : `<span class="hint">Uma pergunta curta, para ver se responde.</span>`}</div>`;
+  return ["Escolher o modelo e testar", body, bvFoot(tested ? "" : "Teste antes, se quiser.", `<button class="btn ${tested ? "primary" : ""}" data-m="cliuse" data-k="${k}" ${tested ? "" : 'aria-describedby="bv-hint"'}>Usar o ${esc(c.name)}</button>`)];
+}
+
+/* ------------------------------------------------------------- concluído */
+function bvFinish() {
+  const cli = M.bv.path === "cli", lm = loadedModel(), c = M.cli[M.run];
+  const head = cli ? bvOk(`<b>O Narrador agora usa o ${esc(c.name)}</b> (${esc(c.model)}). O texto da Jornada sai deste computador, pela sua conta.`)
+    : bvOk(`<b>${esc(lm.name)}</b> (${esc(lm.quant)}) está carregado e roda neste computador. Nada da sua Jornada sai daqui.`);
+  const tips = cli ? ["Em <b>Por CLI</b>, troque o modelo, teste a conexão ou volte ao modelo local.", "A troca vale a partir da próxima resposta do Narrador.", "Na aba <b>Skills</b>, escolha estilos de narração."]
+    : ["Em <b>Downloads</b>, à direita, ficam os seus modelos, com Carregar e Descarregar.", "À esquerda, sugestões e a busca de outros modelos.", "Acima da lista, <b>Onde o Narrador roda</b> troca entre este computador e um CLI.", "Na aba <b>Skills</b>, escolha estilos de narração."];
+  const body = `${head}<p class="bvp">Na tela Modelos você encontra:</p><ul class="bvtips">${tips.map((t) => `<li>${t}</li>`).join("")}</ul>`;
+  return bvCard("Pronto", "O Narrador tem voz", body, `<span class="sp"></span><button class="btn primary" data-bv="finish">Ir para a tela Modelos ${icon("next")}</button>`, true);
+}
+
+/* ------------------------------------------------- integração com a tela */
+const _bvStatusBar = statusBar;
+statusBar = function () { const h = _bvStatusBar(); return bvActive() ? h.replace(/<button class="btn sm primary" data-m="engine-dl">Baixar o motor<\/button>/, "") : h; };
+const _bvRunSwitch = runSwitch;
+runSwitch = function () { return bvActive() ? "" : _bvRunSwitch(); };
+const _bvPaneLib = paneLib;
+paneLib = function () { const h = _bvPaneLib(); return h.includes("Nada por aqui ainda") ? h.replace("</p>", ` <button class="btn sm" data-bv="reopen">Abrir o guia de primeiros passos</button></p>`) : h; };
+const _bvRender = render;
+render = function () {
+  _bvRender();
+  if (M.bv.focusSel) { const el = document.querySelector(M.bv.focusSel); M.bv.focusSel = null; M.bv.focus = false; if (el) el.focus(); }
+  else if (M.bv.focus) { M.bv.focus = false; const h = document.getElementById("bv-h"); if (h) h.focus(); }
+};
+function bvTick(item) {
+  const t = setInterval(() => {
+    if (item.state !== "downloading") { clearInterval(t); return; }
+    item.prog = Math.min(100, item.prog + 9);
+    if (item.prog >= 100) { item.state = "verifying"; render(); clearInterval(t); setTimeout(() => { M.downloads = M.downloads.filter((d) => d !== item); const nid = `m${Date.now()}`; M.models.push({ id: nid, name: item.file, quant: item.quant, gb: item.total, fit: fitOf(item.total), src: "app", hidden: false, layers: 41 }); if (!M.selected) M.selected = nid; render(); say(`${item.file} foi baixado e conferido.`); }, 900); }
+    else render();
+  }, 450);
+}
+function bvStartDl(s, prog = 3, run = true) {
+  const it = { id: `d${Date.now()}`, bv: true, file: s.id.split("/")[1].replace("-GGUF", ""), quant: s.quant, name: `${s.id.split("/")[1].replace("-GGUF", "")} ${s.quant}`, state: "downloading", prog, speed: "21 MB/s", total: s.gb };
+  M.downloads.unshift(it); if (run) bvTick(it); return it;
+}
+/* Captura na janela: roda antes do ouvinte do documento e assume o "Baixar" confirmado quando o guia está aberto. */
+window.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-bv], [data-m='dodl']"); if (!t) return;
+  if (t.dataset.m === "dodl") {
+    if (!bvActive() || !S.dialog || S.dialog.type !== "dl") return;
+    e.stopPropagation(); e.preventDefault(); const s = S.dialog.sug ? SUGGEST[S.dialog.sug - 1] : { id: M.repo, quant: t.dataset.q, gb: Number(t.dataset.g) };
+    closeDialog(); M.repo = null; bvStartDl(s); render(); return;
+  }
+  e.stopPropagation(); e.preventDefault(); M.fmenu = false;
+  const a = t.dataset.bv, k = t.dataset.k, i = Number(t.dataset.i);
+  if (a === "start") { M.bv.path = k; M.bv.step = bvFirstOpen(); M.bv.focus = true; render(); }
+  else if (a === "path") { M.bv.path = k; M.bv.step = bvFirstOpen(); M.bv.focusSel = `.bvrad[data-k="${k}"]`; render(); }
+  else if (a === "go") { M.bv.step = i; M.bv.focus = true; render(); }
+  else if (a === "skip") { M.bv.on = false; M.view = M.run === "local" ? "local" : "cli"; render(); say("Guia fechado. Para abrir de novo, use “Abrir o guia de primeiros passos” em Downloads."); const f = document.querySelector('.wtab[aria-selected="true"]'); if (f) f.focus(); }
+  else if (a === "reopen") { M.bv.on = true; M.bv.focus = true; render(); }
+  else if (a === "finish") { M.bv.on = false; M.view = M.run === "local" ? "local" : "cli"; render(); const f = document.querySelector('.wtab[aria-selected="true"]'); if (f) f.focus(); }
+  else if (a === "search") { M.bv.on = false; M.view = "local"; render(); const q = document.querySelector("[data-mi=q]"); if (q) q.focus(); say("Digite o nome de um modelo e use o globo para buscar online."); }
+  else if (a === "sugdl") { const s = SUGGEST[i]; M.repo = s.id; S.dialog = { type: "dl", q: s.quant, g: s.gb, sug: i + 1 }; renderDialog(); const b = document.querySelector('#dlg [data-m="dclose"]'); if (b) b.focus(); }
+  else if (a === "dlcancel") { const d = bvDl(); if (d) { d.state = "cancelled"; M.downloads = M.downloads.filter((x) => x !== d); } render(); say("Download cancelado. Nada ficou no disco."); }
+  else if (a === "pick") { M.bv.pick = t.dataset.id; M.bv.focusSel = `.bvrad2[data-id="${t.dataset.id}"]`; render(); }
+  else if (a === "load") { simulateLoad(t.dataset.id, 8192); }
+  else if (a === "clipick") { M.cliSel = k; M.bv.cliPicked = false; M.bv.focusSel = `.bvcli[data-k="${k}"]`; render(); }
+  else if (a === "clinext") { M.bv.cliPicked = true; M.bv.step = 1; M.bv.focus = true; render(); }
+  else if (a === "recheck") { M.bv.recheck = true; render(); setTimeout(() => { const c = M.cli[M.cliSel]; c.installed = true; c.login = true; M.bv.recheck = false; M.bv.focus = true; render(); say(`${c.name} encontrado, com login.`); }, 1100); }
+  else if (a === "copy") { try { navigator.clipboard.writeText(t.dataset.t); } catch (_) { /* protótipo */ } say(`Comando copiado: ${t.dataset.t}`); }
+}, true);
+/* Setas no grupo de rádio (padrão de rádio do WAI-ARIA): move a escolha e o foco. */
+window.addEventListener("keydown", (e) => {
+  const r = e.target.closest && e.target.closest('[role="radio"][data-bv]'); if (!r || !["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight"].includes(e.key)) return;
+  const all = [...r.parentElement.querySelectorAll('[role="radio"][data-bv]:not(:disabled)')], n = all.indexOf(r);
+  const next = all[(n + (e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : -1) + all.length) % all.length];
+  e.preventDefault(); if (next) next.click();
+}, true);
+
+/* --------------------------------------------- estados no painel Protótipo */
+function bvReset(hw = "gpu") {
+  Object.assign(HW, hw === "gpu" ? BV_HW_GPU : BV_HW_CPU);
+  Object.assign(M, { tab: "meus", view: "local", run: "local", models: [], downloads: [], loaded: null, selected: null, results: null, repo: null, q: "", libFilter: "todos" });
+  M.engine = { state: "stopped", installed: false, version: "b6290", variant: hw === "gpu" ? "vulkan" : "cpu", progress: 0, error: "" };
+  M.cli.claude = { ...M.cli.claude, installed: true, login: true, test: null }; M.cli.opencode = { ...M.cli.opencode, installed: true, login: true, test: null };
+  M.cliSel = "claude"; S.dialog = null; renderDialog();
+  M.bv = { on: true, path: null, step: 0, focus: false, focusSel: null, cliPicked: false, recheck: false, pick: null };
+}
+const bvInstalled = () => { M.engine = { ...M.engine, installed: true, state: "stopped", progress: 100 }; };
+PROTO3.boas = [
+  ["Primeira entrada", () => { bvReset(); render(); }],
+  ["Primeira entrada (PC sem placa)", () => { bvReset("cpu"); render(); }],
+  ["Motor baixando", () => { bvReset(); M.bv.path = "local"; M.engine = { ...M.engine, state: "downloading", progress: 46 }; render(); }],
+  ["Motor: falha no download", () => { bvReset(); M.bv.path = "local"; M.engine = { ...M.engine, state: "error", error: "A conexão caiu aos 62% do download." }; render(); }],
+  ["Motor pronto, escolhendo modelo", () => { bvReset(); M.bv.path = "local"; bvInstalled(); M.bv.step = 1; render(); }],
+  ["Modelo baixando", () => { bvReset(); M.bv.path = "local"; bvInstalled(); M.bv.step = 1; bvStartDl(SUGGEST[0], 46, false); render(); }],
+  ["Pronto para carregar", () => { bvReset(); M.bv.path = "local"; bvInstalled(); M.models = [{ id: "m1", name: "Mistral-Nemo-Instruct-2407", quant: "Q4_K_M", gb: 7.5, fit: "gpu", src: "app", hidden: false, layers: 41 }]; M.selected = "m1"; M.bv.step = 2; render(); }],
+  ["CLI: escolher", () => { bvReset(); M.bv.path = "cli"; render(); }],
+  ["CLI: sem login", () => { bvReset(); M.bv.path = "cli"; M.cli.claude.login = false; M.bv.cliPicked = true; M.bv.step = 1; render(); }],
+  ["CLI: não encontrado", () => { bvReset(); M.bv.path = "cli"; M.cliSel = "opencode"; M.cli.opencode.installed = false; M.bv.cliPicked = true; M.bv.step = 1; render(); }],
+  ["CLI: pronto para testar", () => { bvReset(); M.bv.path = "cli"; M.bv.cliPicked = true; M.bv.step = 2; render(); }],
+  ["Concluído (neste computador)", () => { bvReset(); M.bv.path = "local"; bvInstalled(); M.models = [{ id: "m1", name: "Mistral-Nemo-Instruct-2407", quant: "Q4_K_M", gb: 7.5, fit: "gpu", src: "app", hidden: false, layers: 41 }]; M.loaded = "m1"; M.selected = "m1"; M.engine.state = "ready"; render(); }],
+  ["Concluído (CLI)", () => { bvReset(); M.bv.path = "cli"; M.bv.cliPicked = true; M.run = "claude"; M.cli.claude.test = "Respondeu em 6,1 s com sonnet."; render(); }],
+  ["Depois de pular", () => { bvReset(); M.bv.on = false; render(); }],
+];
+PROTO3.estado[2] = ["Sem modelo (tela inicial)", () => { bvReset(); render(); }]; /* a tela inicial sem modelo agora é o guia */
+renderProto = function () {
+  const box = $("#protobox"); if (box.dataset.m4) return; box.dataset.m4 = "1";
+  const names = { boas: "Boas-vindas", cli: "Onde o Narrador roda (CLI)", skills: "Skills", estado: "Estado", aba: "Aba", filtro: "Filtro da aba Modelos", busca: "Busca online", pc: "Procura no PC", dialogos: "Diálogos", largura: "Largura" };
+  const order = ["boas", ...Object.keys(PROTO3).filter((g) => g !== "boas")];
+  box.innerHTML = order.map((g) => `<div><h5>${names[g] || g}</h5><div class="opts" data-g3="${g}"></div></div>`).join("");
+  box.querySelectorAll("[data-g3]").forEach((o) => { const g = o.dataset.g3; PROTO3[g].forEach(([label, fn]) => { const b = document.createElement("button"); b.textContent = label;
+    /* Os outros grupos saem do guia e voltam ao PC de exemplo; Largura só muda a largura. */
+    b.onclick = g === "boas" || g === "largura" || fn === PROTO3.estado[2][1] ? fn : () => { M.bv.on = false; Object.assign(HW, BV_HW_GPU); fn(); };
+    o.appendChild(b); }); });
+};
+
+const bvCss = document.createElement("style");
+bvCss.textContent = `
+.bv { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 12px; min-height: 0; } .mmain > .bv { flex: 1; }
+.bvside { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: auto; background: var(--surface); border: 3px solid var(--ink-600); padding: 12px; }
+.bvlab { font: 600 var(--fs-xs) var(--font-pixel); color: var(--gold-400); text-transform: uppercase; letter-spacing: .06em; } .bvlab + .bvsteps, .bvlab + .bvrg { margin-top: -2px; } #bv-ps { margin-top: 8px; }
+.bvrg { display: grid; gap: 6px; }
+.bvrad, .bvrad2 { display: flex; align-items: center; gap: 10px; text-align: left; background: var(--ink-900); border: 3px solid var(--ink-600); padding: 6px 10px; min-height: 44px; color: var(--ivory-100); }
+.bvrad:hover, .bvrad2:hover { border-color: var(--frame); } .bvrad[aria-checked="true"] { background: var(--purple-800); border-color: var(--gold-400); color: var(--gold-200); } .bvrl { flex: 1; display: grid; line-height: 1.2; } .bvrl b { font-weight: 600; } .bvrl small { font-size: 12px; color: var(--muted); } .bvrad[aria-checked="true"] .bvrl small { color: var(--parch-100); }
+.bvrad .dot, .bvrad2 .dot, .bvcli .dot { flex: none; width: 14px; height: 14px; border: 3px solid var(--ink-600); background: var(--ink-900); clip-path: var(--pixel-circle); }
+.bvrad[aria-checked="true"] .dot { background: var(--gold-400); border-color: var(--gold-600); box-shadow: inset 0 0 0 2px var(--ink-950); }
+.bvsteps { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.bvstep { width: 100%; display: flex; align-items: center; gap: 10px; text-align: left; background: var(--ink-900); border: 3px solid var(--ink-600); padding: 6px 8px; min-height: 52px; color: var(--ivory-100); }
+.bvstep:hover { border-color: var(--frame); }
+.bvstep .num { flex: none; width: 32px; height: 32px; display: grid; place-items: center; background: var(--ink-950); border: 3px solid var(--ink-600); color: var(--muted); font-weight: 600; } .bvstep .num svg { width: 14px; height: 14px; }
+.bvstep .lbl { display: grid; line-height: 1.2; min-width: 0; } .bvstep b { font-weight: 600; } .bvstep small { font-size: var(--fs-xs); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bvstep.done .num { background: var(--green-700); color: var(--ivory-100); border-color: var(--green-300); }
+.bvstep.busy .num { border-color: var(--gold-400); color: var(--gold-200); } .bvstep.busy small { color: var(--gold-200); }
+.bvstep.bad .num { background: var(--red-800); color: var(--ivory-100); border-color: var(--red-400); } .bvstep.bad small { color: var(--red-400); }
+.bvstep[aria-current="step"] { background: var(--purple-600); border-color: var(--gold-400); box-shadow: 3px 3px 0 var(--ink-950); } .bvstep[aria-current="step"] small { color: var(--parch-100); }
+.bvstep[aria-current="step"]:not(.done):not(.bad) .num { background: var(--gold-400); color: var(--ink-950); border-color: var(--gold-700); }
+.bvhwmini { margin-top: auto; padding-top: 8px; border-top: 2px solid var(--ink-600); font-size: var(--fs-xs); color: var(--muted); line-height: 1.35; display: grid; gap: 6px; } .bvhwmini b { color: var(--ivory-100); font-weight: 600; } .bvhwmini .cliwarn { font-size: var(--fs-xs); padding: 6px 8px; }
+.bvcard { display: flex; flex-direction: column; } .bvtt { display: grid; gap: 0; min-width: 0; } .bveye { font: 600 var(--fs-xs) var(--font-pixel); color: var(--brown-700); text-transform: uppercase; letter-spacing: .06em; }
+.bvcard .whead { padding: 10px 16px 8px !important; } .bvcard #bv-h { font-size: 1.7rem; } .bvcard #bv-h:focus { outline: none; } .bvcard #bv-h:focus-visible { outline: 3px solid var(--focus); }
+.bvpane { display: flex !important; flex-direction: column; gap: 12px !important; padding: 14px 16px !important; }
+.bvp { font-family: var(--font-serif); font-size: 1.15rem; line-height: 1.4; color: var(--brown-900); max-width: 78ch; } .bvp .spin { display: inline-block; width: 14px; height: 14px; border: 3px solid currentColor; border-right-color: transparent; animation: spin .8s steps(8) infinite; vertical-align: -2px; margin-right: 6px; }
+.bvfoot { flex: none; display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-top: 3px solid var(--parch-300); flex-wrap: wrap; background: var(--parch-200); } .bvfoot .sp { flex: 1; } .bvfoot .hint { font: var(--fs-xs) var(--font-pixel); color: var(--brown-700); }
+.bvok { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; background: var(--parch-100); border: 3px solid var(--green-700); color: var(--brown-900); font-family: var(--font-serif); font-size: 1.12rem; line-height: 1.35; } .bvok svg { color: var(--green-700); flex: none; margin-top: 4px; }
+.bvprog { display: grid; gap: 6px; padding: 10px 12px; background: var(--parch-100); border: 3px solid var(--purple-600); } .bvprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; } .bvprow b { font-family: var(--font-serif); font-size: 1.15rem; } .bvprow > span, .bvprow small { font: var(--fs-xs) var(--font-pixel); color: var(--brown-700); }
+.bvdl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 0; font-family: var(--font-serif); font-size: 1.08rem; color: var(--brown-900); } .bvdl dt { font: 600 var(--fs-xs) var(--font-pixel); color: var(--brown-700); text-transform: uppercase; letter-spacing: .04em; align-self: center; } .bvdl dd { margin: 0; }
+.bvsugs { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+.bvsug { background: var(--parch-100); border: 3px solid var(--parch-500); padding: 10px 14px; display: grid; gap: 4px; align-content: start; color: var(--brown-900); font-family: var(--font-serif); } .bvsug.top { border-color: var(--purple-600); }
+.bvsug .mname b { font-size: 1.2rem; } .bvsug .why { font: 12px/1.35 var(--font-pixel); color: var(--purple-800); } .bvsug .macts { margin-top: 2px; } .bvsug .macts .hint { font: 12px var(--font-pixel); color: var(--brown-700); }
+.bvalt { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding-top: 10px; border-top: 3px dashed var(--parch-300); }
+.bvmore summary { cursor: pointer; font: 600 var(--fs-xs) var(--font-pixel); color: var(--brown-700); padding: 6px 0; min-height: 32px; } .bvmore[open] { display: grid; gap: 10px; }
+.bvhw { display: flex; gap: 10px; align-items: flex-start; padding: 8px 12px; background: var(--parch-100); border: 3px solid var(--parch-500); font-family: var(--font-serif); font-size: 1.05rem; line-height: 1.35; color: var(--brown-900); } .bvhw svg { color: var(--purple-600); margin-top: 4px; }
+.bvopts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.bvopt { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px 14px; background: var(--parch-100); border: 3px solid var(--parch-500); color: var(--brown-900); } .bvopt.rec { border: 4px solid var(--purple-600); }
+.bvoh { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: space-between; } .bvoh h4 { font-family: var(--font-serif); font-size: 1.55rem; font-weight: 600; }
+.bvlead { font-family: var(--font-serif); font-size: 1.12rem; }
+.bvfacts { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } .bvfacts li { display: flex; gap: 8px; align-items: flex-start; font-family: var(--font-serif); font-size: 1.05rem; line-height: 1.3; } .bvfacts svg { margin-top: 4px; flex: none; }
+.bvfacts .ok svg { color: var(--green-700); } .bvfacts .warn svg { color: var(--red-800); } .bvfacts .need svg { color: var(--brown-700); }
+.bvpre { font: var(--fs-xs) var(--font-pixel); color: var(--brown-700); margin-top: auto !important; padding-top: 4px; } .bvopt > .btn { align-self: flex-start; }
+.bvclis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.bvcli { text-align: left; display: grid; gap: 6px; align-content: start; padding: 10px 12px; background: var(--parch-100); border: 3px solid var(--parch-500); color: var(--brown-900); font-family: var(--font-serif); font-size: 1.02rem; min-height: 104px; }
+.bvcli:hover:not(:disabled) { border-color: var(--brown-700); } .bvcli[aria-checked="true"] { border-color: var(--purple-600); box-shadow: 0 0 0 3px var(--gold-400); } .bvcli:disabled { opacity: .6; cursor: not-allowed; }
+.bvcn { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .bvcn b { font-size: 1.25rem; flex: 1; }
+.bvcli .dot, .bvrad2 .dot { border-color: var(--parch-500); background: var(--parch-200); } .bvcli[aria-checked="true"] .dot, .bvrad2[aria-checked="true"] .dot { background: var(--purple-600); border-color: var(--gold-600); box-shadow: inset 0 0 0 2px var(--parch-100); }
+.bvpick { display: grid; gap: 6px; } .bvrad2 { background: var(--parch-100); border-color: var(--parch-500); color: var(--brown-900); font-family: var(--font-serif); } .bvrad2 b { flex: 1; } .bvrad2[aria-checked="true"] { border-color: var(--purple-600); }
+.bvol { margin: 6px 0; padding-left: 1.3em; font-family: var(--font-serif); display: grid; gap: 4px; } .bvsmall { font-family: var(--font-serif); font-size: 1rem; }
+.bvres { display: inline-flex; gap: 6px; align-items: center; font-family: var(--font-serif); color: var(--green-700); font-weight: 600; } .bvres svg { color: var(--green-700); }
+.bvtips { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; font-family: var(--font-serif); font-size: 1.1rem; color: var(--brown-900); }
+.bvcard .cliwarn { color: var(--brown-900); background: var(--parch-100); border-color: var(--gold-700); } .bvcard .cliwarn svg { color: var(--gold-700); }
+.bvcard .clibox { margin-bottom: 0; color: var(--brown-900); }
+@container (max-width: 900px) {
+  .bv { grid-template-columns: 1fr; } .bvside { overflow: visible; } .bvrg { grid-template-columns: 1fr 1fr; } .bvsteps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .bvhwmini { display: none; } .bvopts, .bvclis { grid-template-columns: 1fr; } .bvcli { min-height: 0; }
+  .bvside { padding: 8px; gap: 6px; } .bvside .bvlab { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } .bvrad { min-height: 40px; } .bvstep { min-height: 44px; padding: 4px 6px; } .bvstep .num { width: 28px; height: 28px; }
+  .bvfoot { padding: 8px 12px; gap: 6px 10px; } .bvfoot .hint { flex-basis: 100%; order: -1; text-align: right; }
+}
+@media (max-width: 600px) { .head { flex-wrap: wrap; } .head .sbar { flex-wrap: wrap !important; } .sg { white-space: normal; flex-wrap: wrap; min-width: 0; max-width: 100%; } .sg small { max-width: 100%; white-space: normal; } }
+@container (max-width: 560px) {
+  .bvrg { grid-template-columns: 1fr; } .bvstep { flex-direction: column; align-items: center; text-align: center; gap: 4px; min-height: 0; padding: 6px 4px; } .bvstep b { font-size: var(--fs-xs); }
+  .bvstep small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .bvfoot .btn { flex: 1 1 auto; } .bvfoot .sp { display: none; } .bvfoot .hint { flex-basis: 100%; order: -1; } .bvcard #bv-h { font-size: 1.4rem; } .bvcard .wact .btn { padding-inline: 4px; }
+}
+@media (prefers-reduced-motion: reduce) { .bvp .spin { animation: none; } }
+`;
+document.body.appendChild(bvCss);
+$("#protobox").dataset.m4 = ""; delete $("#protobox").dataset.m4; render();
 </script>

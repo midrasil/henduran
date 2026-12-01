@@ -259,4 +259,8 @@ def test_sugestoes_para_este_pc(server):
     body = get(server, "/models/suggestions").json()
     assert [s["search"] for s in body["suggestions"]] == ["Stheno-v3.2", "Llama-3.2-3B-Instruct-GGUF"]  # placa de 8 GB
     assert body["search_terms"][0] == "Cydonia-24B"
-    assert all(s["license"] is None for s in body["suggestions"])
+    stheno, llama = body["suggestions"]
+    # Repositório, licença e tamanho conferidos no Hugging Face (14-modelos.md, seção 14.5, item 5).
+    assert stheno["repo"] == "bartowski/L3-8B-Stheno-v3.2-GGUF" and stheno["license"] == "cc-by-nc-4.0"
+    assert stheno["size_bytes"] == 4920734240 and stheno["fit"] == "gpu"
+    assert llama["repo"] == "bartowski/Llama-3.2-3B-Instruct-GGUF" and llama["license"] == "llama3.2"

@@ -27,8 +27,26 @@ export interface StatusHeaderProps {
   onUnload: () => void;
   onRetry: () => void;
   busy: boolean;
-  /** Muda para abrir o diálogo de download do motor (por exemplo, da tela inicial sem modelo). */
+  /** Muda para abrir o diálogo de download do motor (por exemplo, do guia de boas-vindas). */
   openDownloadToken?: number;
+  /** Muda para abrir o log do motor (por exemplo, do guia de boas-vindas). */
+  openLogToken?: number;
+  /** Variante marcada ao abrir o diálogo do motor (CPU quando o PC não tem placa com memória dedicada). */
+  preferredVariant?: EngineVariant;
+  /** Com o guia aberto, a pílula do motor mostra só o estado, sem Baixar o motor (seção 14.1). */
+  hideEngineDownload?: boolean;
+  /** Narrador por CLI em uso (seção 13): as pílulas mostram o CLI, o modelo e Configurar. */
+  cli?: CliPill | null;
+  onConfigureCli?: () => void;
+}
+
+export interface CliPill {
+  name: string;
+  version: string | null;
+  ready: boolean | null;
+  stateText: string;
+  model: string | null;
+  agentModel: string | null;
 }
 
 type DownloadStep =
@@ -64,6 +82,11 @@ export function StatusHeader({
   onRetry,
   busy,
   openDownloadToken = 0,
+  openLogToken = 0,
+  preferredVariant = "vulkan",
+  hideEngineDownload = false,
+  cli = null,
+  onConfigureCli,
 }: StatusHeaderProps) {
   const ids = useId();
   const [download, setDownload] = useState<DownloadStep | null>(null);
@@ -71,8 +94,12 @@ export function StatusHeader({
   const downloadButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (openDownloadToken > 0) setDownload({ kind: "choose", variant: "vulkan", error: null });
+    if (openDownloadToken > 0) setDownload({ kind: "choose", variant: preferredVariant, error: null });
   }, [openDownloadToken]);
+
+  useEffect(() => {
+    if (openLogToken > 0) setLogOpen(true);
+  }, [openLogToken]);
 
   const state = engine?.state ?? "stopped";
   const installed = engine?.installed ?? false;
@@ -169,15 +196,17 @@ export function StatusHeader({
             {engine.message}
           </span>
         ) : null}
-        <Button
-          ref={downloadButton}
-          size="sm"
-          variant="primary"
-          title="Baixa o motor de IA (llama.cpp), conferido pelo SHA-256 quando publicado"
-          onClick={() => setDownload({ kind: "choose", variant: "vulkan", error: null })}
-        >
-          {failed ? "Tentar de novo" : "Baixar o motor"}
-        </Button>
+        {hideEngineDownload ? null : (
+          <Button
+            ref={downloadButton}
+            size="sm"
+            variant="primary"
+            title="Baixa o motor de IA (llama.cpp), conferido pelo SHA-256 quando publicado"
+            onClick={() => setDownload({ kind: "choose", variant: preferredVariant, error: null })}
+          >
+            {failed ? "Tentar de novo" : "Baixar o motor"}
+          </Button>
+        )}
       </>
     );
   } else if (state === "error") {
@@ -260,8 +289,35 @@ export function StatusHeader({
     </>
   );
 
-  return (
-    <div className="mdl-pills">
+  const cliWarning = "Com um CLI, o texto da Jornada sai deste computador para o serviço do CLI.";
+  const pills = cli ? (
+    <>
+      <section className="mdl-pill mdl-pill--pc" aria-label="Onde o Narrador roda" title={cliWarning}>
+        <span className="mdl-pill__small">
+          Narrador por CLI · fora deste PC<span className="visually-hidden">. {cliWarning}</span>
+        </span>
+      </section>
+      <section className="mdl-pill" aria-label="CLI">
+        <span className="mdl-pill__state" role="status">
+          <Led tone={cli.ready === false ? "bad" : cli.ready ? "ok" : "off"} />
+          {cli.name} {cli.stateText}
+        </span>
+        {cli.version ? <span className="mdl-pill__small">CLI {cli.version}</span> : null}
+      </section>
+      <section className="mdl-pill" aria-label="Narrador">
+        <b className="mdl-pill__main" title={cli.model ?? undefined}>
+          {cli.model ?? "modelo padrão"}
+        </b>
+        <span className="mdl-pill__small">agentes: {cli.agentModel ?? "o mesmo"}</span>
+        {onConfigureCli ? (
+          <Button size="sm" onClick={onConfigureCli}>
+            Configurar
+          </Button>
+        ) : null}
+      </section>
+    </>
+  ) : (
+    <>
       <section className="mdl-pill mdl-pill--pc" aria-label="Este PC" title={pcTip}>
         {pc}
       </section>
@@ -271,6 +327,12 @@ export function StatusHeader({
       <section className="mdl-pill" aria-label="Narrador">
         {narrator}
       </section>
+    </>
+  );
+
+  return (
+    <div className="mdl-pills">
+      {pills}
 
       <Dialog
         open={download !== null}

@@ -230,3 +230,53 @@ def test_servico_lista_jornadas_e_mundos_sem_abrir_nenhuma(tmp_path):
         assert not is_locked(paths.journey_lock_file(jid))  # nenhuma Jornada aberta pelo serviço
     finally:
         _stop(proc)
+
+
+# ------------------------------------------------------------ onde o Narrador roda (seção 13)
+def test_sem_variavel_vale_a_escolha_gravada_e_o_log_fica_em_info(tmp_path):
+    from henduran.db import open_app_database
+    from henduran.paths import DataPaths
+    from henduran.settings import SettingsStore
+
+    paths = DataPaths(tmp_path).ensure()
+    db, _ = open_app_database(paths.database_file)
+    SettingsStore(db).update(narrator_provider="cli-claude", cli_models={"cli-claude": {"model": "haiku", "agent_model": None}})
+    db.close()
+    missing = str(tmp_path / "nao-existe.exe")
+    proc = subprocess.Popen(
+        [sys.executable, "-m", "henduran"],
+        env=_env(HENDURAN_TOKEN=TOKEN, HENDURAN_DATA_DIR=str(tmp_path), HENDURAN_CLAUDE_BIN=missing,
+                 HENDURAN_OPENCODE_BIN=missing),
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+    )
+    try:
+        port = json.loads(proc.stdout.readline())["port"]
+        auth = {"Authorization": f"Bearer {TOKEN}"}
+        state = httpx.get(f"http://127.0.0.1:{port}/narrator", headers=auth).json()
+        assert state["active"] == "cli-claude" and state["locked"] is False
+        status = httpx.get(f"http://127.0.0.1:{port}/engine/status", headers=auth).json()
+        assert status["provider"] == "cli-claude" and status["provider_label"] == "Claude Code · haiku"
+        assert status["provider_model"] == "haiku" and status["provider_agent_model"] is None
+        # Voltar ao local pela API grava a escolha; o log do roteador aparece em INFO na stderr.
+        back = httpx.post(f"http://127.0.0.1:{port}/narrator", headers=auth, json={"provider": "local"})
+        assert back.status_code == 200 and back.json()["active"] == "local"
+    finally:
+        proc.kill()
+        _, err = proc.communicate(timeout=10)
+    assert "INFO henduran.providers.router: Narrador: de cli-claude para local" in err
+
+
+def test_nivel_do_log_pela_variavel(monkeypatch):
+    import logging
+
+    from henduran.__main__ import setup_logging
+
+    monkeypatch.setenv("HENDURAN_LOG_LEVEL", "warning")
+    setup_logging()
+    assert logging.getLogger("henduran").level == logging.WARNING
+    monkeypatch.setenv("HENDURAN_LOG_LEVEL", "nada")
+    setup_logging()
+    assert logging.getLogger("henduran").level == logging.INFO
+    logger = logging.getLogger("henduran")
+    assert sum(1 for h in logger.handlers if getattr(h, "_henduran", False)) == 1
+    logger.propagate = True  # devolve o padrão para os outros testes (caplog)
