@@ -8,6 +8,7 @@ Registro cronológico, cumulativo e conciso da execução do projeto. Este arqui
 - **Decisões do responsável:** artigo a/o pelo gênero sorteado; alias único e limitado pelo motor; marca "novo" no banco da Jornada; busca no cliente; vínculo registro–NPC pelo extrator, validado pelo motor. **Decisões do dev a confirmar:** regra de migração dos NPCs antigos, improvisados com nome descoberto, origem do registro do nome, nome não espiável (segue o item 2.9).
 - Arquivos: `backend/henduran/db/migrations/journey/0011_npc_names.sql`, `narrative/` (`cast.py`, `scene.py`, `context.py`, `board.py`), `services/` (`npcs.py`, `scene_board.py`, `narration.py`), `storage/`, `api/app.py`, `providers/fake.py`, testes (`test_npc_names.py` novo), `backend/README.md`, `09`, `modelo-de-dados-jogo.md`, backlog.
 - Validação: suíte do backend 904 passando e 1 pulado; 18 testes novos passando (conferidos pelo planejador). Sem lint (`ruff` ausente no venv). **Sem modelo real.** O contrato da API mudou (`name: null` até a rodada 4).
+- Entrega: [PR #69](https://github.com/midrasil/henduran/pull/69), branch `feat/diario-redesenho`.
 - Executor: Claude (planejador) e dev
 
 ## 2026-11-30 — `proto-npc-nome-desconhecido`, redesenho do Diário (claude, com o dev e o designer)
