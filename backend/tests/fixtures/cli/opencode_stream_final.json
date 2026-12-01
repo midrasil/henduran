@@ -1,0 +1,69 @@
+{
+ "info": {
+  "id": "msg_22ddd69d30014852EtDTez30De",
+  "sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ",
+  "role": "assistant",
+  "time": {
+   "created": 1796065814995,
+   "completed": 1796065816986
+  },
+  "parentID": "msg_22ddd69b2001VYK3r8ZGLVeosq",
+  "modelID": "gpt-5.6-terra",
+  "providerID": "openai",
+  "mode": "henduran",
+  "agent": "henduran",
+  "path": {
+   "cwd": "C:/Temp/henduran-cli/trabalho",
+   "root": "/"
+  },
+  "cost": 0,
+  "tokens": {
+   "total": 207,
+   "input": 180,
+   "output": 27,
+   "reasoning": 0,
+   "cache": {
+    "read": 0,
+    "write": 0
+   }
+  },
+  "finish": "stop"
+ },
+ "parts": [
+  {
+   "id": "prt_22ddd700e001MyZHbNx5c6MBoX",
+   "sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ",
+   "messageID": "msg_22ddd69d30014852EtDTez30De",
+   "type": "step-start"
+  },
+  {
+   "id": "prt_22ddd70120011tFcy7v2UfITqo",
+   "sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ",
+   "messageID": "msg_22ddd69d30014852EtDTez30De",
+   "type": "text",
+   "text": "O mar é azul e profundo.  \nAs ondas dançam na areia.  \nO cheiro de sal acalma.",
+   "time": {
+    "start": 1796065816594,
+    "end": 1796065816879
+   }
+  },
+  {
+   "id": "prt_22ddd7190001CpnooT17D7GbkX",
+   "sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ",
+   "messageID": "msg_22ddd69d30014852EtDTez30De",
+   "type": "step-finish",
+   "reason": "stop",
+   "cost": 0,
+   "tokens": {
+    "total": 207,
+    "input": 180,
+    "output": 27,
+    "reasoning": 0,
+    "cache": {
+     "read": 0,
+     "write": 0
+    }
+   }
+  }
+ ]
+}

@@ -524,6 +524,23 @@ details.more[open] summary { margin-bottom: 10px; }
   .steps { grid-auto-flow: column; padding: 8px; flex: 1; } .step-btn .lbl small { display: none; } .step-btn { min-height: 48px; }
   .skills, .grid2, .grid3, .book { grid-template-columns: 1fr; }
 }
+/* Onde o Narrador roda (ADR-081) */
+.mtabs { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-bottom: 3px solid var(--ink-600); }
+.mtabs .wtabs { border-bottom: 0 !important; }
+.runsw { display: flex; align-items: center; gap: 6px; padding-bottom: 6px; flex-wrap: wrap; }
+.runsw .rlab { font-family: var(--font-pixel); font-size: var(--fs-xs); color: var(--gold-400); margin-right: 4px; }
+.runsw .chip2 { background: var(--ink-900); border: 3px solid var(--ink-600); color: var(--ivory-100); padding: 3px 10px; min-height: 32px; cursor: pointer; }
+.runsw .chip2:hover { border-color: var(--gold-400); }
+.runsw .chip2.on { background: var(--purple-800); color: var(--gold-200); border-color: var(--gold-400); }
+.runsw .inuse { font-style: normal; font-size: var(--fs-xs); color: var(--gold-200); margin-left: 4px; }
+.cliwarn { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border: 3px dashed var(--gold-600); background: rgba(212,160,60,.08); color: var(--ivory-100); font-family: var(--font-serif); line-height: 1.3; }
+.cliwarn svg { flex: none; color: var(--gold-400); margin-top: 2px; }
+.dialog .cliwarn { color: inherit; margin: 8px 0; }
+.clibox { display: flex; gap: 10px; padding: 10px 12px; border: 3px solid var(--parch-500); background: var(--parch-100); margin-bottom: 10px; }
+.clibox.bad { border-color: #a4473a; } .clibox.bad svg { color: #a4473a; flex: none; }
+.clibox p { margin: 4px 0 8px; font-family: var(--font-serif); } .clibox code { background: var(--parch-300); padding: 0 4px; }
+.wi.on { outline: 3px solid var(--gold-400); }
+.tag.warn { background: #f1d9b5; border-color: #a4473a; color: #6b2a20; }
 </style>
 
 <div class="app" id="app">
@@ -1451,6 +1468,13 @@ const M = {
   models: mkModels(), loaded: "m1", selected: "m1", showHidden: false, folders: [{ path: "D:\\Modelos", kind: "extra" }], scan: null, found: [],
   q: "", suggest: ["Qwen2.5 7B Instruct", "Llama 3.1 8B", "Gemma 2 9B", "Mistral 7B", "Phi 3.5 mini"], results: null, repo: null, busy: false,
   downloads: mkDownloads(), toast: null, ld: { ctx: 8192, auto: true, layers: 29 },
+  /* Onde o Narrador roda (ADR-081): "local" (llama-server) ou um CLI. view = o que a aba mostra; run = o que está em uso. */
+  view: "local", run: "local", cliSel: "claude", cliAck: false,
+  cli: {
+    claude: { name: "Claude Code", bin: "claude", installed: true, version: "2.1.332", login: true, account: "assinatura Claude", model: "sonnet", agent: "haiku", models: ["sonnet", "opus", "haiku"], test: null },
+    opencode: { name: "OpenCode", bin: "opencode", installed: true, version: "1.19.6", login: true, account: "provedores configurados no OpenCode", model: "openai/gpt-5.6-terra", agent: "", models: ["openai/gpt-5.6-terra", "anthropic/claude-sonnet", "openrouter/…"], test: null },
+    codex: { name: "Codex", soon: true },
+  },
 };
 const gbText = (g) => `${g.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} GB`;
 const fitBadge = (f) => `<span class="fit ${FIT[f][1]}">${FIT[f][0]}</span>`;
@@ -1466,6 +1490,10 @@ function renderHead() {
 }
 function renderFoot() {} function renderRail() {} function renderChrome() { renderHead(); renderProto(); }
 function statusBar() {
+  if (M.run !== "local") {
+    const c = M.cli[M.run], ok = c.installed && c.login;
+    return `<div class="sbar"><div class="sg" title="Com um CLI, o texto da Jornada sai deste computador para o serviço do CLI."><small>Narrador por CLI · fora deste PC</small></div><div class="sg"><span class="srow"><span class="led ${ok ? "ok" : "bad"}"></span>${ok ? `${esc(c.name)} pronto` : !c.installed ? `${esc(c.name)} não encontrado` : `${esc(c.name)} sem login`}</span><small>CLI ${esc(c.version || "")}</small></div><div class="sg"><b>${esc(c.model)}</b><small>${c.agent ? `agentes: ${esc(c.agent)}` : "agentes: o mesmo"}</small><button class="btn sm" data-m="runview" data-k="cli">Configurar</button></div></div>`;
+  }
   const e = M.engine, lm = loadedModel(), sel = M.models.find((m) => m.id === M.selected);
   const eng = !e.installed ? `<span class="srow"><span class="led off"></span>Motor não instalado</span><button class="btn sm primary" data-m="engine-dl">Baixar o motor</button>`
     : e.state === "downloading" ? `<span class="srow"><span class="led warn"></span>Baixando o motor… ${e.progress}%</span><div class="bar2 inl"><i style="width:${e.progress}%"></i></div>`
@@ -1487,8 +1515,35 @@ function renderBody() {
   if (M.repo && !S.dialog) { S.dialog = { type: "repo" }; setTimeout(renderDialog, 0); }
   if (M.filter === "meus") M.filter = "todos";
   const solo = (inner) => `<div class="wcol"><section class="wcard"><div class="wpane modpane" role="tabpanel">${inner}</div></section></div>`;
-  const main = M.tab === "skills" ? viewSkills() : viewModelos();
-  b.innerHTML = `<div class="mwrap"><div class="mtabs">${tabsBar()}</div><div class="mmain">${main}</div></div>`;
+  const main = M.tab === "skills" ? viewSkills() : M.view === "cli" ? viewCli() : viewModelos();
+  b.innerHTML = `<div class="mwrap"><div class="mtabs">${tabsBar()}${M.tab === "skills" ? "" : runSwitch()}</div><div class="mmain">${main}</div></div>`;
+}
+/* ------------------------------------------- Onde o Narrador roda: neste computador ou por CLI (ADR-081) */
+function runSwitch() {
+  const opt = (k, l, tip) => { const inUse = k === "local" ? M.run === "local" : M.run !== "local"; return `<button class="chip2 ${M.view === k ? "on" : ""}" role="radio" aria-checked="${M.view === k}" data-m="runview" data-k="${k}" title="${tip}">${l}${inUse ? ` <i class="inuse">● em uso</i>` : ""}</button>`; };
+  return `<div class="runsw" role="radiogroup" aria-label="Onde o Narrador roda"><span class="rlab">Onde o Narrador roda</span>${opt("local", "Neste computador", "Modelo .gguf rodando no seu PC; nada sai da máquina")}${opt("cli", "Por CLI", "Claude Code ou OpenCode, com a sua assinatura; o texto sai da máquina")}</div>`;
+}
+function cliRow(k) {
+  const c = M.cli[k], inUse = M.run === k;
+  const st = c.soon ? "Em breve" : !c.installed ? "Não encontrado" : !c.login ? "Sem login" : inUse ? "Em uso" : "Pronto para usar";
+  return `<button class="wi wi1 ${M.cliSel === k ? "on" : ""}" role="option" aria-selected="${M.cliSel === k}" data-m="clisel" data-k="${k}" ${c.soon ? "disabled" : ""}><b>${esc(c.name)}</b><span class="tag ${inUse ? "on" : c.soon ? "" : !c.installed || !c.login ? "warn" : "sel"}">${st}</span></button>`;
+}
+function viewCli() {
+  const k = M.cliSel, c = M.cli[k], inUse = M.run === k, ok = c.installed && c.login;
+  const left = `<aside class="gen sec"><p class="rsmall">Use uma ferramenta de linha de comando de IA que você já assina, em vez de um modelo neste computador. Bom para máquinas sem placa de vídeo.</p>
+    <div class="wlist" role="listbox" aria-label="CLIs">${["claude", "opencode", "codex"].map(cliRow).join("")}</div>
+    <div class="cliwarn">${icon("warn")}<span>Com um CLI, <b>o texto da Jornada sai deste computador</b> para o serviço do CLI, pela sua conta. Os seus modelos baixados continuam em <b>Neste computador</b>.</span></div></aside>`;
+  const chips = `${c.installed ? `<span class="tag">CLI ${esc(c.version)}</span>` : ""}${ok ? `<span class="tag on">Logado · ${esc(c.account)}</span>` : ""}${inUse ? `<span class="tag on">Em uso</span>` : ""}`;
+  const acts = inUse ? `<button class="btn" data-m="runlocal" title="Volta a usar o modelo deste computador">Voltar para o modelo local</button>` : `<button class="btn primary" data-m="cliuse" data-k="${k}" ${ok ? "" : "disabled"} title="${ok ? "O Narrador passa a usar este CLI a partir da próxima resposta" : "Resolva o aviso acima primeiro"}">Usar ${esc(c.name)}</button>`;
+  const problem = !c.installed ? `<div class="clibox bad">${icon("warn")}<div><b>${esc(c.name)} não foi encontrado neste computador.</b><p>Instale o ${esc(c.name)} e abra esta tela de novo. O Henduran procura o comando <code>${esc(c.bin)}</code>.</p><button class="btn sm" data-m="clitest" data-k="${k}">Procurar de novo</button></div></div>`
+    : !c.login ? `<div class="clibox bad">${icon("warn")}<div><b>${esc(c.name)} está sem login.</b><p>Abra um terminal, rode <code>${esc(c.bin)}</code> e faça o login. O Henduran nunca vê a sua senha nem o seu token.</p><button class="btn sm" data-m="clitest" data-k="${k}">Conferir de novo</button></div></div>` : "";
+  const test = c.test === "busy" ? `<span class="rsmall"><span class="spin"></span> Testando…</span>` : c.test ? `<span class="rsmall">${icon("check")} ${esc(c.test)}</span>` : "";
+  const body = `${problem}
+    <label class="field"><span class="l"><span>Modelo do Narrador</span></span><input data-mi="climodel" list="cli-models-${k}" value="${esc(c.model)}" ${ok ? "" : "disabled"}><datalist id="cli-models-${k}">${c.models.map((x) => `<option value="${esc(x)}">`).join("")}</datalist><span class="hint">${k === "claude" ? "sonnet, opus ou haiku (o que a sua assinatura permitir)." : "No formato provedor/modelo, como aparece no OpenCode. Alguns modelos não estão na sua conta: use Testar conexão."}</span></label>
+    <label class="field"><span class="l"><span>Modelo dos agentes do motor (opcional)</span></span><input data-mi="cliagent" list="cli-models-${k}" value="${esc(c.agent)}" placeholder="O mesmo do Narrador" ${ok ? "" : "disabled"}><span class="hint">Quadro da Cena e Criador de NPCs. Um modelo mais rápido deixa o jogo mais ágil.</span></label>
+    <div class="macts"><button class="btn sm" data-m="clitest" data-k="${k}" ${ok ? "" : "disabled"}>Testar conexão</button>${test}</div>
+    <p class="rsmall">O Henduran roda o ${esc(c.name)} <b>sem nenhuma ferramenta</b> (não lê nem grava arquivos, não executa nada) e numa pasta temporária vazia. A troca vale a partir da próxima resposta do Narrador.</p>`;
+  return `<div class="world mdl2">${left}${detailCard(esc(c.name), chips, body, acts)}</div>`;
 }
 /* Lista à esquerda e detalhes à direita, na linguagem da tela de Mundos (13-mundos.md). */
 function detailCard(title, chips, body, actions) {
@@ -1637,6 +1692,13 @@ function renderDialog() {
       ${M.ld.auto ? "" : `<label class="field"><span class="l"><span>Camadas na placa de vídeo: ${M.ld.layers} de ${m.layers}</span></span><input type="range" min="0" max="${m.layers}" value="${M.ld.layers}" data-mi="layers"></label>`}
       <p class="rsmall">Memória de vídeo estimada: <b>${Math.min(HW.vram, Number(used) * layers / m.layers).toFixed(1)} GB</b> de ${HW.vram} GB.</p>
       <div class="acts"><button class="btn" data-m="dclose">Cancelar</button><button class="btn primary" data-m="doload" data-id="${m.id}">Carregar</button></div>`;
+  } else if (d.type === "cliuse") {
+    const c = M.cli[d.k], lm = loadedModel();
+    body = `<h3 id="dt">Usar ${esc(c.name)} como Narrador?</h3><p class="dlgp">A partir da próxima resposta, o Narrador, o Aduran e os agentes do motor passam a usar o ${esc(c.name)} (${esc(c.model)}), pela sua conta.</p>
+      <div class="cliwarn">${icon("warn")}<span><b>O texto da Jornada sai deste computador</b> e vai para o serviço do ${esc(c.name)}. Cada resposta gasta a cota da sua assinatura.</span></div>
+      ${lm && M.engine.state === "ready" ? `<p class="dlgp">O modelo local <b>${esc(lm.name)}</b> será descarregado para liberar memória. Ele continua baixado.</p>` : ""}
+      <label class="check"><input type="checkbox" data-mi="ack" ${M.cliAck ? "checked" : ""}> Entendi; não perguntar de novo</label>
+      <div class="acts"><button class="btn" data-m="dclose">Cancelar</button><button class="btn primary" data-m="clido" data-k="${d.k}">Usar ${esc(c.name)}</button></div>`;
   } else if (d.type === "del") {
     body = `<h3 id="dt">Apagar ${esc(m.name)} do disco?</h3><p class="dlgp">Isto apaga o arquivo (${gbText(m.gb)}) e não pode ser desfeito. Você pode baixá-lo de novo depois.</p><div class="acts"><button class="btn" data-m="dclose">Cancelar</button><button class="btn danger" data-m="dodel" data-id="${m.id}">Apagar do disco</button></div>`;
   } else if (d.type === "repo") {
@@ -1658,6 +1720,7 @@ function closeDialog() { S.dialog = null; renderDialog(); }
 
 /* ---------------------------------------------------------------- ações */
 function simulateLoad(id, ctx) {
+  if (M.run !== "local") { M.run = "local"; M.view = "local"; } /* carregar um modelo local volta a usar este computador */
   M.engine.state = "starting"; M.loaded = null; M.selected = id; render(); closeDialog();
   setTimeout(() => { M.engine.state = "ready"; M.loaded = id; render(); say(`${M.models.find((x) => x.id === id).name} está pronto.`); }, 1600);
 }
@@ -1668,6 +1731,16 @@ document.addEventListener("click", (e) => {
   const t = e.target.closest("[data-m]"); if (!t) return;
   const a = t.dataset.m, id = t.dataset.id;
   if (a === "hid") return; /* summary */
+  if (["runview", "clisel", "cliuse", "clido", "runlocal", "clitest"].includes(a)) {
+    e.stopPropagation(); e.preventDefault(); const k = t.dataset.k;
+    if (a === "runview") { M.view = k; M.tab = "meus"; if (k === "cli" && M.run !== "local") M.cliSel = M.run; render(); }
+    else if (a === "clisel") { M.cliSel = k; render(); }
+    else if (a === "cliuse") { if (M.cliAck) { M.run = k; M.engine.state = M.loaded ? "stopped" : M.engine.state; M.loaded = null; render(); say(`O Narrador agora usa o ${M.cli[k].name}.`); } else { S.dialog = { type: "cliuse", k }; renderDialog(); } }
+    else if (a === "clido") { const ack = document.querySelector('[data-mi="ack"]'); if (ack && ack.checked) M.cliAck = true; M.run = k; if (M.loaded) { M.loaded = null; M.engine.state = "stopped"; } closeDialog(); render(); say(`O Narrador agora usa o ${M.cli[k].name}.`); }
+    else if (a === "runlocal") { M.run = "local"; M.view = "local"; render(); say("O Narrador volta ao modelo deste computador. Carregue um modelo para jogar."); }
+    else if (a === "clitest") { const c = M.cli[k]; c.test = "busy"; render(); setTimeout(() => { c.test = `Respondeu em 6,1 s com ${c.model}.`; render(); }, 1200); }
+    return;
+  }
   if (!["fset", "fmenu", "showhid", "fclear", "sfset", "sfclear"].includes(a)) M.fmenu = false;
   e.stopPropagation(); e.preventDefault();
   if (a === "tab") { M.tab = t.dataset.k; M.repo = null; render(); }
@@ -1833,10 +1906,16 @@ const PROTO3 = {
     ["Ocultar +18", () => { M.tab = "skills"; M.skHideAdult = true; render(); }]],
   dialogos: [["Carregar com ajustes", () => { M.tab = "meus"; M.models = M.models.length ? M.models : mkModels(); M.ld = { ctx: 8192, auto: false, layers: 20 }; S.dialog = { type: "load", id: "m2" }; render(); renderDialog(); }], ["Apagar modelo", () => { S.dialog = { type: "del", id: "m2" }; renderDialog(); }], ["Baixar arquivo", () => { M.repo = REPOS[1].id; M.tab = "meus"; render(); S.dialog = { type: "dl", q: "Q4_K_M", g: 4.7 }; renderDialog(); }]],
 };
+PROTO3.cli = [["Ver opções de CLI", () => { M.tab = "meus"; M.view = "cli"; M.cliSel = "claude"; render(); }],
+  ["Claude CLI em uso", () => { M.tab = "meus"; M.run = "claude"; M.view = "cli"; M.cliSel = "claude"; M.loaded = null; M.engine.state = "stopped"; render(); }],
+  ["Confirmação da troca", () => { M.tab = "meus"; M.view = "cli"; M.cliSel = "claude"; M.run = "local"; M.cliAck = false; Object.assign(M, { models: M.models.length ? M.models : mkModels(), loaded: "m1" }); M.engine.state = "ready"; render(); S.dialog = { type: "cliuse", k: "claude" }; renderDialog(); }],
+  ["CLI não encontrado", () => { M.tab = "meus"; M.view = "cli"; M.cliSel = "opencode"; M.cli.opencode.installed = false; render(); M.cli.opencode.installed = true; }],
+  ["CLI sem login", () => { M.tab = "meus"; M.view = "cli"; M.cliSel = "claude"; M.cli.claude.login = false; render(); M.cli.claude.login = true; }],
+  ["Voltar ao local", () => { M.run = "local"; M.view = "local"; render(); }]];
 PROTO3.largura = [["Janela cheia", () => { $("#panel").style.maxWidth = ""; $("#panel").style.margin = ""; render(); }], ["Diálogo estreito (Configurar modelo)", () => { $("#panel").style.maxWidth = "760px"; $("#panel").style.margin = "0 auto"; render(); }]];
 function renderProto() {
   const box = $("#protobox"); if (box.dataset.m3) return; box.dataset.m3 = "1";
-  const names = { skills: "Skills", estado: "Estado", aba: "Aba", filtro: "Filtro da aba Modelos", busca: "Busca online", pc: "Procura no PC", dialogos: "Diálogos", largura: "Largura" };
+  const names = { cli: "Onde o Narrador roda (CLI)", skills: "Skills", estado: "Estado", aba: "Aba", filtro: "Filtro da aba Modelos", busca: "Busca online", pc: "Procura no PC", dialogos: "Diálogos", largura: "Largura" };
   box.innerHTML = Object.keys(PROTO3).map((g) => `<div><h5>${names[g]}</h5><div class="opts" data-g3="${g}"></div></div>`).join("");
   box.querySelectorAll("[data-g3]").forEach((o) => PROTO3[o.dataset.g3].forEach(([label, fn]) => { const b = document.createElement("button"); b.textContent = label; b.onclick = fn; o.appendChild(b); }));
 }

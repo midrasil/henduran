@@ -2,7 +2,10 @@
 
 - Escuta somente em ``127.0.0.1`` (ADR-072).
 - Exige o token de acesso em ``HENDURAN_TOKEN``; sem ele, recusa iniciar.
-- ``HENDURAN_PROVIDER=fake|local`` escolhe o provedor do Narrador (padrão ``local``).
+- ``HENDURAN_PROVIDER=fake|local|cli-claude|cli-opencode`` escolhe o provedor do Narrador (padrão
+  ``local``). Os provedores por CLI (ADR-081) usam ``HENDURAN_CLI_MODEL`` (modelo do Narrador;
+  no OpenCode, ``provedor/modelo``) e ``HENDURAN_CLI_AGENT_MODEL`` (modelo das respostas
+  completas: agentes internos, propostas, preenchimento; padrão: o mesmo do Narrador).
   Com ``fake``, ``HENDURAN_FAKE_PROPOSE=1`` faz toda resposta terminar com a marcação
   ``[[propor_cena]]`` (para testar à mão a proposta de Cena do Aduran).
 - ``HENDURAN_DATA_DIR`` troca a pasta de dados (padrão ``%LOCALAPPDATA%\\Henduran``).
@@ -35,8 +38,10 @@ from henduran.api.app import create_app
 from henduran.db import Database, DatabaseError, open_app_database
 from henduran.paths import DataPaths
 from henduran.providers.base import NarratorProvider
+from henduran.providers.claude_cli import ClaudeCliProvider
 from henduran.providers.fake import FakeNarratorProvider
 from henduran.providers.local import LocalLlamaProvider
+from henduran.providers.opencode import OpenCodeProvider
 from henduran.settings import SettingsStore
 from henduran.storage import JourneyStore, WorldStore
 
@@ -44,7 +49,9 @@ HOST = "127.0.0.1"
 TOKEN_ENV = "HENDURAN_TOKEN"
 PROVIDER_ENV = "HENDURAN_PROVIDER"
 FAKE_PROPOSE_ENV = "HENDURAN_FAKE_PROPOSE"
-PROVIDERS = ("fake", "local")
+CLI_MODEL_ENV = "HENDURAN_CLI_MODEL"
+CLI_AGENT_MODEL_ENV = "HENDURAN_CLI_AGENT_MODEL"
+PROVIDERS = ("fake", "local", "cli-claude", "cli-opencode")
 EXIT_MISSING_TOKEN = 2
 EXIT_BAD_PROVIDER = 3
 EXIT_DATABASE = 4
@@ -84,6 +91,14 @@ def build_components(
     provider: NarratorProvider
     if provider_name == "fake":
         provider = FakeNarratorProvider(propose=os.environ.get(FAKE_PROPOSE_ENV, "") == "1")
+    elif provider_name == "cli-claude":
+        provider = ClaudeCliProvider(
+            model=os.environ.get(CLI_MODEL_ENV), agent_model=os.environ.get(CLI_AGENT_MODEL_ENV)
+        )
+    elif provider_name == "cli-opencode":
+        provider = OpenCodeProvider(
+            model=os.environ.get(CLI_MODEL_ENV), agent_model=os.environ.get(CLI_AGENT_MODEL_ENV)
+        )
     else:
         provider = LocalLlamaProvider(engine)
     hub = ModelHub(paths, settings, engine=engine)
@@ -131,6 +146,12 @@ async def serve(
                 print(f"henduran: falha ao fechar a Jornada aberta: {exc}", file=sys.stderr)
         if hub is not None:
             await hub.shutdown()  # o .part fica para retomar depois
+        close = getattr(provider, "aclose", None)
+        if close is not None:
+            try:
+                await close()  # provedores por CLI: para o servidor do OpenCode
+            except Exception as exc:  # noqa: BLE001 — o encerramento continua
+                print(f"henduran: falha ao fechar o provedor: {exc}", file=sys.stderr)
         await engine.stop()
 
 
@@ -171,6 +192,9 @@ def main(argv: list[str] | None = None) -> int:
         provider, engine, hub, journeys, worlds, skills = build_components(provider_name, paths, database)
         # Recuo: se o laço não chegar ao finally (saída abrupta do interpretador), ainda para o motor.
         atexit.register(engine.stop_now)
+        stop_provider = getattr(provider, "stop_now", None)
+        if stop_provider is not None:
+            atexit.register(stop_provider)
         sock = bind_socket(args.port)
         try:
             asyncio.run(serve(sock, token, provider, engine, hub, database, journeys, worlds, skills))

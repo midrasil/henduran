@@ -1,0 +1,88 @@
+data: {"type":"server.connected","properties":{}}
+
+data: {"id": "evt_22ddd69b5001E8ujmczqpcPbN2", "type": "session.updated", "properties": {"sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "info": {"id": "ses_dd2229673ffeB5J1jG05XMpJRZ", "slug": "hidden-wolf", "projectID": "global", "directory": "C:/Temp/henduran-cli/trabalho", "path": "C:/Temp/henduran-cli/trabalho", "title": "t", "agent": "henduran", "model": {"id": "gpt-5.6-terra", "providerID": "openai", "variant": "default"}, "version": "1.19.6", "cost": 0, "tokens": {"input": 0, "output": 0, "reasoning": 0, "cache": {"read": 0, "write": 0}}, "permission": [{"permission": "*", "pattern": "*", "action": "deny"}], "time": {"created": 1796065814925, "updated": 1796065814963}}}}
+
+data: {"id": "evt_22ddd69bb001UwtzugRbVFodqC", "type": "message.updated", "properties": {"sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "info": {"id": "msg_22ddd69b2001VYK3r8ZGLVeosq", "role": "user", "sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "time": {"created": 1796065814963}, "tools": {"invalid": false, "question": false, "bash": false, "read": false, "glob": false, "grep": false, "edit": false, "write": false, "task": false, "webfetch": false, "todowrite": false, "websearch": false, "skill": false, "apply_patch": false}, "agent": "henduran", "model": {"providerID": "openai", "modelID": "gpt-5.6-terra"}, "system": "Você é um assistente de teste."}}}
+
+data: {"id": "evt_22ddd69c0001771SPX0LUIdgX6", "type": "message.part.updated", "properties": {"sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "part": {"type": "text", "text": "Escreva três frases curtas sobre o mar.", "messageID": "msg_22ddd69b2001VYK3r8ZGLVeosq", "sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "id": "prt_22ddd69ba001wtZS5DgpkXBVjO"}, "time": 1796065814975}}
+
+data: {"id": "evt_22ddd69c6001U82StZ4VF3Fu2n", "type": "session.updated", "properties": {"sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "info": {"id": "ses_dd2229673ffeB5J1jG05XMpJRZ", "slug": "hidden-wolf", "projectID": "global", "directory": "C:/Temp/henduran-cli/trabalho", "path": "C:/Temp/henduran-cli/trabalho", "title": "t", "agent": "henduran", "model": {"id": "gpt-5.6-terra", "providerID": "openai", "variant": "default"}, "version": "1.19.6", "cost": 0, "tokens": {"input": 0, "output": 0, "reasoning": 0, "cache": {"read": 0, "write": 0}}, "permission": [{"permission": "*", "pattern": "*", "action": "deny"}], "time": {"created": 1796065814925, "updated": 1796065814981}}}}
+
+data: {"id": "evt_22ddd69ca001fFt8GRFcLX5rRG", "type": "session.updated", "properties": {"sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "info": {"id": "ses_dd2229673ffeB5J1jG05XMpJRZ", "slug": "hidden-wolf", "projectID": "global", "directory": "C:/Temp/henduran-cli/trabalho", "path": "C:/Temp/henduran-cli/trabalho", "title": "t", "agent": "henduran", "model": {"id": "gpt-5.6-terra", "providerID": "openai", "variant": "default"}, "version": "1.19.6", "cost": 0, "tokens": {"input": 0, "output": 0, "reasoning": 0, "cache": {"read": 0, "write": 0}}, "permission": [{"permission": "invalid", "action": "deny", "pattern": "*"}, {"permission": "question", "action": "deny", "pattern": "*"}, {"permission": "bash", "action": "deny", "pattern": "*"}, {"permission": "read", "action": "deny", "pattern": "*"}, {"permission": "glob", "action": "deny", "pattern": "*"}, {"permission": "grep", "action": "deny", "pattern": "*"}, {"permission": "edit", "action": "deny", "pattern": "*"}, {"permission": "write", "action": "deny", "pattern": "*"}, {"permission": "task", "action": "deny", "pattern": "*"}, {"permission": "webfetch", "action": "deny", "pattern": "*"}, {"permission": "todowrite", "action": "deny", "pattern": "*"}, {"permission": "websearch", "action": "deny", "pattern": "*"}, {"permission": "skill", "action": "deny", "pattern": "*"}, {"permission": "apply_patch", "action": "deny", "pattern": "*"}], "time": {"created": 1796065814925, "updated": 1796065814985}}}}
+
+data: {"id": "evt_22ddd69d1001BQJlKhHNoVeb8b", "type": "session.status", "properties": {"sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "status": {"type": "busy"}}}
+
+data: {"id": "evt_22ddd69d4001aSC3ZRHl5iyMmU", "type": "message.updated", "properties": {"sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "info": {"id": "msg_22ddd69d30014852EtDTez30De", "parentID": "msg_22ddd69b2001VYK3r8ZGLVeosq", "role": "assistant", "mode": "henduran", "agent": "henduran", "path": {"cwd": "C:/Temp/henduran-cli/trabalho", "root": "/"}, "cost": 0, "tokens": {"input": 0, "output": 0, "reasoning": 0, "cache": {"read": 0, "write": 0}}, "modelID": "gpt-5.6-terra", "providerID": "openai", "time": {"created": 1796065814995}, "sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ"}}}
+
+data: {"id": "evt_22ddd69dd0012gZUR48Mb2888X", "type": "session.updated", "properties": {"sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "info": {"id": "ses_dd2229673ffeB5J1jG05XMpJRZ", "slug": "hidden-wolf", "projectID": "global", "directory": "C:/Temp/henduran-cli/trabalho", "path": "C:/Temp/henduran-cli/trabalho", "title": "t", "agent": "henduran", "model": {"id": "gpt-5.6-terra", "providerID": "openai", "variant": "default"}, "version": "1.19.6", "summary": {"additions": 0, "deletions": 0, "files": 0}, "cost": 0, "tokens": {"input": 0, "output": 0, "reasoning": 0, "cache": {"read": 0, "write": 0}}, "permission": [{"permission": "invalid", "action": "deny", "pattern": "*"}, {"permission": "question", "action": "deny", "pattern": "*"}, {"permission": "bash", "action": "deny", "pattern": "*"}, {"permission": "read", "action": "deny", "pattern": "*"}, {"permission": "glob", "action": "deny", "pattern": "*"}, {"permission": "grep", "action": "deny", "pattern": "*"}, {"permission": "edit", "action": "deny", "pattern": "*"}, {"permission": "write", "action": "deny", "pattern": "*"}, {"permission": "task", "action": "deny", "pattern": "*"}, {"permission": "webfetch", "action": "deny", "pattern": "*"}, {"permission": "todowrite", "action": "deny", "pattern": "*"}, {"permission": "websearch", "action": "deny", "pattern": "*"}, {"permission": "skill", "action": "deny", "pattern": "*"}, {"permission": "apply_patch", "action": "deny", "pattern": "*"}], "time": {"created": 1796065814925, "updated": 1796065815004}}}}
+
+data: {"id": "evt_22ddd69e00018y7kR60PbHHiqc", "type": "session.diff", "properties": {"sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "diff": []}}
+
+data: {"id": "evt_22ddd69e20018ZF4yWhCs3q7Aw", "type": "message.updated", "properties": {"sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "info": {"role": "user", "time": {"created": 1796065814963}, "tools": {"invalid": false, "question": false, "bash": false, "read": false, "glob": false, "grep": false, "edit": false, "write": false, "task": false, "webfetch": false, "todowrite": false, "websearch": false, "skill": false, "apply_patch": false}, "agent": "henduran", "model": {"providerID": "openai", "modelID": "gpt-5.6-terra"}, "system": "Você é um assistente de teste.", "id": "msg_22ddd69b2001VYK3r8ZGLVeosq", "sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "summary": {"diffs": []}}}}
+
+data: {"id": "evt_22ddd69ea001hVNMLfyfwXE2Vl", "type": "session.status", "properties": {"sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "status": {"type": "busy"}}}
+
+data: {"id": "evt_22ddd700e001lzdZzagpZg9Scg", "type": "message.part.updated", "properties": {"sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "part": {"id": "prt_22ddd700e001MyZHbNx5c6MBoX", "messageID": "msg_22ddd69d30014852EtDTez30De", "sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "type": "step-start"}, "time": 1796065816590}}
+
+data: {"id": "evt_22ddd7012001nI5CpTVFIPVTDZ", "type": "message.part.updated", "properties": {"sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "part": {"id": "prt_22ddd70120011tFcy7v2UfITqo", "messageID": "msg_22ddd69d30014852EtDTez30De", "sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "type": "text", "text": "", "time": {"start": 1796065816594}}, "time": 1796065816594}}
+
+data: {"id": "evt_22ddd701500109W01eYuJiCMHc", "type": "message.part.delta", "properties": {"sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "messageID": "msg_22ddd69d30014852EtDTez30De", "partID": "prt_22ddd70120011tFcy7v2UfITqo", "field": "text", "delta": "O"}}
+
+data: {"id": "evt_22ddd70160018tXyUkjmBXpTz7", "type": "message.part.delta", "properties": {"sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "messageID": "msg_22ddd69d30014852EtDTez30De", "partID": "prt_22ddd70120011tFcy7v2UfITqo", "field": "text", "delta": " mar"}}
+
+data: {"id": "evt_22ddd7017001xmMn5x0wELSxws", "type": "message.part.delta", "properties": {"sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "messageID": "msg_22ddd69d30014852EtDTez30De", "partID": "prt_22ddd70120011tFcy7v2UfITqo", "field": "text", "delta": " é"}}
+
+data: {"id": "evt_22ddd7017002B6OIintwsvwWie", "type": "message.part.delta", "properties": {"sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "messageID": "msg_22ddd69d30014852EtDTez30De", "partID": "prt_22ddd70120011tFcy7v2UfITqo", "field": "text", "delta": " azul"}}
+
+data: {"id": "evt_22ddd7017003ROc2ToO4KBXVuY", "type": "message.part.delta", "properties": {"sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "messageID": "msg_22ddd69d30014852EtDTez30De", "partID": "prt_22ddd70120011tFcy7v2UfITqo", "field": "text", "delta": " e"}}
+
+data: {"id": "evt_22ddd70180019HB90KrV1AoNXI", "type": "message.part.delta", "properties": {"sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "messageID": "msg_22ddd69d30014852EtDTez30De", "partID": "prt_22ddd70120011tFcy7v2UfITqo", "field": "text", "delta": " profundo"}}
+
+data: {"id": "evt_22ddd7019001Q94y3oi4snpO09", "type": "message.part.delta", "properties": {"sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "messageID": "msg_22ddd69d30014852EtDTez30De", "partID": "prt_22ddd70120011tFcy7v2UfITqo", "field": "text", "delta": "."}}
+
+data: {"id": "evt_22ddd701a0015MXJN9iq9dyH0n", "type": "message.part.delta", "properties": {"sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "messageID": "msg_22ddd69d30014852EtDTez30De", "partID": "prt_22ddd70120011tFcy7v2UfITqo", "field": "text", "delta": "  \n"}}
+
+data: {"id": "evt_22ddd701a002e3rJpq8hFLS66C", "type": "message.part.delta", "properties": {"sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "messageID": "msg_22ddd69d30014852EtDTez30De", "partID": "prt_22ddd70120011tFcy7v2UfITqo", "field": "text", "delta": "As"}}
+
+data: {"id": "evt_22ddd701b00174hgrtKGpSiaBI", "type": "message.part.delta", "properties": {"sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "messageID": "msg_22ddd69d30014852EtDTez30De", "partID": "prt_22ddd70120011tFcy7v2UfITqo", "field": "text", "delta": " ondas"}}
+
+data: {"id": "evt_22ddd701c001DizJMvIMHJyeFm", "type": "message.part.delta", "properties": {"sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "messageID": "msg_22ddd69d30014852EtDTez30De", "partID": "prt_22ddd70120011tFcy7v2UfITqo", "field": "text", "delta": " dan"}}
+
+data: {"id": "evt_22ddd701d001cZ2Fq4Irq3WQzM", "type": "message.part.delta", "properties": {"sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "messageID": "msg_22ddd69d30014852EtDTez30De", "partID": "prt_22ddd70120011tFcy7v2UfITqo", "field": "text", "delta": "çam"}}
+
+data: {"id": "evt_22ddd701e001beTetkC6wLze5A", "type": "message.part.delta", "properties": {"sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "messageID": "msg_22ddd69d30014852EtDTez30De", "partID": "prt_22ddd70120011tFcy7v2UfITqo", "field": "text", "delta": " na"}}
+
+data: {"id": "evt_22ddd701f001YcHatpZNVItzc3", "type": "message.part.delta", "properties": {"sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "messageID": "msg_22ddd69d30014852EtDTez30De", "partID": "prt_22ddd70120011tFcy7v2UfITqo", "field": "text", "delta": " areia"}}
+
+data: {"id": "evt_22ddd70200014nK01ggleXs6o5", "type": "message.part.delta", "properties": {"sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "messageID": "msg_22ddd69d30014852EtDTez30De", "partID": "prt_22ddd70120011tFcy7v2UfITqo", "field": "text", "delta": "."}}
+
+data: {"id": "evt_22ddd7021001xN3xGV5cyHIgns", "type": "message.part.delta", "properties": {"sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "messageID": "msg_22ddd69d30014852EtDTez30De", "partID": "prt_22ddd70120011tFcy7v2UfITqo", "field": "text", "delta": "  \n"}}
+
+data: {"id": "evt_22ddd7021002c5Eu2EhEEIZfCu", "type": "message.part.delta", "properties": {"sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "messageID": "msg_22ddd69d30014852EtDTez30De", "partID": "prt_22ddd70120011tFcy7v2UfITqo", "field": "text", "delta": "O"}}
+
+data: {"id": "evt_22ddd7022001YiN421Z9jlJeYF", "type": "message.part.delta", "properties": {"sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "messageID": "msg_22ddd69d30014852EtDTez30De", "partID": "prt_22ddd70120011tFcy7v2UfITqo", "field": "text", "delta": " cheiro"}}
+
+data: {"id": "evt_22ddd7054001o25Dckbi2CRjvS", "type": "message.part.delta", "properties": {"sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "messageID": "msg_22ddd69d30014852EtDTez30De", "partID": "prt_22ddd70120011tFcy7v2UfITqo", "field": "text", "delta": " de"}}
+
+data: {"id": "evt_22ddd70b0001ffO7tcP1Pqw4nG", "type": "message.part.delta", "properties": {"sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "messageID": "msg_22ddd69d30014852EtDTez30De", "partID": "prt_22ddd70120011tFcy7v2UfITqo", "field": "text", "delta": " sal"}}
+
+data: {"id": "evt_22ddd70b1001g05dvdbgOoQJft", "type": "message.part.delta", "properties": {"sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "messageID": "msg_22ddd69d30014852EtDTez30De", "partID": "prt_22ddd70120011tFcy7v2UfITqo", "field": "text", "delta": " ac"}}
+
+data: {"id": "evt_22ddd70ee001WRZO4cmbyDp1h1", "type": "message.part.delta", "properties": {"sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "messageID": "msg_22ddd69d30014852EtDTez30De", "partID": "prt_22ddd70120011tFcy7v2UfITqo", "field": "text", "delta": "alma"}}
+
+data: {"id": "evt_22ddd70ef001P7rExBCmDLd9ay", "type": "message.part.delta", "properties": {"sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "messageID": "msg_22ddd69d30014852EtDTez30De", "partID": "prt_22ddd70120011tFcy7v2UfITqo", "field": "text", "delta": "."}}
+
+data: {"id": "evt_22ddd7130001WGhip8QAauNjdO", "type": "message.part.updated", "properties": {"sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "part": {"id": "prt_22ddd70120011tFcy7v2UfITqo", "messageID": "msg_22ddd69d30014852EtDTez30De", "sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "type": "text", "text": "O mar é azul e profundo.  \nAs ondas dançam na areia.  \nO cheiro de sal acalma.", "time": {"start": 1796065816594, "end": 1796065816879}}, "time": 1796065816879}}
+
+data: {"id": "evt_22ddd7190001Orh8GH658MvvP2", "type": "message.part.updated", "properties": {"sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "part": {"id": "prt_22ddd7190001CpnooT17D7GbkX", "reason": "stop", "messageID": "msg_22ddd69d30014852EtDTez30De", "sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "type": "step-finish", "tokens": {"total": 207, "input": 180, "output": 27, "reasoning": 0, "cache": {"write": 0, "read": 0}}, "cost": 0}, "time": 1796065816976}}
+
+data: {"id": "evt_22ddd7196001yKpvyL7oVEF6Rw", "type": "message.updated", "properties": {"sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "info": {"id": "msg_22ddd69d30014852EtDTez30De", "parentID": "msg_22ddd69b2001VYK3r8ZGLVeosq", "role": "assistant", "mode": "henduran", "agent": "henduran", "path": {"cwd": "C:/Temp/henduran-cli/trabalho", "root": "/"}, "cost": 0, "tokens": {"total": 207, "input": 180, "output": 27, "reasoning": 0, "cache": {"write": 0, "read": 0}}, "modelID": "gpt-5.6-terra", "providerID": "openai", "time": {"created": 1796065814995, "completed": 1796065816986}, "sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "finish": "stop"}}}
+
+data: {"id": "evt_22ddd719a001Bs2kaAsarhG7Kh", "type": "message.updated", "properties": {"sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "info": {"id": "msg_22ddd69d30014852EtDTez30De", "parentID": "msg_22ddd69b2001VYK3r8ZGLVeosq", "role": "assistant", "mode": "henduran", "agent": "henduran", "path": {"cwd": "C:/Temp/henduran-cli/trabalho", "root": "/"}, "cost": 0, "tokens": {"total": 207, "input": 180, "output": 27, "reasoning": 0, "cache": {"write": 0, "read": 0}}, "modelID": "gpt-5.6-terra", "providerID": "openai", "time": {"created": 1796065814995, "completed": 1796065816986}, "sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "finish": "stop"}}}
+
+data: {"id": "evt_22ddd719e001Zj0DBcwUIngDEi", "type": "session.status", "properties": {"sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "status": {"type": "busy"}}}
+
+data: {"id": "evt_22ddd71ae001UEf60e52ziH4gC", "type": "session.status", "properties": {"sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ", "status": {"type": "idle"}}}
+
+data: {"id": "evt_22ddd71ae002166423z5vXoM59", "type": "session.idle", "properties": {"sessionID": "ses_dd2229673ffeB5J1jG05XMpJRZ"}}
+

@@ -66,11 +66,15 @@ def test_provedor_invalido_recusa_iniciar(tmp_path):
     assert "HENDURAN_PROVIDER" in result.stderr
 
 
-@pytest.mark.parametrize("provider,ready", [("local", False), ("fake", True)])
+@pytest.mark.parametrize("provider,ready", [("local", False), ("fake", True), ("cli-claude", False),
+                                            ("cli-opencode", False)])
 def test_seleciona_provedor_pela_variavel(tmp_path, provider, ready):
+    # Provedores por CLI (ADR-081) com o executável apontado para um caminho que não existe.
+    missing = str(tmp_path / "nao-existe.exe")
     proc = subprocess.Popen(
         [sys.executable, "-m", "henduran"],
-        env=_env(HENDURAN_TOKEN=TOKEN, HENDURAN_PROVIDER=provider, HENDURAN_DATA_DIR=str(tmp_path)),
+        env=_env(HENDURAN_TOKEN=TOKEN, HENDURAN_PROVIDER=provider, HENDURAN_DATA_DIR=str(tmp_path),
+                 HENDURAN_CLAUDE_BIN=missing, HENDURAN_OPENCODE_BIN=missing),
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
@@ -81,8 +85,11 @@ def test_seleciona_provedor_pela_variavel(tmp_path, provider, ready):
         health = httpx.get(f"http://127.0.0.1:{port}/health", headers=auth).json()
         assert health["provider"]["name"] == provider
         assert health["provider"]["ready"] is ready
+        if provider.startswith("cli-"):
+            assert health["provider"]["code"] == "cli_not_found"
         status = httpx.get(f"http://127.0.0.1:{port}/engine/status", headers=auth).json()
         assert status["provider"] == provider and status["installed"] is False
+        assert (status["provider_label"] is not None) is provider.startswith("cli-")
         # A pasta de dados foi criada onde HENDURAN_DATA_DIR mandou.
         assert (tmp_path / "models").is_dir() and (tmp_path / "engine").is_dir()
     finally:

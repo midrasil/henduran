@@ -32,7 +32,7 @@ export interface StartStepProps {
 
 /** Texto curto do estado do Narrador na tela Iniciar Jornada. */
 export function modelStatusText(engine: EngineStatus | null): string {
-  if (engine && engine.provider !== "local") return "Provedor de teste pronto.";
+  if (engine && engine.provider !== "local") return engine.provider_label ? `Narrador pronto: ${engine.provider_label}.` : "Provedor de teste pronto.";
   const notice = engineNoticeText(engine);
   if (notice === null) return engine?.active_model_name ? `Modelo pronto: ${engine.active_model_name}.` : "Modelo pronto.";
   return notice;

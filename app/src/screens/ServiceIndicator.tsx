@@ -1,5 +1,5 @@
 import type { BackendStatus } from "../hooks/useBackend";
-import type { EngineStatus } from "../api/engine";
+import { narratorName, type EngineStatus } from "../api/engine";
 import { modelReady } from "./journey/JourneyTopBar";
 
 import "./ServiceIndicator.css";
@@ -27,7 +27,7 @@ export function serviceState(backend: BackendStatus, engine: EngineStatus | null
   if (backend.kind === "error") return { light: "off", main: `Erro: ${backend.message}`, detail: "o serviço local não respondeu" };
   if (engine === null) return { light: "busy", main: "Conectado", detail: "consultando o modelo…" };
   if (modelReady(engine)) {
-    const name = engine.active_model_name ?? (engine.provider !== "local" ? `provedor ${engine.provider}` : "modelo");
+    const name = narratorName(engine) ?? "modelo";
     return { light: "ok", main: "Conectado", detail: `${name} pronto` };
   }
   if (engine.state === "starting") return { light: "busy", main: "Conectado", detail: "carregando o modelo…" };

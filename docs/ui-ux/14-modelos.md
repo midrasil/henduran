@@ -132,3 +132,17 @@ Lista com progresso, velocidade, estado (na fila, baixando, conferindo o SHA-256
   - O rodapé da lista de Skills continua dizendo quantas aparecem ("mostrando N de M"); numa linha, com reticências e o texto inteiro na dica.
 - **Não verificado:** app Tauri real (seletor de pasta, motor e `.gguf` reais), leitor de tela, DPI de 125% a 200% e reflow a 320 px. A conferência visual foi feita no Edge headless com dados simulados, em 1280×800, 1024×768 e no diálogo estreito; os testes (jsdom) não avaliam `@container`.
 - **Proporção (rodada 3c):** a tela Modelos passa a usar a largura toda da janela, como Mundos: sem o limite de 1200 px do painel (`app__panel--models`) e sem a faixa de céu (`app__sky--modelos` oculta), que gastava altura. Valia só para esta tela; o diálogo Configurar modelo da Nova Jornada não muda.
+
+## 13. Onde o Narrador roda: neste computador ou por CLI (aprovado, 2026-12-01)
+
+**Estado:** **protótipo aprovado pelo responsável em 2026-12-01** (`prototipos/modelos.html`, painel Protótipo, grupo **Onde o Narrador roda (CLI)**); **falta implementar**. Base: ADR-081 (provedores por CLI). Correção pedida pelo responsável: a troca entre modelo local e CLI é **do jogador, na tela Modelos**; a variável `HENDURAN_PROVIDER` fica só para desenvolvimento e testes.
+
+- **Seletor** na linha das abas, à direita, só na aba Modelos: "Onde o Narrador roda: **Neste computador** | **Por CLI**" (grupo de rádio). A opção em uso leva a marca "● em uso". O seletor só muda o que a aba mostra; a troca de verdade acontece pelos botões de cada opção.
+- **Neste computador:** a aba Modelos como hoje (sugestões à esquerda, Downloads à direita). **Carregar** um modelo local volta o Narrador para este computador.
+- **Por CLI:**
+  - à esquerda, um texto curto, a lista **Claude Code**, **OpenCode** e **Codex** (em breve, desabilitado), cada um com o estado (Pronto para usar, Em uso, Não encontrado, Sem login), e o aviso fixo de que **o texto da Jornada sai deste computador**;
+  - à direita, o cartão do CLI escolhido: versão e conta logada; **Modelo do Narrador** (campo com sugestões; no OpenCode, `provedor/modelo`); **Modelo dos agentes do motor** (opcional; vazio = o mesmo); **Testar conexão** (uma chamada curta, mostra o tempo); a nota de que roda **sem nenhuma ferramenta** e numa pasta temporária vazia; o botão **Usar {CLI}** ou, se já em uso, **Voltar para o modelo local**;
+  - CLI **não encontrado** ou **sem login**: caixa de aviso com o que fazer (instalar; rodar o comando no terminal e fazer login; o Henduran nunca vê senha nem token) e **Procurar de novo** / **Conferir de novo**; campos e botões desabilitados.
+- **Confirmação da troca** (popup, na primeira vez): "Usar {CLI} como Narrador?", com o aviso de que o texto sai do computador e gasta a cota da assinatura; se houver modelo local carregado, ele é **descarregado** (continua baixado); caixa "Entendi; não perguntar de novo"; **Cancelar** e **Usar {CLI}**.
+- **Cabeçalho** com CLI em uso: "Narrador por CLI · fora deste PC" (dica com o aviso), "{CLI} pronto · CLI {versão}" e "{modelo} · agentes: {modelo}" com **Configurar** (abre a visão Por CLI). O rodapé global mostra "{CLI} · {modelo}".
+- **A troca vale a partir da próxima resposta**; a escolha fica gravada nos ajustes do app e volta ao abrir.

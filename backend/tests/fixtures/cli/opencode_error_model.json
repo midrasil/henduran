@@ -1,0 +1,43 @@
+{
+ "info": {
+  "parentID": "msg_22ddb76a8001QXgJzvvo7NtPEe",
+  "role": "assistant",
+  "mode": "henduran",
+  "agent": "henduran",
+  "path": {
+   "cwd": "C:/Temp/henduran-cli/trabalho",
+   "root": "/"
+  },
+  "cost": 0,
+  "tokens": {
+   "input": 0,
+   "output": 0,
+   "reasoning": 0,
+   "cache": {
+    "read": 0,
+    "write": 0
+   }
+  },
+  "modelID": "gpt-5.4-mini",
+  "providerID": "openai",
+  "time": {
+   "created": 1796065687312,
+   "completed": 1796065690334
+  },
+  "error": {
+   "name": "APIError",
+   "data": {
+    "message": "The 'gpt-5.4-mini' model is not supported when using Codex with a ChatGPT account.",
+    "statusCode": 400,
+    "isRetryable": false,
+    "responseBody": "{\"detail\":\"The 'gpt-5.4-mini' model is not supported when using Codex with a ChatGPT account.\",\"error\":{\"type\":\"invalid_request_error\",\"code\":\"model_not_found\",\"message\":\"The 'gpt-5.4-mini' model is not supported when using Codex with a ChatGPT account.\",\"subreason\":\"model_not_in_accessible_catalog\"}}",
+    "metadata": {
+     "url": "https://api.openai.com/v1/responses"
+    }
+   }
+  },
+  "id": "msg_22ddb770f001gAs9p7FRnvBLGU",
+  "sessionID": "ses_dd2248cceffePT7UPha8Gdqdbc"
+ },
+ "parts": []
+}

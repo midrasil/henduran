@@ -1,5 +1,12 @@
 # Backlog
 
+- [ ] ⭐ infra: **provedores por CLI** (ADR-081, aprovado em 2026-11-30): Claude Code e OpenCode como alternativa ao modelo local, para máquinas sem GPU — origem: pedido do responsável (máquina do trabalho)
+  - [x] rodada 1 (branch `feat/provedores-cli`): `ClaudeCliProvider` e `OpenCodeProvider` sem ferramentas, escolhidos por `HENDURAN_PROVIDER` (só desenvolvimento), com testes de contrato sobre saídas gravadas
+  - [x] protótipo da escolha "Onde o Narrador roda" na tela Modelos, **aprovado em 2026-12-01** (`14-modelos.md`, seção 13): o responsável corrigiu que a troca é do jogador, na tela, e não por variável de ambiente
+  - [ ] ⭐ rodada 2: implementar a seção 13 (troca de provedor com o app aberto, escolha gravada nos ajustes, estado e teste de cada CLI pela API, tela conforme o protótipo), log do serviço em INFO (medição dos agentes) e limpeza das pastas temporárias do OpenCode que sobrarem
+  - [ ] Codex CLI no mesmo molde
+  - [ ] pendência de lançamento: conferir os termos de uso de cada serviço antes de distribuir o app usando a assinatura do jogador
+
 - [ ] ⭐ design: ADR-078 — protótipo da aba Estado da Cena e da dúvida de continuidade **aprovado em 2026-11-24** (`09-tela-da-jornada.md`, item 2.8); falta confirmar o restante (compactação a ~70%, fichas de NPC, skills de estilo por Jornada), depois esquema de dados, extrator do Quadro e teste de continuidade; implementar o painel e o cartão na tela da Jornada — origem: problema de continuidade do Caliope relatado pelo responsável
   - [x] fatia 1 (2026-11-30, branch `feat/quadro-da-cena`): Quadro da Cena só no backend — tabelas (`journey/0008`), Quadro inicial ao abrir a Cena, extrator em JSON validado pelo motor em segundo plano depois de cada resposta concluída (inclusive a abertura da Cena, decisão do responsável em 2026-11-30), desfazer ao regenerar, Quadro no fim do prompt do Narrador da Cena e `GET /journeys/current/scene/board`; cenário "de pé por 15 turnos" com o provedor falso (ADR-078, "Nota de implementação")
   - [ ] verificar com modelo local real: qualidade e custo do extrator (latência, tokens, troca de cache no `llama-server` com 1 e 2 *slots*), aderência à regra "o Quadro vence" e o teste de continuidade com os modelos usados — **adiado em 2026-11-30**: a máquina do trabalho não roda o modelo; fazer na máquina pessoal do responsável, junto com o teste dos NPCs e do Diário

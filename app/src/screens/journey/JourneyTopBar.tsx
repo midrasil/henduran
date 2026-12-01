@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 
-import type { EngineStatus } from "../../api/engine";
+import { narratorName, type EngineStatus } from "../../api/engine";
 import { engineNoticeText } from "../../components/EngineNotice";
 import { PERIOD_LABEL, PeriodIcon, PixelIcon, SkyBackdrop, type DayPeriod } from "../../ui";
 
@@ -35,7 +35,7 @@ export function JourneyTopBar({ journeyName, characterName, worldName, period, d
   const cogRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const ready = modelReady(engine);
-  const modelName = engine?.active_model_name ?? (engine?.provider && engine.provider !== "local" ? `provedor ${engine.provider}` : null);
+  const modelName = engine ? narratorName(engine) : null;
 
   useEffect(() => {
     if (!menuOpen) return;
