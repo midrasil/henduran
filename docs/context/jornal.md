@@ -8,7 +8,7 @@ Registro cronológico, cumulativo e conciso da execução do projeto. Este arqui
 - **Correção.** Branch `fix/restaurar-diario` a partir da main: `git revert` do revert (`4bea41a`) e merge de `origin/feat/diario-redesenho`. Um PR `feat/diario-redesenho → main` sozinho não bastaria: o git considera o #69 já integrado e traria só o frontend. Código final idêntico a `aa32af6` (diff vazio).
 - Arquivos: só o histórico do git, mais handoff e jornal.
 - Validação: backend 904 passando e 1 pulado; `npm run typecheck` limpo; frontend 442 de 443 (falha só o teste instável da Nova Jornada, que passou 7/7 duas vezes isolado nesta branch e na main).
-- Entrega: PR de restauração a partir de `fix/restaurar-diario` (sem merge). Pendente: integrar esse PR e o #70; apagar as branches antigas do Diário e do revert.
+- Entrega: [PR #73](https://github.com/midrasil/henduran/pull/73), a partir de `fix/restaurar-diario` (sem merge). Pendente: integrar esse PR e o #70; apagar as branches antigas do Diário e do revert.
 - Executor: Claude (planejador)
 
 ## 2026-12-01 — `diario-frontend-redesenho` rodada 4 (claude, com o dev)
