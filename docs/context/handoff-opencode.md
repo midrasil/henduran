@@ -1,6 +1,6 @@
 # Handoff do opencode — Última Jornada em janela estreita
 
-Atualizado em 2026-12-01. Branch `fix/ultima-jornada-janela-estreita`, aprovada para abertura de PR.
+Atualizado em 2026-12-01. Branch `fix/ultima-jornada-janela-estreita`, [PR #75](https://github.com/midrasil/henduran/pull/75) aberto para revisão.
 
 - `MainMenu.css` oculta o cartão abaixo de 1180 px, inclusive com hover ou foco. Especificação e protótipo do menu alinhados.
 - Validação: 20 testes do menu passaram; verificação de redimensionamento no navegador inconclusiva.

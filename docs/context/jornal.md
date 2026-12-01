@@ -6,7 +6,7 @@ Registro cronológico, cumulativo e conciso da execução do projeto. Este arqui
 
 - Decisão aprovada: ocultar o cartão **Última Jornada** abaixo de 1180 px, inclusive com hover ou foco. Ajuste em `MainMenu.css`, `11-menu-inicial.md` e `prototipos/menu-inicial.html`.
 - Validação: 20 testes do menu passaram; redimensionamento no navegador inconclusivo. Falta conferir no Tauri/Windows.
-- Entrega: branch `fix/ultima-jornada-janela-estreita`, para revisão por PR.
+- Entrega: [PR #75](https://github.com/midrasil/henduran/pull/75), branch `fix/ultima-jornada-janela-estreita`.
 
 ## 2026-12-01 — `provedores-cli`, rodada 1 (claude, com o dev)
 
