@@ -1,4 +1,4 @@
-"""Peças comuns aos provedores por CLI (ADR-081): Claude Code e OpenCode.
+"""Peças comuns aos provedores por CLI (ADR-081): Claude Code, OpenCode e Codex.
 
 - **Pasta temporária vazia** por chamada (ou por servidor): o CLI nunca roda na pasta do app nem
   da Jornada.
@@ -47,11 +47,13 @@ Popen = Callable[..., subprocess.Popen]
 
 
 # ------------------------------------------------------------------ binário e versão
-def resolve_binary(name: str, env_var: str) -> str | None:
+def resolve_binary(name: str, env_var: str, *, npm_globs: tuple[str, ...] = ()) -> str | None:
     """Caminho do executável do CLI: ``env_var`` se definida, senão o ``PATH``.
 
     Atalhos ``.cmd``/``.bat`` do npm são trocados pelo ``.exe`` real que eles chamam (o Windows
     passaria os argumentos pelo ``cmd.exe``, com outra regra de aspas). Sem ``.exe``, nada é usado.
+    ``npm_globs`` dá outros lugares do ``.exe`` (relativos à pasta do atalho) para pacotes que não
+    seguem o padrão ``node_modules/<nome>-ai/bin/<nome>.exe``.
     """
     explicit = os.environ.get(env_var, "").strip()
     found = explicit or shutil.which(name)
@@ -62,7 +64,13 @@ def resolve_binary(name: str, env_var: str) -> str | None:
         return None
     if path.suffix.lower() in (".cmd", ".bat"):
         candidate = path.parent / "node_modules" / f"{name}-ai" / "bin" / f"{name}.exe"
-        return str(candidate) if candidate.exists() else None
+        if candidate.exists():
+            return str(candidate)
+        for pattern in npm_globs:
+            found_exe = sorted(path.parent.glob(pattern))
+            if found_exe:
+                return str(found_exe[0])
+        return None
     return str(path)
 
 
@@ -75,12 +83,15 @@ def version_text(version: tuple[int, ...]) -> str:
     return ".".join(str(n) for n in version)
 
 
-def run_quick(argv: list[str], *, timeout: float = 30.0) -> subprocess.CompletedProcess:
+def run_quick(
+    argv: list[str], *, timeout: float = 30.0, env: dict[str, str] | None = None
+) -> subprocess.CompletedProcess:
     """Comando curto e sem gasto de cota (versão, estado do login), sem janela, numa pasta temporária."""
     work = WorkDir()
     try:
         return subprocess.run(
-            argv, capture_output=True, timeout=timeout, cwd=str(work.cwd), env=child_env(),
+            argv, capture_output=True, timeout=timeout, cwd=str(work.cwd),
+            env=env if env is not None else child_env(),
             stdin=subprocess.DEVNULL, creationflags=SPAWN_FLAGS, check=False,
         )
     finally:
@@ -205,6 +216,41 @@ class WorkDir:
         shutil.rmtree(self.root, ignore_errors=True)
 
 
+STALE_PREFIXES = ("henduran-opencode-", "henduran-cli-")
+STALE_MIN_AGE_S = 300.0
+
+
+def clean_stale_workdirs(root: Path | None = None, *, min_age: float = STALE_MIN_AGE_S) -> int:
+    """Apaga pastas temporárias do Henduran deixadas por uma queda do serviço; devolve quantas.
+
+    Só pastas com os prefixos do Henduran, com mais de ``min_age`` segundos e que **nenhum processo
+    usa**: a pasta é renomeada antes de apagar, e o Windows recusa renomear uma pasta que seja a pasta
+    atual de um processo ou tenha arquivo aberto (o ``opencode serve`` de outra instância, por exemplo).
+    """
+    import time
+
+    base = Path(root) if root is not None else Path(tempfile.gettempdir())
+    removed = 0
+    try:
+        entries = list(base.iterdir())
+    except OSError:
+        return 0
+    now = time.time()
+    for entry in entries:
+        if not entry.name.startswith(STALE_PREFIXES) or entry.name.endswith(".apagando"):
+            continue
+        try:
+            if not entry.is_dir() or entry.is_symlink() or now - entry.stat().st_mtime < min_age:
+                continue
+            doomed = entry.with_name(entry.name + ".apagando")
+            entry.rename(doomed)  # falha se algum processo ainda usa a pasta
+        except OSError:
+            continue
+        shutil.rmtree(doomed, ignore_errors=True)
+        removed += 1
+    return removed
+
+
 class CliProcess:
     """Um processo do CLI com a entrada na stdin e a saída lida linha a linha.
 
@@ -305,6 +351,7 @@ class CliProcess:
 
 __all__ = [
     "CODE_ERROR", "CODE_NOT_FOUND", "CODE_NOT_LOGGED_IN", "CODE_OUTDATED", "CODE_QUOTA", "CODE_TIMEOUT",
-    "CliProcess", "NEUTRAL_SYSTEM", "SPAWN_FLAGS", "WorkDir", "child_env", "kill_tree", "parse_version",
+    "CliProcess", "NEUTRAL_SYSTEM", "SPAWN_FLAGS", "WorkDir", "child_env", "clean_stale_workdirs", "kill_tree",
+    "parse_version",
     "race", "record_usage", "resolve_binary", "run_quick", "serialize_messages", "version_text",
 ]

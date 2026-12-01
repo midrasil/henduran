@@ -284,16 +284,17 @@ export function App({ backendOptions, enginePollMs, copyText, copyMessage }: App
                 schema={rules.schema}
                 onCreated={onCreated}
                 engine={engine.status}
-                modelsPanel={
+                modelsPanel={(close: () => void) => (
                   <ModelsView
                     info={info}
                     engine={engine.status}
                     engineError={engine.error}
                     onEngineChange={engine.setStatus}
                     refreshEngine={engine.refresh}
+                    onBackToJourney={close}
                     {...(copyText ? { copyText } : {})}
                   />
-                }
+                )}
                 onCancel={() => dispatch({ type: "go", screen: "menu" })}
               />
             </div>

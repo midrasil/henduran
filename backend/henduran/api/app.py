@@ -74,6 +74,7 @@ from henduran.ai.skills import SkillError, SkillManager
 from henduran.db.connection import Database, DatabaseError
 from henduran.db.migrations import schema_version
 from henduran.providers.base import NarratorProvider, ProviderUnavailable
+from henduran.providers.router import ProviderLocked, ProviderRouter
 from henduran.narrative import fill as fill_engine
 from henduran.narrative import improve as improve_engine
 from henduran.narrative.scene import ProposalRejected
@@ -94,7 +95,7 @@ from henduran.services.journey_edit import EDIT_FIELDS, JourneyEditInvalid, edit
 from henduran.services.narration import NarrationFailed
 from henduran.services.world_library import WorldInvalid, delete_saved_world, save_world
 from henduran.services.session import JourneySession
-from henduran.settings import GPU_LAYERS_MAX, MODEL_CONTEXT_MAX, MODEL_CONTEXT_MIN
+from henduran.settings import CLI_PROVIDERS, GPU_LAYERS_MAX, MODEL_CONTEXT_MAX, MODEL_CONTEXT_MIN
 from henduran.storage import JourneyStore, StorageError, WorldStore
 from henduran.storage.journeys import OpenJourney
 from henduran.worldgen import SEED_MAX, generate_world, validate_world_content
@@ -303,6 +304,23 @@ class SkillFolderImportRequest(BaseModel):
     folder: str = Field(default="", max_length=600)
     skill_md_sha256: str = Field(min_length=64, max_length=64)
     trusted: bool = False
+
+
+class NarratorSwitchRequest(BaseModel):
+    provider: Literal["local", "cli-claude", "cli-opencode", "cli-codex"]
+    model: str | None = Field(default=None, max_length=200)
+    agent_model: str | None = Field(default=None, max_length=200)
+
+
+class NarratorTestRequest(BaseModel):
+    provider: Literal["cli-claude", "cli-opencode", "cli-codex"]
+    model: str | None = Field(default=None, max_length=200)
+
+
+class NarratorPreferencesRequest(BaseModel):
+    cli_privacy_ack: bool | None = None
+    # "pendente" volta o guia de boas-vindas ao estado inicial (reabrir pelo botão em Downloads).
+    welcome_guide: Literal["pendente", "pulado", "concluido"] | None = None
 
 
 class InstallRequest(BaseModel):
@@ -636,7 +654,12 @@ def create_app(
     @app.get("/models/suggestions", dependencies=auth)
     async def model_suggestions() -> dict:
         info = await hardware()
-        return {"suggestions": hw.suggest(info), "search_terms": hw.search_terms()}
+        suggestions = hw.suggest(info)
+        for item in suggestions:
+            # "Cabe na placa" pelo tamanho quando a lista o tem; senão, pelo que a lista diz (``gpu``).
+            item["fit"] = hw.estimate_fit(item["size_bytes"], info) if item.get("size_bytes") else (
+                "gpu" if item["gpu"] else "cpu_lento")
+        return {"suggestions": suggestions, "search_terms": hw.search_terms()}
 
     @app.get("/models/scan", dependencies=auth)
     async def scan_models() -> dict:
@@ -825,14 +848,71 @@ def create_app(
         except SkillError as exc:
             raise skill_error(exc) from exc
 
+    # ------------------------------------------- onde o Narrador roda (seção 13)
+    def need_router() -> ProviderRouter:
+        if not isinstance(provider, ProviderRouter):
+            raise _http_error("narrador_fixo", "A escolha do provedor do Narrador não está ativa.", 503)
+        return provider
+
+    @app.get("/narrator", dependencies=auth)
+    async def narrator_state() -> dict:
+        return need_router().state()
+
+    @app.get("/narrator/cli", dependencies=auth)
+    async def narrator_cli(refresh: bool = False) -> dict:
+        router = need_router()
+        statuses = await asyncio.gather(*(router.cli_status(name, refresh=refresh) for name in CLI_PROVIDERS))
+        return dict(zip(CLI_PROVIDERS, statuses, strict=True))
+
+    @app.post("/narrator", dependencies=auth)
+    async def narrator_switch(body: NarratorSwitchRequest) -> dict:
+        router = need_router()
+        try:
+            return await router.switch(body.provider, model=body.model, agent_model=body.agent_model)
+        except ProviderLocked as exc:
+            raise _http_error("provedor_fixo", str(exc), 409) from exc
+        except ProviderUnavailable as exc:
+            raise _http_error(exc.code, str(exc), 409) from exc
+        except ValueError as exc:
+            raise _http_error("modelo_invalido", str(exc), 400) from exc
+
+    @app.post("/narrator/test", dependencies=auth)
+    async def narrator_test(body: NarratorTestRequest) -> dict:
+        router = need_router()
+        try:
+            return await router.test_connection(body.provider, body.model)
+        except ValueError as exc:
+            raise _http_error("modelo_invalido", str(exc), 400) from exc
+
+    @app.post("/narrator/preferences", dependencies=auth)
+    async def narrator_preferences(body: NarratorPreferencesRequest) -> dict:
+        router = need_router()
+        changes: dict = {}
+        if body.cli_privacy_ack is not None:
+            changes["cli_privacy_ack"] = body.cli_privacy_ack
+        if body.welcome_guide is not None:
+            changes["welcome_guide"] = None if body.welcome_guide == "pendente" else body.welcome_guide
+        if changes:
+            router.settings.update(**changes)
+        return router.state()
+
     # ----------------------------------------------------------------- motor
-    @app.get("/engine/status", dependencies=auth)
-    async def engine_status() -> dict:
-        eng = need_engine()
+    def engine_out(eng: EngineManager) -> dict:
+        """Estado do motor com o provedor ativo do Narrador (todas as rotas do motor devolvem isto)."""
         out = eng.status()
         out["provider"] = provider.name
         out["provider_label"] = getattr(provider, "label", None)  # provedores por CLI (ADR-081)
+        if isinstance(provider, ProviderRouter) and provider.name in CLI_PROVIDERS:
+            models = provider.models_of(provider.name)
+            out["provider_model"] = models["model"]
+            out["provider_agent_model"] = models["agent_model"]
+            cached = provider.cached_status(provider.name)
+            out["provider_version"] = cached.get("version") if cached else None
         return out
+
+    @app.get("/engine/status", dependencies=auth)
+    async def engine_status() -> dict:
+        return engine_out(need_engine())
 
     @app.get("/engine/release", dependencies=auth)
     async def engine_release(variant: Literal["vulkan", "cpu"] = "vulkan") -> dict:
@@ -850,7 +930,7 @@ def create_app(
             await eng.install(body.variant, allow_unverified=body.allow_unverified)
         except EngineError as exc:
             raise _http_error(exc.code, str(exc)) from exc
-        return JSONResponse(eng.status(), status_code=202)
+        return JSONResponse(engine_out(eng), status_code=202)
 
     @app.post("/engine/start", dependencies=auth)
     async def engine_start() -> JSONResponse:
@@ -859,12 +939,15 @@ def create_app(
             eng.request_start()
         except EngineError as exc:
             raise _http_error(exc.code, str(exc)) from exc
-        return JSONResponse(eng.status(), status_code=202)
+        if isinstance(provider, ProviderRouter):
+            await provider.use_local()  # carregar um modelo local volta o Narrador para este computador
+        return JSONResponse(engine_out(eng), status_code=202)
 
     @app.post("/engine/stop", dependencies=auth)
     async def engine_stop() -> dict:
         eng = need_engine()
-        return await eng.stop()
+        await eng.stop()
+        return engine_out(eng)
 
     # ------------------------------------------------- Jornadas e Mundos (leitura)
     @app.get("/journeys", dependencies=auth)

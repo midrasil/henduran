@@ -15,10 +15,14 @@ export interface EngineStatus {
   active_model: string | null;
   active_model_name: string | null;
   log: string;
-  /** Provedor ativo do Narrador (`local`, `fake`, `cli-claude` ou `cli-opencode`). */
+  /** Provedor ativo do Narrador (`local`, `fake`, `cli-claude`, `cli-opencode` ou `cli-codex`). */
   provider: string;
-  /** Nome para exibir dos provedores por CLI (ADR-081), por exemplo "Claude CLI · sonnet". */
+  /** Nome para exibir dos provedores por CLI (ADR-081), por exemplo "Claude Code · sonnet". */
   provider_label?: string | null;
+  /** Com um CLI em uso: modelo do Narrador, dos agentes (`null` = o mesmo) e versão do CLI, se já consultada. */
+  provider_model?: string | null;
+  provider_agent_model?: string | null;
+  provider_version?: string | null;
 }
 
 /** Nome do Narrador nos indicadores: o provedor que não é o local, ou o modelo local carregado. */
@@ -81,7 +85,7 @@ export interface VramEstimate {
   variant: EngineVariant | null;
 }
 
-/** Sugestão da lista do Caliope para este PC (só sugestão; a lista não informa a licença). */
+/** Sugestão da lista do Caliope para este PC (só sugestão). Repositório, tamanho e licença vêm quando a lista os tem. */
 export interface ModelSuggestion {
   name: string;
   quant: string;
@@ -91,6 +95,11 @@ export interface ModelSuggestion {
   min_vram_bytes: number;
   license: string | null;
   source: string;
+  /** Repositório do Hugging Face (abre o diálogo de arquivos). */
+  repo?: string;
+  size_bytes?: number;
+  /** Onde roda, pelo tamanho quando a lista o tem (senão, pelo campo `gpu`). */
+  fit?: ModelFit;
 }
 
 /** `.gguf` encontrado ao procurar neste PC (nada é copiado nem movido). */

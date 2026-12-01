@@ -88,8 +88,16 @@ def test_sugestoes_pela_placa_e_pela_memoria(vram, ram, first, count):
     out = suggest(hw_with(vram, ram))
     assert out[0]["search"] == first and len(out) == count
     assert len({s["search"] for s in out}) == len(out)  # sem repetir o mesmo modelo
-    assert all(s["license"] is None and s["source"] == "Caliope" for s in out)
+    assert all(s["source"] == "Caliope" and s["repo"].endswith("-GGUF") for s in out)  # repositório de cada sugestão
     assert out[0]["gpu"] is (vram >= 3.5)
+
+
+def test_sugestoes_trazem_repositorio_e_so_os_dados_conferidos():
+    mag = suggest(hw_with(12, 32))[0]
+    assert mag["repo"] == "bartowski/MN-12B-Mag-Mell-R1-GGUF"
+    assert mag["license"] is None and "size_bytes" not in mag  # sem licença declarada; duas quantizações
+    small = suggest(hw_with(6, 16))[0]
+    assert small["quant"] == "Q3_K_M" and small["size_bytes"] == 4018917920 and small["license"] == "cc-by-nc-4.0"
 
 
 def test_sugestao_de_6_gb_usa_o_arquivo_menor():

@@ -1,0 +1,4 @@
+{"type":"thread.started","thread_id":"01a2329b-1de8-7100-9c83-60f2546c7963"}
+{"type":"turn.started"}
+{"type":"error","message":"The 'gpt-inexistente-123' model is not supported when using Codex with a ChatGPT account."}
+{"type":"turn.failed","error":{"message":"The 'gpt-inexistente-123' model is not supported when using Codex with a ChatGPT account."}}

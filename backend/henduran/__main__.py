@@ -2,12 +2,18 @@
 
 - Escuta somente em ``127.0.0.1`` (ADR-072).
 - Exige o token de acesso em ``HENDURAN_TOKEN``; sem ele, recusa iniciar.
-- ``HENDURAN_PROVIDER=fake|local|cli-claude|cli-opencode`` escolhe o provedor do Narrador (padrão
-  ``local``). Os provedores por CLI (ADR-081) usam ``HENDURAN_CLI_MODEL`` (modelo do Narrador;
-  no OpenCode, ``provedor/modelo``) e ``HENDURAN_CLI_AGENT_MODEL`` (modelo das respostas
-  completas: agentes internos, propostas, preenchimento; padrão: o mesmo do Narrador).
+- **Onde o Narrador roda** é escolha do jogador na tela Modelos (``ProviderRouter``; gravada nas
+  preferências, padrão ``local``). ``HENDURAN_PROVIDER=fake|local|cli-claude|cli-opencode|cli-codex`` é só
+  **sobreposição** para desenvolvimento e testes: quando definida, prevalece sobre a escolha gravada
+  e trava a troca pela tela. Com ela, os provedores por CLI (ADR-081) usam ``HENDURAN_CLI_MODEL``
+  (modelo do Narrador; no OpenCode, ``provedor/modelo``) e ``HENDURAN_CLI_AGENT_MODEL`` (modelo das
+  respostas completas: agentes internos, propostas, preenchimento; padrão: o mesmo do Narrador).
   Com ``fake``, ``HENDURAN_FAKE_PROPOSE=1`` faz toda resposta terminar com a marcação
   ``[[propor_cena]]`` (para testar à mão a proposta de Cena do Aduran).
+- ``HENDURAN_LOG_LEVEL`` (padrão ``INFO``) é o nível dos logs ``henduran.*`` na stderr (o
+  ``uvicorn`` continua em ``warning``).
+- Ao iniciar, apaga as pastas temporárias ``henduran-opencode-*`` e ``henduran-cli-*`` deixadas
+  por uma queda do serviço (só as que nenhum processo usa).
 - ``HENDURAN_DATA_DIR`` troca a pasta de dados (padrão ``%LOCALAPPDATA%\\Henduran``).
 - Quando o servidor está pronto, imprime no stdout uma linha JSON
   ``{"event": "ready", "port": N}``, lida pelo shell Tauri.
@@ -24,6 +30,7 @@ import argparse
 import asyncio
 import atexit
 import json
+import logging
 import os
 import socket
 import sqlite3
@@ -38,10 +45,9 @@ from henduran.api.app import create_app
 from henduran.db import Database, DatabaseError, open_app_database
 from henduran.paths import DataPaths
 from henduran.providers.base import NarratorProvider
-from henduran.providers.claude_cli import ClaudeCliProvider
+from henduran.providers.cli_common import clean_stale_workdirs
 from henduran.providers.fake import FakeNarratorProvider
-from henduran.providers.local import LocalLlamaProvider
-from henduran.providers.opencode import OpenCodeProvider
+from henduran.providers.router import ProviderRouter
 from henduran.settings import SettingsStore
 from henduran.storage import JourneyStore, WorldStore
 
@@ -51,7 +57,8 @@ PROVIDER_ENV = "HENDURAN_PROVIDER"
 FAKE_PROPOSE_ENV = "HENDURAN_FAKE_PROPOSE"
 CLI_MODEL_ENV = "HENDURAN_CLI_MODEL"
 CLI_AGENT_MODEL_ENV = "HENDURAN_CLI_AGENT_MODEL"
-PROVIDERS = ("fake", "local", "cli-claude", "cli-opencode")
+LOG_LEVEL_ENV = "HENDURAN_LOG_LEVEL"
+PROVIDERS = ("fake", "local", "cli-claude", "cli-opencode", "cli-codex")
 EXIT_MISSING_TOKEN = 2
 EXIT_BAD_PROVIDER = 3
 EXIT_DATABASE = 4
@@ -84,28 +91,40 @@ def bind_socket(port: int) -> socket.socket:
 
 
 def build_components(
-    provider_name: str, paths: DataPaths, database: Database
-) -> tuple[NarratorProvider, EngineManager, ModelHub, JourneyStore, WorldStore, SkillManager]:
+    provider_name: str | None, paths: DataPaths, database: Database
+) -> tuple[ProviderRouter, EngineManager, ModelHub, JourneyStore, WorldStore, SkillManager]:
+    """Monta os componentes. ``provider_name`` é a sobreposição de ``HENDURAN_PROVIDER`` (``None`` = a escolha gravada)."""
     settings = SettingsStore(database, legacy_file=paths.settings_file)
     engine = EngineManager(paths, settings)
-    provider: NarratorProvider
+    fake = None
     if provider_name == "fake":
-        provider = FakeNarratorProvider(propose=os.environ.get(FAKE_PROPOSE_ENV, "") == "1")
-    elif provider_name == "cli-claude":
-        provider = ClaudeCliProvider(
-            model=os.environ.get(CLI_MODEL_ENV), agent_model=os.environ.get(CLI_AGENT_MODEL_ENV)
-        )
-    elif provider_name == "cli-opencode":
-        provider = OpenCodeProvider(
-            model=os.environ.get(CLI_MODEL_ENV), agent_model=os.environ.get(CLI_AGENT_MODEL_ENV)
-        )
-    else:
-        provider = LocalLlamaProvider(engine)
+        fake = FakeNarratorProvider(propose=os.environ.get(FAKE_PROPOSE_ENV, "") == "1")
+    provider = ProviderRouter(
+        engine, settings, override=provider_name, fake=fake,
+        override_models=(os.environ.get(CLI_MODEL_ENV), os.environ.get(CLI_AGENT_MODEL_ENV)),
+    )
     hub = ModelHub(paths, settings, engine=engine)
     worlds = WorldStore(paths)
     journeys = JourneyStore(paths, worlds, settings)
     skills = SkillManager(paths, settings)
     return provider, engine, hub, journeys, worlds, skills
+
+
+def setup_logging() -> None:
+    """Logs ``henduran.*`` na stderr, no nível de ``HENDURAN_LOG_LEVEL`` (padrão ``INFO``)."""
+    raw = os.environ.get(LOG_LEVEL_ENV, "").strip().upper() or "INFO"
+    level = logging.getLevelName(raw)
+    if not isinstance(level, int):
+        print(f"henduran: {LOG_LEVEL_ENV}={raw!r} não é um nível válido; usando INFO.", file=sys.stderr)
+        level = logging.INFO
+    logger = logging.getLogger("henduran")
+    logger.setLevel(level)
+    if not any(getattr(h, "_henduran", False) for h in logger.handlers):
+        handler = logging.StreamHandler(sys.stderr)
+        handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s", "%H:%M:%S"))
+        handler._henduran = True  # type: ignore[attr-defined]
+        logger.addHandler(handler)
+    logger.propagate = False
 
 
 async def serve(
@@ -164,14 +183,18 @@ def main(argv: list[str] | None = None) -> int:
             file=sys.stderr,
         )
         return EXIT_MISSING_TOKEN
-    provider_name = os.environ.get(PROVIDER_ENV, "local").strip().lower() or "local"
-    if provider_name not in PROVIDERS:
+    provider_name = os.environ.get(PROVIDER_ENV, "").strip().lower() or None
+    if provider_name is not None and provider_name not in PROVIDERS:
         print(
             f"henduran: {PROVIDER_ENV} deve ser um de {', '.join(PROVIDERS)}; recebido {provider_name!r}.",
             file=sys.stderr,
         )
         return EXIT_BAD_PROVIDER
+    setup_logging()
     paths = DataPaths.from_env().ensure()
+    removed = clean_stale_workdirs()
+    if removed:
+        logging.getLogger("henduran").info("pastas temporárias antigas apagadas: %d", removed)
     try:
         database, _ = open_app_database(paths.database_file)
     except (DatabaseError, sqlite3.Error, OSError) as exc:
@@ -192,9 +215,7 @@ def main(argv: list[str] | None = None) -> int:
         provider, engine, hub, journeys, worlds, skills = build_components(provider_name, paths, database)
         # Recuo: se o laço não chegar ao finally (saída abrupta do interpretador), ainda para o motor.
         atexit.register(engine.stop_now)
-        stop_provider = getattr(provider, "stop_now", None)
-        if stop_provider is not None:
-            atexit.register(stop_provider)
+        atexit.register(provider.stop_now)
         sock = bind_socket(args.port)
         try:
             asyncio.run(serve(sock, token, provider, engine, hub, database, journeys, worlds, skills))

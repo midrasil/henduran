@@ -253,13 +253,36 @@ CPU_PICKS = (
 )
 MAX_SUGGESTIONS = 3
 
+# Repositório de cada termo de busca, com a licença declarada e o tamanho dos arquivos por quantização,
+# **conferidos na API do Hugging Face em 2026-12-01** (``/api/models/<repo>?blobs=true``). Sem dado,
+# o campo fica de fora (MN-12B-Mag-Mell-R1 não declara licença). 14-modelos.md, seção 14.5, item 5.
+REPOS: dict[str, dict] = {
+    "Cydonia-24B": {"repo": "bartowski/TheDrummer_Cydonia-24B-v2-GGUF", "license": "other",
+                    "sizes": {"Q3_K_M": 11474080544, "Q4_K_M": 14333907744, "Q6_K": 19345937184}},
+    "Mag-Mell-R1": {"repo": "bartowski/MN-12B-Mag-Mell-R1-GGUF",
+                    "sizes": {"Q3_K_M": 6083091424, "Q4_K_M": 7477205984, "Q6_K": 10056211424}},
+    "Stheno-v3.2": {"repo": "bartowski/L3-8B-Stheno-v3.2-GGUF", "license": "cc-by-nc-4.0",
+                    "sizes": {"Q3_K_M": 4018917920, "Q4_K_M": 4920734240, "Q6_K": 6596006432}},
+    "Llama-3.2-3B-Instruct-GGUF": {"repo": "bartowski/Llama-3.2-3B-Instruct-GGUF", "license": "llama3.2",
+                                   "sizes": {"Q4_K_M": 2019377696, "Q6_K": 2643853856}},
+}
+
 
 def _pick(name: str, quant: str, search: str, why: str, gpu: bool, need_gib: float | None) -> dict:
-    return {
+    out = {
         "name": name, "quant": quant, "search": search, "why": why, "gpu": gpu,
         "min_vram_bytes": int(need_gib * 2**30) if need_gib else 0,
         "license": None, "source": "Caliope",
     }
+    known = REPOS.get(search)
+    if known:
+        out["repo"] = known["repo"]
+        if known.get("license"):
+            out["license"] = known["license"]
+        size = known["sizes"].get(quant)  # quantização única ("Q6_K (16 GB) ou Q4_K_M (12 GB)" fica sem tamanho)
+        if size:
+            out["size_bytes"] = size
+    return out
 
 
 def suggest(hardware: dict) -> list[dict]:

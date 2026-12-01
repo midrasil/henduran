@@ -251,30 +251,7 @@ describe("ModelsView — motor de IA", () => {
   });
 });
 
-describe("ModelsView — tela inicial", () => {
-  it("sem modelos: dois passos, sugestões e Já tenho modelos neste PC abre Carregar do computador", async () => {
-    stubFetch({ statuses: [status({ installed: true, version: "b1", variant: "vulkan" })], models: { ...MODELS, models: [] } });
-    const user = userEvent.setup();
-    render(<Harness />);
-    expect(await screen.findByRole("heading", { name: "Vamos dar uma voz ao Narrador" })).toBeInTheDocument();
-    expect(screen.getByText("1. Motor de IA").parentElement).toHaveTextContent("Instalado.");
-    const sugs = await screen.findByRole("list", { name: "Sugestões para este PC" });
-    expect(sugs).toHaveTextContent("Stheno 8B (L3-8B-Stheno-v3.2)");
-    expect(sugs).toHaveTextContent("Licença: a lista não informa; confira no repositório antes de baixar.");
-    expect(screen.getByText(/São só sugestões: nada é escolhido nem baixado sozinho/)).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Já tenho modelos neste PC" }));
-    expect(await screen.findByRole("dialog", { name: "Carregar do computador" })).toBeInTheDocument();
-  });
-
-  it("Buscar modelos sai da tela inicial e leva à busca", async () => {
-    stubFetch({ statuses: [status({ installed: true })], models: { ...MODELS, models: [] } });
-    const user = userEvent.setup();
-    render(<Harness />);
-    await user.click(await screen.findByRole("button", { name: "Buscar modelos" }));
-    await waitFor(() => expect(screen.getByRole("searchbox", { name: "Buscar modelos" })).toHaveFocus());
-    expect(screen.getByRole("heading", { name: "Downloads" })).toBeInTheDocument();
-  });
-});
+// A tela inicial sem modelo virou o guia de boas-vindas (seção 14): testes em ModelsGuide.test.tsx.
 
 describe("ModelsView — lista da esquerda", () => {
   it("lista única de sugestões, sem grupos nem os modelos já baixados; rodapé diz de onde vem", async () => {

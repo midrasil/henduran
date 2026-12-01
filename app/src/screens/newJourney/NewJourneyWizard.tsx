@@ -119,8 +119,9 @@ export interface NewJourneyWizardProps {
   validationDelayMs?: number;
   /** Estado do motor de IA: sem modelo pronto, os botões do Narrador ficam desabilitados. */
   engine?: EngineStatus | null;
-  /** Conteúdo da tela Modelos, aberto num diálogo na tela Iniciar Jornada (sem sair do assistente). */
-  modelsPanel?: ReactNode;
+  /** Conteúdo da tela Modelos, aberto num diálogo na tela Iniciar Jornada (sem sair do assistente).
+   *  Como função, recebe o fechamento do diálogo (o guia concluído oferece Voltar à Nova Jornada). */
+  modelsPanel?: ReactNode | ((close: () => void) => ReactNode);
 }
 
 interface SubmitErrors {
@@ -857,7 +858,7 @@ export function NewJourneyWizard({
 
       {modelsPanel ? (
         <Dialog open={modelsOpen} size="wide" title="Modelos" onClose={() => setModelsOpen(false)} actions={<Button onClick={() => setModelsOpen(false)}>Voltar à criação</Button>}>
-          <div className="nj-models">{modelsPanel}</div>
+          <div className="nj-models">{typeof modelsPanel === "function" ? modelsPanel(() => setModelsOpen(false)) : modelsPanel}</div>
         </Dialog>
       ) : null}
 

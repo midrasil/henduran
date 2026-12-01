@@ -193,7 +193,7 @@ class ClaudeCliProvider(NarratorProvider):
 
     @property
     def label(self) -> str:
-        return f"Claude CLI · {self.model or 'modelo padrão'}"
+        return f"Claude Code · {self.model or 'modelo padrão'}"
 
     # -------------------------------------------------------------- preparação
     def command(self) -> list[str]:

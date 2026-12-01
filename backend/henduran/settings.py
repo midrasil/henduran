@@ -21,6 +21,19 @@ Guarda apenas:
 - ``agents_profile``: perfil dos agentes internos do motor (ADR-080, item 4): ``completo``
   (padrão) ou ``leve`` (o Criador de NPCs não roda; as fichas saem só das tabelas). A escolha
   automática pelo hardware e a opção na tela ainda não existem.
+- ``narrator_provider``: onde o Narrador roda (docs/ui-ux/14-modelos.md, seção 13; ADR-081):
+  ``local`` (padrão), ``cli-claude``, ``cli-opencode`` ou ``cli-codex``. A variável ``HENDURAN_PROVIDER``,
+  quando definida, prevalece (desenvolvimento e testes).
+- ``cli_models``: modelo do Narrador e dos agentes de cada CLI:
+  ``{"cli-claude": {"model": str | None, "agent_model": str | None}, "cli-opencode": {...},
+  "cli-codex": {...}}``
+  (``None`` = o padrão do CLI; agentes ``None`` = o mesmo do Narrador). No OpenCode,
+  ``provedor/modelo``.
+- ``cli_privacy_ack``: o jogador marcou "Entendi; não perguntar de novo" na confirmação da troca
+  para um CLI (o texto da Jornada sai do computador).
+- ``welcome_guide``: estado do guia de boas-vindas da tela Modelos (seção 14): ``None`` (ainda
+  não visto ou em andamento), ``pulado`` ou ``concluido``. Com ``pulado``/``concluido`` o guia só
+  volta pelo botão "Abrir o guia de primeiros passos".
 
 Cada preferência é uma linha (``key``, ``value`` em JSON, ``updated_at``). Valor
 inválido no banco é ignorado com aviso (vale o padrão). As leituras saem de uma
@@ -61,7 +74,17 @@ DEFAULTS: dict[str, Any] = {
     "model_options": {},
     "skills_enabled": [],
     "agents_profile": "completo",
+    "narrator_provider": "local",
+    "cli_models": {},
+    "cli_privacy_ack": False,
+    "welcome_guide": None,
 }
+NARRATOR_PROVIDERS = ("local", "cli-claude", "cli-opencode", "cli-codex")
+CLI_PROVIDERS = ("cli-claude", "cli-opencode", "cli-codex")
+WELCOME_STATES = ("pulado", "concluido")
+CLI_MODEL_MAX = 200
+# Nome de modelo de CLI: começa por letra ou dígito (nunca vira opção da linha de comando), sem espaços.
+_CLI_MODEL_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/@+\-\[\]]*$")
 # Chaves que podem vir do settings.json antigo (anterior ao banco).
 LEGACY_KEYS = ("active_model", "context_size", "engine_variant", "model_folders")
 MAX_MODEL_FOLDERS = 20
@@ -136,6 +159,30 @@ def _validate(key: str, value: Any) -> Any:
         if value not in AGENTS_PROFILES:
             raise ValueError(f"agents_profile deve ser um de {AGENTS_PROFILES}")
         return value
+    if key == "narrator_provider":
+        if value not in NARRATOR_PROVIDERS:
+            raise ValueError(f"narrator_provider deve ser um de {NARRATOR_PROVIDERS}")
+        return value
+    if key == "cli_models":
+        if not isinstance(value, dict) or set(value) - set(CLI_PROVIDERS):
+            raise ValueError(f"cli_models deve ser um objeto com as chaves {CLI_PROVIDERS}")
+        out_models: dict[str, dict[str, str | None]] = {}
+        for name, entry in value.items():
+            if not isinstance(entry, dict) or set(entry) - {"model", "agent_model"}:
+                raise ValueError("cada CLI em cli_models deve ter só model e agent_model")
+            out_models[name] = {
+                "model": validate_cli_model(entry.get("model"), name),
+                "agent_model": validate_cli_model(entry.get("agent_model"), name),
+            }
+        return out_models
+    if key == "cli_privacy_ack":
+        if not isinstance(value, bool):
+            raise ValueError("cli_privacy_ack deve ser verdadeiro ou falso")
+        return value
+    if key == "welcome_guide":
+        if value is not None and value not in WELCOME_STATES:
+            raise ValueError(f"welcome_guide deve ser nulo ou um de {WELCOME_STATES}")
+        return value
     raise KeyError(f"preferência desconhecida: {key}")
 
 
@@ -169,6 +216,28 @@ def _model_id(value: Any) -> str:
     if not isinstance(value, str) or not value.strip() or "\x00" in value or len(value) > MODEL_ID_MAX:
         raise ValueError("id de modelo inválido")
     return value
+
+
+def validate_cli_model(value: Any, provider: str) -> str | None:
+    """Nome de modelo de um CLI (``None`` ou vazio = o padrão); no OpenCode, ``provedor/modelo``.
+
+    O nome vai como argumento próprio do CLI (``--model``/``-m``); por isso começa sempre com letra ou
+    número (nunca ``-``, que o CLI leria como opção) e não tem espaços.
+    """
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise ValueError("o modelo deve ser texto")
+    text = value.strip()
+    if not text:
+        return None
+    if len(text) > CLI_MODEL_MAX or not _CLI_MODEL_RE.match(text):
+        raise ValueError("nome de modelo inválido: use letras, números e . _ - : / sem espaços")
+    if provider == "cli-opencode":
+        head, _, tail = text.partition("/")
+        if not head or not tail:
+            raise ValueError("no OpenCode, o modelo deve estar no formato provedor/modelo")
+    return text
 
 
 def validate_model_options(value: Any) -> dict[str, Any]:

@@ -31,6 +31,8 @@ export interface LibraryCardProps {
   onForget: (id: string) => Promise<void>;
   /** Abre o diálogo Carregar do computador. */
   onOpenPc: () => void;
+  /** Reabre o guia de boas-vindas (só no vazio de Todos; docs/ui-ux/14-modelos.md, seção 14). */
+  onOpenGuide?: () => void;
   /** Título "Downloads" (o foco volta para ele depois de apagar um modelo). */
   headingRef?: RefObject<HTMLHeadingElement | null>;
 }
@@ -214,7 +216,19 @@ export function LibraryCard(props: LibraryCardProps) {
           </>
         ) : null}
 
-        {nothing ? <p className="hint mdl-lib__empty">{empty}</p> : null}
+        {nothing ? (
+          <p className="hint mdl-lib__empty">
+            {empty}
+            {filter === "todos" && props.onOpenGuide ? (
+              <>
+                {" "}
+                <Button size="sm" onClick={props.onOpenGuide}>
+                  Abrir o guia de primeiros passos
+                </Button>
+              </>
+            ) : null}
+          </p>
+        ) : null}
       </div>
     </section>
   );
