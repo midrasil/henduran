@@ -2,6 +2,11 @@
 
 Registro cronológico, cumulativo e conciso da execução do projeto. Este arquivo documenta o que aconteceu; `docs/backlog.md` continua sendo a lista autoritativa e ordenada de pendências.
 
+## 2026-12-01 — `prototipo-jornada-v2` (opencode)
+
+- Ponto de retomada na branch `docs/prototipo-jornada-v2`, sem PR. A segunda versão do protótipo explora navegação lateral, cabeçalho com céu de período e ficha em pergaminho.
+- Validação: verificações no Edge em janelas largas e estreitas durante as rodadas; falta conferir a última distribuição dos cartões de Identidade.
+
 ## 2026-12-01 — `ultima-jornada-janela-estreita` (opencode)
 
 - Decisão aprovada: ocultar o cartão **Última Jornada** abaixo de 1180 px, inclusive com hover ou foco. Ajuste em `MainMenu.css`, `11-menu-inicial.md` e `prototipos/menu-inicial.html`.

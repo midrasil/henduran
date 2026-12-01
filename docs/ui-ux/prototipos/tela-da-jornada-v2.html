@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Henduran — Tela da Jornada v2</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@600&amp;display=swap">
+  <link rel="stylesheet" href="../../../app/src/styles/tokens.css">
+  <style>
+    html { background-color: var(--color-bg); }
+    body { margin: 0; }
+    .journey-header {
+      position: relative;
+      box-sizing: border-box;
+      min-height: 100dvh;
+      display: grid;
+      grid-template: auto minmax(432px, 1fr) / 64px minmax(0, 1fr);
+      height: 100dvh;
+    }
+    .journey-brand {
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      grid-area: 1 / 1 / 2 / -1;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      padding: 20px 16px;
+      border-block-end: 2px solid var(--px-ink-600);
+    }
+    .period-sky {
+      position: absolute;
+      inset: 0 0 0 auto;
+      width: min(100%, 960px);
+      z-index: -1;
+      pointer-events: none;
+      mask-image: linear-gradient(to right, transparent min(36%, 160px), black 78%);
+    }
+    .period-sky canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+    .journey-header img { flex: none; image-rendering: pixelated; }
+    .journey-header h1 {
+      min-width: 0;
+      margin: 0;
+      color: var(--px-gold-200);
+      font: 600 var(--font-size-xl)/1.2 var(--font-serif);
+      overflow-wrap: anywhere;
+    }
+    .journey-nav {
+      grid-area: 2 / 1;
+      align-self: start;
+      justify-self: start;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-block: 40px 120px;
+      margin-inline-start: 8px;
+      padding-inline-end: 8px;
+    }
+    .journey-header::after {
+      content: "";
+      position: absolute;
+      grid-area: 2 / 1;
+      inset-block: 0;
+      inset-inline-start: 62px;
+      width: 2px;
+      background: var(--px-ink-600);
+      pointer-events: none;
+    }
+    .journey-nav a, .journey-settings {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: 48px;
+      height: 48px;
+      color: var(--color-text-muted);
+      text-decoration: none;
+    }
+    .journey-settings {
+      position: absolute;
+      inset: auto auto 16px 8px;
+      background: none;
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+    }
+    :is(.journey-nav a, .journey-settings):is(:hover, :focus-visible, [aria-current]) { color: var(--px-gold-200); }
+    :is(.journey-nav a, .journey-settings):focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+    .journey-nav a[aria-current]::after {
+      content: "";
+      position: absolute;
+      inset-block: 8px;
+      inset-inline-end: -8px;
+      width: 2px;
+      background: currentColor;
+      z-index: 1;
+      pointer-events: none;
+    }
+    :is(.journey-nav, .journey-settings) svg { width: 24px; height: 24px; fill: currentColor; shape-rendering: crispEdges; }
+    .journey-nav a[href="#cena"]:not(:hover, :focus-visible, [aria-current]) .scene-icon { color: var(--px-gold-400); }
+    :is(.journey-nav, .journey-settings) span {
+      display: none;
+      position: absolute;
+      top: 50%;
+      left: calc(100% + 16px);
+      transform: translateY(-50%);
+      padding: 4px 8px;
+      background: var(--color-surface);
+      border: 2px solid currentColor;
+      font: var(--font-size-xs)/1.4 var(--font-pixel);
+      z-index: 1;
+    }
+    :is(.journey-nav a, .journey-settings):is(:hover, :focus-visible) span { display: block; }
+    .settings-preview {
+      inset: auto auto 16px 72px;
+      margin: 0;
+      padding: 8px 16px;
+      color: var(--color-text);
+      background: var(--color-surface);
+      border: 2px solid var(--px-ink-600);
+      font: var(--font-size-sm)/1.4 var(--font-pixel);
+    }
+    .model-status { bottom: 72px; }
+    .model-status[data-state="connected"] { color: var(--px-green-300); }
+    .model-status[data-state="connecting"] { color: var(--px-gold-200); }
+    .model-status[data-state="disconnected"] { color: var(--px-red-400); }
+    .model-status svg path { display: none; }
+    .model-status[data-state="connected"] .connected,
+    .model-status[data-state="connecting"] .connecting,
+    .model-status[data-state="disconnected"] .disconnected { display: inline; }
+    .model-status span { white-space: nowrap; }
+    .model-preview { bottom: 72px; max-width: calc(100vw - 88px); box-sizing: border-box; }
+    .model-preview a { color: var(--px-gold-200); }
+    .model-preview label { display: block; margin-top: 8px; }
+    .character-view {
+      grid-area: 2 / 2;
+      overflow: auto;
+      color: var(--color-text);
+      font: var(--font-size-sm)/1.4 var(--font-pixel);
+    }
+    .character-sheet { max-width: 1080px; margin-inline: auto; padding: clamp(16px, 4vw, 48px); }
+    .character-view::-webkit-scrollbar { width: 16px; height: 16px; }
+    .character-view::-webkit-scrollbar-track, .character-view::-webkit-scrollbar-corner { background: var(--px-ink-950); }
+    .character-view::-webkit-scrollbar-thumb { background: var(--px-gold-400); border: 4px solid var(--px-ink-950); box-shadow: inset 2px 0 var(--px-gold-200), inset -2px 0 var(--px-gold-700); }
+    .character-view::-webkit-scrollbar-thumb:hover { background: var(--px-gold-200); }
+    .character-hero, .character-identity, .character-tracks { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+    .character-hero { justify-content: space-between; gap: 24px; }
+    .character-identity { flex: 1 1 340px; }
+    .character-portrait {
+      display: grid; place-items: center; width: 88px; height: 88px; flex: none;
+      background: var(--px-gold-400); color: var(--px-gold-200);
+      clip-path: polygon(25% 0,75% 0,75% 8%,88% 8%,88% 20%,100% 20%,100% 80%,88% 80%,88% 92%,75% 92%,75% 100%,25% 100%,25% 92%,12% 92%,12% 80%,0 80%,0 20%,12% 20%,12% 8%,25% 8%);
+      font: 600 var(--font-size-2xl)/1 var(--font-serif);
+    }
+    .character-portrait span { display: grid; place-items: center; width: 100%; height: 100%; background: var(--color-surface-raised); clip-path: inherit; transform: scale(.9); }
+    .character-sheet h2, .character-sheet h3, .character-sheet p { margin: 0; }
+    .character-sheet h2 { color: var(--px-gold-200); font: 600 var(--font-size-2xl)/1.1 var(--font-serif); }
+    .character-sheet h3 { color: var(--px-gold-200); font: 600 var(--font-size-xl)/1.2 var(--font-serif); }
+    .character-sheet small, .character-concept { color: var(--color-text-muted); }
+    .character-tracks { gap: 24px; }
+    .track-label { display: flex; justify-content: space-between; gap: 8px; }
+    .track-icons { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+    .track-icons svg { width: 16px; height: 16px; fill: currentColor; shape-rendering: crispEdges; }
+    .track-icons.life { color: var(--px-red-400); }
+    .track-icons.will { color: var(--color-will-text); }
+    .track-icons .superficial { opacity: .65; }
+    .track-icons .aggravated { opacity: .45; }
+    .character-tabs { display: flex; flex-wrap: wrap; gap: 0 16px; margin: 24px 0; border-bottom: 2px solid var(--px-ink-600); }
+    .character-sheet button { font: inherit; color: inherit; background: none; cursor: pointer; }
+    .character-tabs button { min-height: 44px; padding: 8px 0; border: 0; border-bottom: 2px solid transparent; }
+    .character-tabs button[aria-selected="true"] { border-color: currentColor; color: var(--px-gold-200); }
+    .character-sheet :focus-visible { outline: 2px solid var(--px-gold-200); outline-offset: 2px; }
+    .beliefs-layout { display: grid; gap: 24px; }
+    .belief-symbols { display: none; }
+    .belief-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 224px), 1fr)); gap: 16px; list-style: none; margin: 16px 0 0; padding: 0; }
+    .belief-cards.belief-list { grid-template-columns: minmax(0, 1fr); }
+    .belief-card { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-content: start; gap: 8px; padding: 16px; border: 2px solid var(--color-parchment-edge); background: var(--color-parchment-light); box-shadow: 2px 2px 0 var(--color-parchment-edge); }
+    .belief-card h4 { margin: 0 0 4px; font: 600 var(--font-size-lg)/1.15 var(--font-serif); }
+    .belief-card .belief-icon { display: grid; width: 40px; height: 40px; place-items: center; background: var(--color-surface); color: var(--px-gold-200); border: 2px solid var(--px-gold-700); }
+    .belief-card svg { width: 24px; height: 24px; fill: currentColor; shape-rendering: crispEdges; }
+    .belief-card .goal-label { color: var(--px-gold-700); display: block; margin-bottom: 4px; }
+    .belief-list .belief-card { grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; }
+    .fractures { grid-column: 3; justify-self: end; display: flex; flex-direction: column; gap: 4px; color: var(--color-parchment-edge); }
+    .fractures svg { width: 16px; height: 16px; }
+    .fractures .marked { color: var(--color-danger-text-on-parchment); }
+    .character-list { list-style: none; margin: 8px 0 16px; padding: 0; }
+    .character-list li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 8px; padding: 4px 0; border-bottom: 1px solid var(--px-ink-600); }
+    .character-list li > span:last-child { white-space: nowrap; }
+    .character-list strong { display: inline-block; min-width: 1em; text-align: end; }
+    .attribute-group { margin-top: 8px; color: var(--color-text-muted); }
+    .rating { display: inline-flex; gap: 3px; margin-right: 8px; color: var(--px-gold-400); }
+    .rating i { width: 6px; height: 6px; background: var(--px-ink-600); }
+    .rating .filled { background: currentColor; }
+    .rank-zero { color: var(--color-text-muted); }
+    .skills-footer { display: grid; grid-template-columns: minmax(24px, 1fr) minmax(0, auto) minmax(24px, 1fr); align-items: center; gap: 8px; }
+    .skills-ornament { display: flex; align-items: center; overflow: hidden; color: var(--px-gold-700); }
+    .skills-ornament::before { content: ""; flex: 1; height: 2px; background: currentColor; }
+    .skills-ornament:last-child { transform: scaleX(-1); }
+    .skills-ornament svg { width: 24px; height: 16px; flex: 0 0 24px; fill: currentColor; shape-rendering: crispEdges; }
+    .skills-toggle { min-height: 44px; padding: 4px 0; border: 0; overflow-wrap: anywhere; text-align: center; }
+    .description-wide { grid-column: 1 / -1; }
+    .description-wide p { max-width: 72ch; }
+    .description-identity { container-type: inline-size; }
+    .description-identity > .belief-cards { grid-template-columns: minmax(0, 1fr); }
+    @container (min-width: 704px) {
+      .description-identity > .belief-cards { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+      .description-identity .belief-card:not(.description-wide) { grid-column: span 2; }
+      .description-identity .belief-card.description-half { grid-column: span 3; }
+    }
+    .character-sheet [role="tabpanel"] {
+      padding: clamp(16px, 2vw, 24px);
+      background-color: var(--color-parchment);
+      background-image: radial-gradient(var(--color-parchment-deep) 1px, transparent 1px);
+      background-size: 8px 8px;
+      color: var(--color-text-on-parchment);
+      border: 4px solid var(--color-parchment-edge);
+      box-shadow: inset 0 0 0 2px var(--color-parchment-light), 4px 4px 0 var(--px-ink-950);
+    }
+    .character-sheet [role="tabpanel"] :is(h3, dt) { color: var(--color-text-on-parchment); }
+    .character-sheet [role="tabpanel"] :is(small, .attribute-group, .rank-zero) { color: var(--color-text-on-parchment-muted); }
+    .character-sheet [role="tabpanel"] .character-list li { border-color: var(--color-parchment-edge); }
+    .character-sheet [role="tabpanel"] .rating { color: var(--px-gold-700); }
+    #character-attributes .rating .filled { background: var(--color-life-text-on-parchment); }
+    #character-attributes .spiritual .rating .filled { background: var(--color-will-text-on-parchment); }
+    .character-sheet [role="tabpanel"] .rating i:not(.filled) { background: var(--color-parchment-edge); }
+    .character-sheet [role="tabpanel"] .skills-toggle { color: var(--px-gold-700); text-decoration: underline; text-underline-offset: 4px; }
+    .character-sheet [role="tabpanel"] .skills-toggle:hover { color: var(--color-text-on-parchment); }
+    .character-sheet [role="tabpanel"]:focus-visible,
+    .character-sheet [role="tabpanel"] :focus-visible { outline-color: var(--color-focus-on-parchment); }
+    .character-hero {
+      padding: 16px;
+      background: var(--color-surface);
+      border: 2px solid var(--px-gold-700);
+      box-shadow: inset 0 0 0 2px var(--px-ink-950), 4px 4px 0 var(--px-ink-950);
+    }
+    .character-tabs { gap: 4px; margin-bottom: 0; border: 0; }
+    .character-tabs button { padding-inline: 8px; background: var(--color-surface); border: 2px solid var(--px-ink-600); }
+    .character-tabs button[aria-selected="true"] { color: var(--color-text-on-parchment); background: var(--color-parchment-deep); border-color: var(--color-parchment-edge); }
+    .character-sheet h3 { padding-bottom: 8px; border-bottom: 2px solid var(--color-parchment-edge); }
+    #character-attributes li {
+      margin-bottom: 4px;
+      padding: 4px 8px;
+      background: var(--color-parchment-light);
+      border: 2px solid var(--color-parchment-edge);
+      box-shadow: 2px 2px 0 var(--color-parchment-deep);
+    }
+    .character-overview { display: grid; gap: 24px; }
+    #character-attributes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
+    #character-attributes section { min-width: 0; }
+    @media (max-width: 600px) { #character-attributes { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-height: 520px) { .journey-header { height: auto; } }
+  </style>
+</head>
+<body>
+  <div class="journey-header">
+    <header class="journey-brand">
+      <div class="period-sky" aria-hidden="true"><canvas></canvas></div>
+      <img src="../../../app/public/favicon.png" alt="Henduran" width="32" height="32">
+      <h1>A Garça de Três Penas</h1>
+    </header>
+    <nav class="journey-nav" aria-label="Jornada">
+      <a href="#sumario" aria-label="Sumário">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 13h14v2H1zm1-5h3v4H2zm5-3h3v7H7zm5-4h3v11h-3z"/></svg>
+        <span aria-hidden="true">Sumário</span>
+      </a>
+      <a href="#cena" aria-label="Cena" aria-current="page">
+        <svg class="scene-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2h14v10H7v2H5v2H3v-4H1zm2 2v6h2v2h1v-2h7V4zm2 2h6v2H5z"/></svg>
+        <span aria-hidden="true">Cena</span>
+      </a>
+      <a href="#historia" aria-label="História">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1h10v2h2v4h-2v6h-2v2H1v-4h2zm2 2v8h6V3zm-2 10v1h6v-1zm4-8h3v2H7zm0 3h3v2H7z"/></svg>
+        <span aria-hidden="true">História</span>
+      </a>
+      <a href="#personagem" aria-label="Personagem">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 1h4v1h2v5h-2v2H6V7H4V2h2zm-2 9h8v1h2v2h1v2H1v-2h1v-2h2z"/></svg>
+        <span aria-hidden="true">Personagem</span>
+      </a>
+      <a href="#diario" aria-label="Diário">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 1h12v14H2v-2H0v-2h2V9H0V7h2V5H0V3h2zm3 2v10h7V3zm2 2h3v2H7zm0 4h3v2H7z"/></svg>
+        <span aria-hidden="true">Diário</span>
+      </a>
+    </nav>
+    <button class="journey-settings model-status" type="button" data-state="connected" aria-label="Configurar modelo — Conectado" popovertarget="model-preview">
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <path class="connected" d="M2 7h2v2h2v2h2V9h2V7h2V5h2v4h-2v2h-2v2H6v-2H4V9H2z"/>
+        <path class="connecting" d="M3 1h10v3h-2v2H9v4h2v2h2v3H3v-3h2v-2h2V6H5V4H3zm2 2v1h6V3zm0 9v1h6v-1z"/>
+        <path class="disconnected" d="M3 3h2v2h2v2h2V5h2V3h2v2h-2v2H9v2h2v2h2v2h-2v-2H9V9H7v2H5v2H3v-2h2V9h2V7H5V5H3z"/>
+      </svg>
+      <span aria-hidden="true">Modelo: Conectado</span>
+    </button>
+    <div id="model-preview" class="settings-preview model-preview" popover>
+      <a href="modelos.html">Configurar modelo</a>
+      <label for="model-demo-state">Simular estado do modelo</label>
+      <select id="model-demo-state">
+        <option value="connected">Conectado</option>
+        <option value="connecting">Conectando</option>
+        <option value="disconnected">Desconectado</option>
+      </select>
+    </div>
+    <button class="journey-settings" type="button" aria-label="Configurações" popovertarget="settings-preview">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M6 1h4v2h2V2h2v2h-1v2h2v4h-2v2h1v2h-2v-1h-2v2H6v-2H4v1H2v-2h1v-2H1V6h2V4H2V2h2v1h2zm0 5v4h4V6z"/></svg>
+      <span aria-hidden="true">Configurações</span>
+    </button>
+    <div id="settings-preview" class="settings-preview" popover>Configurações</div>
+    <main id="personagem" class="character-view" aria-labelledby="character-name" hidden>
+      <article class="character-sheet">
+        <div class="character-hero">
+          <div class="character-identity">
+            <div class="character-portrait" aria-hidden="true"><span>IV</span></div>
+            <div>
+              <h2 id="character-name">Ilsa de Vel</h2>
+              <p class="character-concept">Barqueira do pântano em busca do assassino do irmão</p>
+            </div>
+          </div>
+          <div class="character-tracks"></div>
+        </div>
+        <div class="character-tabs" role="tablist" aria-label="Ficha de personagem">
+          <button id="tab-overview" type="button" role="tab" aria-controls="sheet-overview" aria-selected="true">Status</button>
+          <button id="tab-beliefs" type="button" role="tab" aria-controls="sheet-beliefs" aria-selected="false" tabindex="-1">Convicções</button>
+          <button id="tab-description" type="button" role="tab" aria-controls="sheet-description" aria-selected="false" tabindex="-1">Descrição</button>
+        </div>
+        <div id="sheet-overview" role="tabpanel" aria-labelledby="tab-overview" tabindex="0">
+          <div class="character-overview">
+            <section><h3>Atributos</h3><div id="character-attributes"></div></section>
+            <section>
+              <h3>Perícias</h3>
+              <ul id="character-skills" class="character-list"></ul>
+              <div class="skills-footer">
+                <span class="skills-ornament" aria-hidden="true"><svg viewBox="0 0 24 16"><path d="M0 7h6v2H0zm6-2h2v6H6zm2-2h2v10H8zm2-2h2v14h-2zm2 2h2v10h-2zm2 2h2v6h-2zm2 2h2v2h-2zm4 0h2v2h-2z"/></svg></span>
+                <button class="skills-toggle" type="button" aria-controls="character-skills" aria-expanded="false">Mostrar todas as 22 perícias</button>
+                <span class="skills-ornament" aria-hidden="true"><svg viewBox="0 0 24 16"><path d="M0 7h6v2H0zm6-2h2v6H6zm2-2h2v10H8zm2-2h2v14h-2zm2 2h2v10h-2zm2 2h2v6h-2zm2 2h2v2h-2zm4 0h2v2h-2z"/></svg></span>
+              </div>
+            </section>
+          </div>
+        </div>
+        <div id="sheet-beliefs" role="tabpanel" aria-labelledby="tab-beliefs" tabindex="0" hidden>
+          <svg class="belief-symbols" aria-hidden="true">
+            <symbol id="belief-banner" viewBox="0 0 16 16"><path d="M2 1h12v2h-1v12l-5-3-5 3V3H2zm4 4v2H4v2h2v2h4V9h2V7h-2V5z" fill-rule="evenodd"/></symbol>
+            <symbol id="belief-star" viewBox="0 0 16 16"><path d="M7 1h2v4h2v2h4v2h-4v2H9v4H7v-4H5V9H1V7h4V5h2z"/></symbol>
+            <symbol id="belief-pillar" viewBox="0 0 16 16"><path d="M1 2h14v2H1zm2 3h10v2h-2v5H5V7H3zm-1 8h12v2H2z"/></symbol>
+            <symbol id="belief-intact" viewBox="0 0 16 16"><path d="M5 2h6v2h2v2h2v4h-2v2h-2v2H5v-2H3v-2H1V6h2V4h2zm0 2v2H3v4h2v2h6v-2h2V6h-2V4z" fill-rule="evenodd"/></symbol>
+            <symbol id="belief-cracked" viewBox="0 0 16 16"><path d="M5 2h3v4H6v4h2v4H5v-2H3v-2H1V6h2V4h2zm5 0h1v2h2v2h2v4h-2v2h-2v2h-1v-4H8V8h2z"/></symbol>
+          </svg>
+          <div class="beliefs-layout">
+            <section><h3>Objetivos</h3><ul class="belief-cards">
+              <li class="belief-card"><span class="belief-icon"><svg aria-hidden="true"><use href="#belief-banner"/></svg></span><div><small class="goal-label">Ambição</small><h4>Descobrir quem matou meu irmão e fazer justiça</h4></div></li>
+              <li class="belief-card"><span class="belief-icon"><svg aria-hidden="true"><use href="#belief-star"/></svg></span><div><small class="goal-label">Desejo</small><h4>Conseguir dinheiro para um quarto em Norilunde</h4></div></li>
+            </ul></section>
+            <section><h3>Convicções</h3><ul class="belief-cards belief-list">
+              <li class="belief-card"><span class="belief-icon"><svg aria-hidden="true"><use href="#belief-pillar"/></svg></span><div><h4>Família vem primeiro</h4><small>Pilar: a espada do irmão</small></div><span class="fractures" role="img" aria-label="0 de 2 Fraturas" title="0 de 2 Fraturas"><svg aria-hidden="true"><use href="#belief-intact"/></svg><svg aria-hidden="true"><use href="#belief-intact"/></svg></span></li>
+              <li class="belief-card"><span class="belief-icon"><svg aria-hidden="true"><use href="#belief-pillar"/></svg></span><div><h4>Nunca abandono quem me ajuda</h4><small>Pilar: Mãe Odessa, a curandeira do pântano</small></div><span class="fractures" role="img" aria-label="1 de 2 Fraturas" title="1 de 2 Fraturas"><svg class="marked" aria-hidden="true"><use href="#belief-cracked"/></svg><svg aria-hidden="true"><use href="#belief-intact"/></svg></span></li>
+              <li class="belief-card"><span class="belief-icon"><svg aria-hidden="true"><use href="#belief-pillar"/></svg></span><div><h4>O pântano ensina paciência</h4><small>Pilar: as palafitas de Vel</small></div><span class="fractures" role="img" aria-label="0 de 2 Fraturas" title="0 de 2 Fraturas"><svg aria-hidden="true"><use href="#belief-intact"/></svg><svg aria-hidden="true"><use href="#belief-intact"/></svg></span></li>
+            </ul></section>
+          </div>
+        </div>
+        <div id="sheet-description" role="tabpanel" aria-labelledby="tab-description" tabindex="0" hidden>
+          <div class="beliefs-layout">
+            <section class="description-identity">
+              <h3>Identidade</h3>
+              <ul class="belief-cards">
+                <li class="belief-card description-wide"><span class="belief-icon"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 1h6v2h2v6h-2v2H5V9H3V3h2zm-2 11h10v1h2v2H1v-2h2z"/></svg></span><div><h4>Conceito</h4><p>Barqueira do pântano em busca do assassino do irmão</p></div></li>
+                <li class="belief-card"><span class="belief-icon"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1h10v3h-2v2H9v4h2v2h2v3H3v-3h2v-2h2V6H5V4H3z"/></svg></span><div><h4>Idade</h4><p>27 anos</p></div></li>
+                <li class="belief-card"><span class="belief-icon"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 1h6v14H5zm2 2v2h2V3zm0 4v2h2V7zm0 4v2h2v-2z" fill-rule="evenodd"/></svg></span><div><h4>Altura</h4><p>Alta, braços de remadora</p></div></li>
+                <li class="belief-card"><span class="belief-icon"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 1h6v2h2v7h-2v2H9v3H7v-3H5v-2H3V3h2zm1 3v4h4V4z" fill-rule="evenodd"/></svg></span><div><h4>Origem</h4><p>Palafitas do Pântano de Vel</p></div></li>
+                <li class="belief-card description-half"><span class="belief-icon"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h8v2h2v2h2v4h-2v2h-2v2H4v-2H2v-2H0V6h2V4h2zm2 3v2H4v2h2v2h4V9h2V7h-2V5z" fill-rule="evenodd"/></svg></span><div><h4>Aparência</h4><p>Cabelo escuro preso com cordão de junco, cicatriz fina no queixo, sempre com cheiro de lodo e fumaça.</p></div></li>
+                <li class="belief-card description-half"><span class="belief-icon"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2h14v10H7v2H5v2H3v-4H1zm2 2v6h2v2h1v-2h7V4zm2 2h6v2H5z" fill-rule="evenodd"/></svg></span><div><h4>Personalidade</h4><p>Calada, teimosa, ri alto quando bebe.</p></div></li>
+              </ul>
+            </section>
+            <section>
+              <h3>História</h3>
+              <ul class="belief-cards">
+                <li class="belief-card description-wide"><span class="belief-icon"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2h6v2h2V2h6v11H9v2H7v-2H1zm2 2v7h4V6H5V4zm8 0v2H9v5h4V4z" fill-rule="evenodd"/></svg></span><div><h4>Histórico</h4><p>Nascida nas palafitas do Pântano de Vel. O irmão, sargento da guarnição de Norilunde, foi encontrado morto no rio com o selo da garça arrancado do uniforme. Ilsa vendeu a barca para pagar o enterro e partiu com a espada dele.</p></div></li>
+              </ul>
+            </section>
+          </div>
+        </div>
+      </article>
+    </main>
+  </div>
+  <script>
+    // Noite: mesma paleta, lua crescente e relevo do céu do protótipo original.
+    const sky = document.querySelector('.period-sky');
+    const canvas = sky.querySelector('canvas');
+    const ctx = canvas.getContext('2d');
+    function randomFrom(seed) {
+      return () => {
+        seed = (seed + 0x6d2b79f5) >>> 0;
+        let t = Math.imul(seed ^ (seed >>> 15), seed | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+    function drawNight() {
+      const w = canvas.width = Math.max(1, Math.ceil(sky.clientWidth / 3));
+      const h = canvas.height = Math.max(1, Math.ceil(sky.clientHeight / 3));
+      const bands = ['#0a0819', '#110d26', '#191332', '#221a40', '#2c214e'];
+      const bandHeight = Math.ceil(h / bands.length);
+      bands.forEach((color, i) => {
+        const y = i * bandHeight;
+        ctx.fillStyle = color;
+        ctx.fillRect(0, y, w, bandHeight);
+        if (!i) return;
+        ctx.fillStyle = bands[i - 1];
+        for (let x = i % 2; x < w; x += 2) ctx.fillRect(x, y, 1, 1);
+      });
+      const rand = randomFrom(1729 + w * 31 + h);
+      ctx.fillStyle = '#f2ecd4';
+      for (let i = 0; i < w * h * 0.013; i++) {
+        const x = Math.floor(rand() * w), y = Math.floor(rand() * h * 0.6);
+        ctx.fillRect(x, y, 1, 1);
+        if (rand() < 0.12) {
+          ctx.fillRect(x - 1, y, 3, 1);
+          ctx.fillRect(x, y - 1, 1, 3);
+        }
+      }
+      const cx = Math.round(w * 0.9), cy = Math.round(h * 0.28), r = Math.max(2, Math.round(h * 0.17));
+      const bx = cx + Math.ceil(r * 0.7), by = cy - Math.ceil(r * 0.3);
+      const inside = (x, y, ox, oy, radius) => (x - ox) ** 2 + (y - oy) ** 2 <= radius * radius + radius * 0.8;
+      for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) {
+        if (!inside(x, y, cx, cy, r) || inside(x, y, bx, by, r)) continue;
+        ctx.fillStyle = inside(x, y, cx - 1, cy, r - 2) && !inside(x, y, bx - 1, by, r + 1) ? '#fbf7e2' : '#e4dfc0';
+        ctx.fillRect(x, y, 1, 1);
+      }
+      function ridge(seed, base, amplitude, color) {
+        const rand = randomFrom(seed);
+        const p1 = rand() * Math.PI * 2, p2 = rand() * Math.PI * 2;
+        const k1 = 2.2 + rand(), k2 = 6 + rand() * 3;
+        ctx.fillStyle = color;
+        return Array.from({ length: w }, (_, x) => {
+          const t = x / w * Math.PI;
+          const wave = Math.sin(t * k1 + p1) * 0.65 + Math.sin(t * k2 + p2) * 0.35;
+          const top = Math.round(h - h * base - h * amplitude * (wave * 0.5 + 0.5));
+          ctx.fillRect(x, top, 1, h - top);
+          return top;
+        });
+      }
+      ridge(11, 0.12, 0.22, '#1c1636');
+      const near = ridge(23, 0.02, 0.12, '#0b0815');
+      const trees = randomFrom(41);
+      for (let x = 2; x < w - 2; x += 3 + Math.floor(trees() * 5)) {
+        if (trees() < 0.35) continue;
+        const height = 3 + Math.floor(trees() * Math.max(2, h * 0.12));
+        for (let i = 0; i < height; i++) {
+          const half = Math.floor(i * 2 / height + 0.5);
+          ctx.fillRect(x - half, near[x] - height + i, half * 2 + 1, 1);
+        }
+      }
+    }
+    if (ctx) new ResizeObserver(drawNight).observe(sky);
+
+    const modelStatus = document.querySelector('.model-status');
+    const modelDemo = document.querySelector('#model-demo-state');
+    modelDemo.addEventListener('change', () => {
+      const label = modelDemo.selectedOptions[0].textContent;
+      modelStatus.dataset.state = modelDemo.value;
+      modelStatus.setAttribute('aria-label', `Configurar modelo — ${label}`);
+      modelStatus.querySelector('span').textContent = `Modelo: ${label}`;
+    });
+
+    const characterView = document.querySelector('.character-view');
+    const attributes = ['Força', 'Agilidade', 'Vigor', 'Carisma', 'Determinação', 'Astúcia'];
+    const skills = [
+      ['Acrobacia', 1, 0], ['Arremessar', 0, 0], ['Atirar', 1, 0], ['Atletismo', 0, 1],
+      ['Cavalgar', 1, 0], ['Conhecimento Geral', 5, 1], ['Consertar', 5, 1], ['Curar', 5, 0],
+      ['Empatia Animal', 3, 1], ['Erudição', 5, 0], ['Furtividade', 1, 1], ['Intimidar', 3, 0],
+      ['Lutar', 1, 3], ['Mentir', 3, 0], ['Navegar', 5, 1], ['Ocultismo', 5, 0],
+      ['Perceber', 5, 2], ['Performance', 3, 0], ['Persuadir', 3, 1], ['Pesquisar', 5, 0],
+      ['Prestidigitação', 1, 0], ['Sobrevivência', 5, 2],
+    ];
+    function rating(value) {
+      return `<span><span class="rating" aria-hidden="true">${Array.from({length: 5}, (_, i) => `<i class="${i < value ? 'filled' : ''}"></i>`).join('')}</span><strong>${value}</strong></span>`;
+    }
+    const values = [2, 3, 3, 2, 4, 3];
+    document.querySelector('#character-attributes').innerHTML = ['Físicos', 'Espirituais'].map((group, i) =>
+      `<section aria-label="${group}"><div class="attribute-group">${group}</div><ul class="character-list ${i ? 'spiritual' : ''}">${attributes.slice(i * 3, i * 3 + 3).map((name, j) =>
+        `<li><span>${name}</span>${rating(values[i * 3 + j])}</li>`).join('')}</ul></section>`).join('');
+    const skillList = document.querySelector('#character-skills');
+    const skillsToggle = document.querySelector('.skills-toggle');
+    function renderSkills(all) {
+      skillList.innerHTML = skills.filter(([, , value]) => all || value > 0).map(([name, attr, value]) =>
+        `<li class="${value === 0 ? 'rank-zero' : ''}"><span>${name} <small>· ${attributes[attr]}</small></span>${rating(value)}</li>`).join('');
+    }
+    renderSkills(false);
+    skillsToggle.addEventListener('click', () => {
+      const all = skillsToggle.getAttribute('aria-expanded') === 'false';
+      skillsToggle.setAttribute('aria-expanded', all);
+      skillsToggle.textContent = all ? 'Mostrar só as treinadas' : 'Mostrar todas as 22 perícias';
+      renderSkills(all);
+    });
+
+    const heart = 'M1 3h2V1h3v2h2V1h3v2h2v2h1v4h-2v2h-2v2H8v2H6v-2H4v-2H2V9H0V5h1z';
+    const flame = 'M8 0h2v4h2v2h2v3h1v4h-2v2H4v-2H2V9h1V6h2v3h2V5h1z';
+    document.querySelector('.character-tracks').innerHTML = [
+      ['Vida', 'life', 6, heart], ['Vontade', 'will', 7, flame],
+    ].map(([name, kind, total, path]) => `<div><div class="track-label"><span>${name}</span><small>${total - 3}/${total}</small></div>
+      <div class="track-icons ${kind}" role="img" aria-label="${name}: 1 agravado, 2 superficiais, ${total - 3} livres de ${total}">${Array.from({length: total}, (_, i) => {
+        const cut = i === 0 ? 'M7 2h1v4h2v3H8v4H6V9H4V7h3z' : i < 3 ? 'M8 3h1v3h2v2H9v2H8V8H7V6h1z' : '';
+        return `<svg class="${i === 0 ? 'aggravated' : i < 3 ? 'superficial' : ''}" viewBox="0 0 16 16" aria-hidden="true"><path d="${path}"/><path d="${cut || (kind === 'life' ? 'M3 4h1v2H3z' : 'M8 8h1v2h1v3H7v-2h1z')}" fill="${cut ? 'var(--color-bg)' : 'var(--color-text)'}"/></svg>`;
+      }).join('')}</div></div>`).join('');
+
+    const tabs = [...document.querySelectorAll('.character-tabs [role="tab"]')];
+    function selectTab(selected) {
+      tabs.forEach(tab => {
+        tab.setAttribute('aria-selected', tab === selected);
+        tab.tabIndex = tab === selected ? 0 : -1;
+        document.getElementById(tab.getAttribute('aria-controls')).hidden = tab !== selected;
+      });
+    }
+    tabs.forEach((tab, i) => {
+      tab.addEventListener('click', () => selectTab(tab));
+      tab.addEventListener('keydown', event => {
+        const target = {ArrowLeft: tabs.at(i - 1), ArrowRight: tabs[(i + 1) % tabs.length], Home: tabs[0], End: tabs.at(-1)}[event.key];
+        if (!target) return;
+        event.preventDefault();
+        selectTab(target);
+        target.focus();
+      });
+    });
+    const links = [...document.querySelectorAll('.journey-nav a')];
+    function updateCurrent() {
+      const current = links.find(link => link.hash === (location.hash || '#cena'))
+        || links.find(link => link.hash === '#cena');
+      characterView.hidden = current.hash !== '#personagem';
+      for (const link of links) {
+        if (link === current) link.setAttribute('aria-current', 'page');
+        else link.removeAttribute('aria-current');
+      }
+    }
+    addEventListener('hashchange', updateCurrent);
+    updateCurrent();
+  </script>
+</body>
+</html>
