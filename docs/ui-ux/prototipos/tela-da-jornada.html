@@ -1581,5 +1581,678 @@ document.addEventListener("keydown", (e) => {
   document.head.appendChild(css);
 }
 
+/* ====================================================== Cartão de teste (Reserva de Dados) — protótipo aguardando aprovação (09, item 2.13), versão 3 (ícone antes de texto)
+   O Narrador PROPÕE (Atributo, Perícia, Dificuldade, motivo); o jogador Confirma ou Recusa; o MOTOR rola.
+   Recusar é CONTESTAR (rules/01, 2026-12-01): o jogador escreve o motivo; o Narrador concorda (teste dispensado, a ação acontece)
+   ou discorda (Rolar mesmo assim / Desistir da ação). Uma contestação por teste.
+   Depois da rolagem: marcar até 3 dados e pagar 1 de Vontade para rerrolar (repetível); "Aceitar o resultado" fecha o teste,
+   o cartão vira registro compacto, o teste entra no Log e o Narrador narra (lido por trechos, item 2.12).
+   Regras: rules/01-mecanica-basica.md e rules/05-vontade.md. Dados de exemplo; nada aqui é código do app. */
+IC.d10 = L(["...##...", "..#..#..", ".#....#.", "#..##..#", "#.#..#.#", ".#....#.", "..#..#..", "...##..."]);
+IC.ok = L(["........", ".......#", "......##", "#....##.", "##..##..", ".####...", "..##....", "........"]);
+IC.no = L(["#......#", ".#....#.", "..#..#..", "...##...", "...##...", "..#..#..", ".#....#.", "#......#"]);
+IC.flameL = L(["...#....", "..##....", "..###.#.", ".#####..", ".##.###.", "##...##.", "##...##.", ".#####.."]);
+LOGICON["Teste"] = IC.d10; LOGICON["Vontade"] = IC.flameL;
+const TC_DIFF = ["", "rotina", "básico", "desafiador", "difícil", "muito difícil", "proeza"];
+const TC_ATT = Object.fromEntries(ATTRS.map(([n, v, g]) => [n, { v, g }]));
+const TC_SK = Object.fromEntries(SKILLS.map(([n, a, v]) => [n, v]));
+/* Testes de exemplo com os números da ficha de Ilsa (Astúcia 3, Perceber 2, Determinação 4, Carisma 2, Mentir 0, Agilidade 3, Furtividade 1).
+   why = motivo de exemplo da contestação; yes / no = resposta curta do Narrador quando concorda / discorda. */
+const TC_TESTS = {
+  perceber: { attr: "Astúcia", skill: "Perceber", diff: 3, short: "Ouvir os homens de capa cinzenta",
+    motive: "Ouvir o que os homens de capa cinzenta dizem, apesar da chuva e do burburinho do salão.",
+    player: "Finjo reler a carta, mas fico de ouvido na mesa dos homens de capa cinzenta.",
+    narr: ["Os dois homens falam baixo, inclinados sobre a mesa do fundo. Entre a chuva no telhado e o burburinho do salão, só chegam pedaços: o nome de um barco, talvez, e algo que soa como garça."],
+    why: "Ilsa escolheu a mesa ao lado da deles justamente para ouvir; eles nem sabem quem ela é.",
+    yes: "Justo: na mesa ao lado e sem ser notada, Ilsa ouve sem esforço.",
+    no: "Mesmo na mesa ao lado, eles falam baixo de propósito e a chuva cobre as vozes. Ouvir tudo não é garantido.",
+    pass: ["Você vira a página devagar. No reflexo da vidraça molhada, os dois homens se inclinam um para o outro.", "Capa: \"A garça voltou a voar. Se a irmã abrir a boca, é no Porto Velho que a gente resolve.\"", "O mais alto bate dois dedos na mesa e os dois se calam ao mesmo tempo. Porto Velho. E eles sabem quem você é."],
+    extra: "Antes de se calar, o mais alto puxa a manga, e você vê no pulso dele a tatuagem de uma pena.",
+    fail: ["A chuva engrossa no telhado e engole as vozes. Você pega só o tilintar de moedas e uma risada curta.", "Quando ergue os olhos da carta, o mais alto dos homens de capa cinzenta está olhando direto para você."],
+    quit: "Ilsa desiste de escutar e guarda a carta." },
+  determinacao: { attr: "Determinação", skill: null, diff: 2, short: "Sustentar o olhar",
+    motive: "Não desviar o olhar quando o homem de capa cinzenta encara Ilsa do outro lado do salão.",
+    player: "Encaro de volta o homem de capa cinzenta. Não vou baixar os olhos.",
+    narr: ["O mais alto dos dois homens de capa cinzenta não pisca. Ele apoia o queixo na mão e sorri devagar, como quem mede o preço de uma mercadoria.", "O salão parece ficar mais quieto à sua volta."],
+    why: "Ilsa encarou o pântano e a morte do irmão; um olhar de taverna não a assusta.",
+    yes: "Faz sentido para Ilsa: ela sustenta o olhar.", no: "O homem é perigoso e sabe disso; manter o olhar dele custa algo, mesmo para Ilsa.",
+    pass: ["Você sustenta o olhar. Depois de um longo momento, é ele quem desvia, fingindo interesse na cerveja que não toca."],
+    fail: ["Você desvia primeiro, sem querer. Do canto do olho, vê o sorriso dele se alargar."] },
+  mentir: { attr: "Carisma", skill: "Mentir", diff: 2, short: "Enganar Osvaldo",
+    motive: "Convencer Osvaldo de que a carta é só uma dívida antiga do irmão.",
+    player: "Dobro a carta e digo a Osvaldo que é só uma dívida antiga do meu irmão.",
+    narr: ["Osvaldo para de limpar o copo e olha para o selo de cera negra na sua mão.", "Osvaldo: \"Dívida, é? Dívida não vem com selo de garça, moça.\""],
+    why: "Osvaldo não se importa de verdade; ele só quer que eu pague o caldo.",
+    yes: "Justo: Osvaldo só quer o dinheiro do caldo.", no: "Osvaldo já viu o selo e desconfiou; convencê-lo agora pede um teste.",
+    pass: ["Osvaldo: \"Hum. Seu irmão sempre foi mau pagador.\" *Ele volta ao copo, satisfeito com a própria piada.*"],
+    fail: ["Osvaldo: \"Sei.\" *Ele não insiste, mas os olhos dele vão do selo para a mesa do fundo e voltam.*"] },
+  furtividade: { attr: "Agilidade", skill: "Furtividade", diff: 2, short: "Sair sem ser notada",
+    motive: "Sair pela porta dos fundos sem que os homens de capa cinzenta percebam.",
+    player: "Espero o taberneiro passar com a bandeja e saio pela porta dos fundos.",
+    narr: ["A porta dos fundos fica a dez passos, depois da pilha de barris. Os dois homens de capa cinzenta estão sentados de frente para ela."],
+    why: "O taberneiro passa com a bandeja bem na frente deles; ninguém olha para a porta.",
+    yes: "Justo: com o taberneiro na frente, ninguém vê Ilsa sair.", no: "Eles estão de frente para a porta e atentos a ela; a bandeja ajuda, mas não basta.",
+    pass: ["Você passa colada aos barris, e a porta dos fundos se fecha atrás de você sem um rangido. Lá fora, só a chuva."],
+    fail: ["O trinco range alto. Atrás de você, uma cadeira arrasta no chão."] },
+};
+/* cenários do painel Protótipo: teste, dano de exemplo (DMG) e dados fixos para a demonstração ser reproduzível */
+const TC_SCN = {
+  pericia: { k: "perceber", dmg: 1, roll: [8, 3, 10, 2, 4], q: [7, 1, 10, 6, 9, 2] },
+  atributo: { k: "determinacao", dmg: 1, roll: [9, 6, 2, 7], q: [5, 8, 3] },
+  penal: { k: "perceber", dmg: 3, roll: [9, 4, 2], q: [6, 8, 1, 7] },
+  minimo: { k: "mentir", dmg: 3, roll: [4], q: [9] },
+  par: { k: "perceber", dmg: 1, roll: [10, 6, 10, 3, 1], q: [7, 5, 2] },
+  falha: { k: "perceber", dmg: 1, roll: [8, 3, 10, 2, 4], q: [7, 1, 10, 6, 9, 2] },
+  cheia: { k: "perceber", dmg: 3, roll: [9, 4, 2], q: [6, 8, 1, 7] },
+  agravada: { k: "furtividade", dmg: 4, roll: [5, 7], q: [] },
+};
+DMG[5] = { v: [1, 2], w: [1, 2] }; /* trilha "viva" do protótipo: a rerrolagem escreve aqui e a Ficha acompanha */
+S.test = null; S.testDone = []; S.tcAgree = false;
+ /* próxima análise do Narrador: concorda? */
+const tcMotion = () => !matchMedia("(prefers-reduced-motion: reduce)").matches;
+const tcPl = (n, s, p) => `${n} ${n === 1 ? s : p}`;
+const tcQ = (s) => `“${esc2(s)}”`;
+function tcWill() { const [agr, sup] = DMG[S.dmg].w; return { agr, sup, max: 7, free: 7 - agr - sup }; }
+/* Penalidade de Vontade (rules/05): trilha toda agravada = −2 em todas as rolagens, NO LUGAR da penalidade Espiritual (não soma);
+   só cheia = −2 em rolagens de Atributo Espiritual. Mínimo de 1 dado. */
+function tcPool(t) {
+  const a = TC_ATT[t.attr], sk = t.skill ? TC_SK[t.skill] : null, base = a.v + (sk || 0), w = tcWill();
+  let pen = 0, why = "";
+  if (w.agr === w.max) { pen = 2; why = "Vontade toda agravada: −2 em todas as rolagens"; }
+  else if (w.free === 0 && a.g === "esp") { pen = 2; why = "Vontade cheia: −2 em Atributo Espiritual"; }
+  const raw = base - pen;
+  return { a, sk, base, pen, why: raw < 1 ? `${why}; nenhuma penalidade reduz a Reserva abaixo de 1 dado` : why, raw, n: Math.max(1, raw), floor: raw < 1 };
+}
+function tcTally(d) {
+  const s = d.filter((x) => x.v >= 6).length, tensAt = d.map((x, i) => (x.v === 10 ? i : -1)).filter((i) => i >= 0);
+  const pairs = Math.floor(tensAt.length / 2), pairIdx = new Set(tensAt.slice(0, pairs * 2));
+  return { s, pairs, pairIdx, total: s + pairs };
+}
+const tcPoolText = (t) => `${t.attr}${t.skill ? ` + ${t.skill}` : ""}`;
+let tcSeed = seeded(4242);
+function tcNext(t) { return t.q.length ? t.q.shift() : 1 + Math.floor(tcSeed() * 10); }
+
+/* --------------------------------------------- partes do cartão (v3: ícone antes de texto; estado no canto superior direito, ações embaixo à direita) */
+IC.lock = L(["..####..", ".#....#.", ".#....#.", "########", "#......#", "#..##..#", "#..##..#", "########"]);
+IC.d10off = L(["#..##...", ".##..#..", ".##...#.", "#..##..#", "#.#.##.#", ".#...##.", "..#..##.", "...##..#"]);
+IC.target = L(["..####..", ".#....#.", "#..##..#", "#.#..#.#", "#.#..#.#", "#..##..#", ".#....#.", "..####.."]);
+IC.talk = L(["########", "#......#", "#......#", "#......#", "########", "..##....", ".##.....", "#......."]);
+/* chama de Vontade da Ficha: custo da rerrolagem (livre = 1 de Vontade; brasa = Romper Limite) */
+const tcFlame = (state) => `<span class="tc-flame ${state}" aria-hidden="true">${cellIcon("w", state === "brk" || state === "off" ? "agr" : "full")}</span>`;
+/* penalidade: só "−2" junto à Reserva; o motivo fica na dica (foco ou mouse) e no texto acessível */
+function tcPenChip(p) { return p.pen ? ` <span class="tc-pen" tabindex="0" data-tip="${esc2(p.why)}">−${p.pen}<span class="sr"> (${esc2(p.why)})</span></span>` : ""; }
+function tcFacts(t) {
+  const p = tcPool(t), dl = `Dificuldade ${t.diff} · ${TC_DIFF[Math.min(6, t.diff)]}`;
+  return `<p class="tc-facts"><span>${t.attr} ${p.a.v}${t.skill ? ` + ${t.skill} ${p.sk}` : ""}${tcPenChip(p)} = <span class="tc-n" role="img" aria-label="Reserva: ${tcPl(p.n, "dado", "dados")}${p.floor ? " (mínimo)" : ""}" data-tip="Reserva: ${tcPl(p.n, "dado", "dados")}${p.floor ? " (mínimo)" : ""}" tabindex="0">${IC.d10}<b>${p.n}</b></span></span>
+    <span class="tc-n" role="img" aria-label="${dl}" data-tip="${dl}" tabindex="0">${IC.target}<b>${t.diff}</b> <small class="tc-scale" aria-hidden="true">${TC_DIFF[Math.min(6, t.diff)]}</small></span></p>`;
+}
+/* cabeçalho: rótulo à esquerda; estado/resultado no canto direito */
+function tcHead(label, corner = "") { return `<div class="tc-head"><span class="tc-ico" aria-hidden="true">${IC.d10}</span><h3 class="tc-eb" id="tc-h">${label}</h3>${corner ? `<span class="tc-corner">${corner}</span>` : ""}</div>`; }
+function tcBadge(kind, label, extra = "") { /* ícone de estado: forma + cor + nome acessível + dica focável */
+  const ic = { pass: IC.ok, fail: IC.no, kept: IC.lock, skip: IC.d10off, quit: IC.back }[kind];
+  return `${extra}<span class="tc-badge ${kind}" role="img" tabindex="0" aria-label="${esc2(label)}" data-tip="${esc2(label)}">${ic}</span>`;
+}
+function tcContest(t) { /* o que já foi dito na contestação: ícone de quem fala, texto entre aspas */
+  if (!t.why) return "";
+  return `<div class="tc-talk"><p><span class="tc-who me" aria-hidden="true">${IC.talk}</span><span class="sr">Seu motivo: </span>${tcQ(t.why)}</p>${t.reply ? `<p><span class="tc-who nar" aria-hidden="true">${IC.quill}</span><span class="sr">Narrador: </span>${tcQ(t.reply)}</p>` : ""}</div>`;
+}
+const tcActs = (html) => `<div class="tc-acts">${html}</div>`;
+function tcProposal(t) {
+  const disc = t.stage === "discorda";
+  return `<section class="tcard" id="tcard" tabindex="-1" aria-labelledby="tc-h" aria-describedby="tc-mot">
+    ${tcHead(t.short + tcInfo(t), disc ? tcBadge("kept", "O Narrador manteve o teste") : "")}
+    <p class="sr" id="tc-mot">${t.motive}</p>${tcFacts(t)}${tcContest(t)}
+    ${tcActs(disc
+      ? `<button class="btn primary" data-tc="ok">${IC.d10}<span>Rolar mesmo assim</span></button><button class="btn ghost" data-tc="quit">Desistir da ação</button>`
+      : `<button class="btn primary" data-tc="ok">${IC.d10}<span>Confirmar e rolar</span></button><button class="btn ghost" data-tc="no">Recusar</button>`)}</section>`;
+}
+function tcWriting(t) {
+  return `<section class="tcard" id="tcard" tabindex="-1" aria-labelledby="tc-h">
+    ${tcHead("Recusar o teste")}<p class="tc-mot sm">${t.motive}</p>
+    <form class="tc-why" data-tcform="why"><input id="tc-why-in" maxlength="200" autocomplete="off" value="${esc2(t.draft || "")}" placeholder="Por que não precisa de teste?" aria-label="Por que não precisa de teste? O Narrador vai avaliar." aria-invalid="${!!t.err}" aria-describedby="tc-why-err">
+      <small class="tc-err" id="tc-why-err">${t.err ? "Escreva o motivo." : ""}</small>
+      ${tcActs(`<button class="btn primary" type="submit">Enviar</button><button class="btn ghost" type="button" data-tc="back">Voltar</button>`)}</form></section>`;
+}
+function tcThinking(t) {
+  return `<section class="tcard" id="tcard" tabindex="-1" aria-labelledby="tc-h" aria-busy="true">
+    ${tcHead("Recusar o teste")}<p class="tc-mot sm">${t.motive}</p>${tcContest(t)}
+    <div class="tc-think" role="status" aria-label="O Narrador está analisando o seu motivo"><div class="rv-quill" aria-hidden="true"><span class="qink"></span><span class="qq">${IC.quill}</span></div></div></section>`;
+}
+function tcDie(d, i, t, r, mode) {
+  const ok = d.v >= 6, pair = r.pairIdx.has(i), sel = (t.sel || []).includes(i), rolling = t.rolling && t.rolling.includes(i);
+  const lab = `Dado ${i + 1}: ${d.v}, ${ok ? "Sucesso" : "não conta"}${pair ? ", par de 10" : ""}${d.prev != null ? `, rerrolado (era ${d.prev})` : ""}`;
+  const tag = rolling ? "" : sel ? "marcado" : pair ? "par" : d.prev != null ? "novo" : "";
+  const cls = `tc-die ${rolling ? "roll" : ok ? "ok" : "bad"} ${d.v === 10 && !rolling ? "ten" : ""} ${d.prev != null ? "re" : ""}`;
+  const val = `<span class="tc-dv">${rolling ? 1 + Math.floor(Math.random() * 10) : d.v}</span>`;
+  const tagH = `<small class="tc-tag ${pair && !sel ? "par" : ""}" aria-hidden="true">${tag}</small>`;
+  if (mode === "pick" && !rolling) {
+    const full = t.sel.length >= 3 && !sel;
+    return `<span class="tc-dw"><button class="${cls}" data-tc="pick" data-i="${i}" aria-pressed="${sel}" ${full ? 'aria-disabled="true"' : ""} aria-label="${lab}">${val}</button>${tagH}</span>`;
+  }
+  return `<span class="tc-dw"><span class="${cls}" role="img" aria-label="${rolling ? `Dado ${i + 1}: rolando` : lab}">${val}</span>${tagH}</span>`;
+}
+/* Rerrolar: ícone ↻ + "Rerrolar" (+ quantos marcados) + UMA chama de Vontade como custo. Sem trilha, sem "1 de Vontade".
+   aria-disabled (e não disabled) para o botão continuar focável e a dica explicar o motivo. */
+function tcReroll(t) {
+  const w = tcWill(), n = t.sel.length, busy = !!t.rolling;
+  if (w.agr === w.max) { const why = "Rerrolar indisponível: Vontade toda agravada, não é possível Romper Limite"; return `<button class="btn tc-rrb" data-tc="rr" aria-disabled="true" aria-label="${why}" data-tip="${why}">${IC.regen}<span>Rerrolar</span>${tcFlame("off")}</button>`; }
+  const brk = w.free === 0, off = !n || busy;
+  const tip = off ? "Marque até 3 dados para rerrolar" : brk ? `Romper Limite: rerrola ${tcPl(n, "dado", "dados")}; 1 ponto superficial de Vontade vira agravado` : `Rerrola ${tcPl(n, "dado marcado", "dados marcados")}; custa 1 de Vontade`;
+  const name = brk ? `Romper Limite: rerrolar os dados marcados${n ? ` (${n})` : ""}, 1 ponto superficial de Vontade vira agravado` : `Rerrolar os dados marcados${n ? ` (${n})` : ""}, custa 1 de Vontade`;
+  return `<button class="btn tc-rrb ${brk ? "danger" : ""}" data-tc="rr" ${off ? 'aria-disabled="true"' : ""} aria-label="${name}" data-tip="${tip}">${IC.regen}<span>Rerrolar${n ? ` ${n}` : ""}</span>${tcFlame(brk ? "brk" : "full")}</button>`;
+}
+function tcHist(t) {
+  if (!t.hist.length) return "";
+  return `<p class="tc-hist">${t.hist.map((h, k) => `Rerrolagem ${k + 1}: ${h.ch.map(([a, b]) => `${a} → ${b}`).join(", ")} · ${h.cost}`).join(" · ")}</p>`;
+}
+function tcSrSum(t, r) { const pass = r.total >= t.diff, ex = r.total - t.diff; return `${pass ? "Passou" : "Falhou"}: ${tcPl(r.total, "Sucesso", "Sucessos")} de ${t.diff}${ex > 0 ? `, ${ex} acima da Dificuldade` : ""}${r.pairs ? `, com ${tcPl(r.pairs, "par", "pares")} de 10` : ""}`; }
+/* veredito no canto: ícone com forma e cor + placar discreto "2/3" (decide se vale rerrolar) */
+function tcVerdict(t, r, sm) {
+  const pass = r.total >= t.diff;
+  return tcBadge(pass ? "pass" : "fail", tcSrSum(t, r), `<span class="tc-sc ${sm ? "sm" : ""}" aria-hidden="true">${r.total}/${t.diff}</span>`);
+}
+function tcResult(t) {
+  const r = tcTally(t.dice), w = tcWill(), canPick = w.agr < w.max && !t.rolling;
+  return `<section class="tcard" id="tcard" tabindex="-1" aria-labelledby="tc-h" ${t.rolling ? 'aria-busy="true"' : ""}>
+    ${tcHead(t.short, t.rolling ? "" : tcVerdict(t, r))}
+    <span class="tc-dice" id="tc-dice" role="group" tabindex="-1" aria-label="${canPick ? "Dados. Marque até 3 para rerrolar" : "Dados"}">${t.dice.map((d, i) => tcDie(d, i, t, r, canPick ? "pick" : "")).join("")}</span>
+    ${tcActs(`<button class="btn primary" data-tc="accept" ${t.rolling ? "disabled" : ""}>Aceitar o resultado</button>${tcReroll(t)}`)}</section>`;
+}
+function tcRolling(t) {
+  return `<section class="tcard" id="tcard" tabindex="-1" aria-labelledby="tc-h" aria-busy="true">
+    ${tcHead(t.short)}
+    <span class="tc-dice" role="img" aria-label="Rolando ${tcPl(t.n, "dado", "dados")}">${Array.from({ length: t.n }, () => `<span class="tc-dw"><span class="tc-die roll" aria-hidden="true"><span class="tc-dv">${1 + Math.floor(tcSeed() * 10)}</span></span><small class="tc-tag"></small></span>`).join("")}</span>
+    ${tcActs(`<button class="btn primary" disabled>Aceitar o resultado</button>`)}</section>`;
+}
+
+/* --------------------------------------------- ações */
+function tcSay(text) { const r = $("#tclive"); r.textContent = ""; setTimeout(() => { r.textContent = text; }, 120); }
+function tcFocus(sel) { setTimeout(() => { const el = $(sel); if (el) el.focus({ preventScroll: !!el.closest("#tcard") }); }, 0); }
+function tcClean() { clearInterval(S._tcT); S._tcT = null; clearTimeout(S._tcA); S._tcA = null; }
+function tcSetup(scn, o = {}) {
+  tcClean(); clearInterval(S._timer); clearInterval(S._rvT); S._timer = null; S.streaming = false; S.rvTyp = null;
+  if (S.dbt.status === "aberta") { S.dbt.status = "respondida"; S.dbt.ans = "sentada à mesa"; S.dbt.by = "jogador"; } S.dbt.show = false;
+  if (S.state !== "cena") { S.state = "cena"; }
+  S.center = "cena"; S.viewing = null; $("#game").dataset.side = "centro";
+  const c = TC_SCN[scn], T = TC_TESTS[c.k];
+  DMG[5] = { v: DMG[S.dmg === 5 ? 5 : S.dmg].v.slice(), w: DMG[c.dmg].w.slice() }; S.dmg = 5;
+  const list = openScene().msgs;
+  for (let i = list.length - 1; i >= 0; i--) if (list[i].tc) list.splice(i, 1);
+  list.forEach((x) => { if (x.gated) x.settled = true; });
+  S.testDone = S.testDone.filter((t) => list.includes(t.msg)); S.log = S.log.filter((e) => !e.tc);
+  list.push({ r: "p", t: [T.player], tc: 1 });
+  S.test = { ...T, why0: T.why, why: null, reply: null, id: (S._tcId = (S._tcId || 0) + 1), scn, stage: "proposta", dice: [], sel: [], hist: [], q: c.q.slice(), roll: c.roll.slice(), shown: false, msg: null };
+  if (o.reading) { rvStartDemo(list, [...T.narr, ...(o.more || [])]); list.at(-1).tc = 1; S.test.msg = list.at(-1); }
+  else { const m = { r: "n", t: T.narr.slice(), tc: 1 }; list.push(m); S.test.msg = m; }
+  return S.test;
+}
+function tcRollNow(t) {
+  const p = tcPool(t); t.n = p.n; t.pen = p.pen; t.penWhy = p.why;
+  const vals = t.roll.length >= p.n ? t.roll.slice(0, p.n) : [...t.roll, ...Array.from({ length: p.n - t.roll.length }, () => tcNext(t))];
+  t.dice = vals.map((v) => ({ v })); t.stage = "resultado"; t.sel = []; t.rolling = null;
+}
+function tcAnnounce(t, pre = "Resultado do teste") { const r = tcTally(t.dice); tcSay(`${pre}: ${tcSrSum(t, r)}. Dados: ${t.dice.map((d) => d.v).join(", ")}.`); }
+function tcConfirm() {
+  const t = S.test; if (!t || (t.stage !== "proposta" && t.stage !== "discorda")) return;
+  const p = tcPool(t); t.n = p.n;
+  const finish = () => { tcClean(); tcRollNow(t); renderStage(); tcAnnounce(t); tcFocus("#tc-dice"); };
+  if (!tcMotion()) return finish();
+  t.stage = "rolando"; renderStage(); tcFocus("#tcard");
+  let k = 0; S._tcT = setInterval(() => { document.querySelectorAll("#tcard .tc-die.roll .tc-dv").forEach((e) => { e.textContent = 1 + Math.floor(Math.random() * 10); }); if (++k >= 12) finish(); }, 80);
+}
+/* Recusar = contestar: abre o campo do motivo no cartão (só se ainda não contestou) */
+function tcRefuse() { const t = S.test; if (!t || t.stage !== "proposta" || t.why) return; t.stage = "escrevendo"; t.err = false; renderStage(); tcFocus("#tc-why-in"); }
+function tcBack() { const t = S.test; if (!t) return; t.stage = "proposta"; t.err = false; renderStage(); tcFocus("#tcard"); }
+function tcSendWhy(text) {
+  const t = S.test; if (!t || t.stage !== "escrevendo") return;
+  const v = (text || "").trim(); t.draft = text;
+  if (!v) { t.err = true; renderStage(); tcSay("Escreva o motivo para recusar."); tcFocus("#tc-why-in"); return; }
+  t.why = v; t.err = false; t.stage = "analisando"; renderStage(); tcFocus("#tcard"); tcSay("O Narrador está analisando o seu motivo.");
+  S._tcA = setTimeout(() => tcVerdictN(S.tcAgree), tcMotion() ? 2400 : 600);
+}
+function tcVerdictN(agree) {
+  const t = S.test; if (!t || t.stage !== "analisando") return; tcClean();
+  if (agree) {
+    t.reply = t.yes; t.stage = "dispensado"; S.testDone.push(t); S.test = null;
+    S.log.push({ scene: openScene().n, at: nowLabel(), k: "Teste", t: `Teste dispensado: ${t.why}`, tc: 1 });
+    const list = openScene().msgs; rvStartDemo(list, t.pass); list.at(-1).tc = 1;
+    tcSay(`O Narrador concordou: teste dispensado. ${t.reply}`); tcFocus(`#tcrec-${t.id}`);
+  } else {
+    t.reply = t.no; t.stage = "discorda"; renderStage(); tcSay(`O Narrador manteve o teste: ${t.reply} Você pode rolar mesmo assim ou desistir da ação.`); tcFocus("#tcard");
+  }
+}
+function tcQuit() {
+  const t = S.test; if (!t || t.stage !== "discorda") return; tcClean();
+  t.stage = "desistiu"; S.testDone.push(t); S.test = null;
+  S.log.push({ scene: openScene().n, at: nowLabel(), k: "Teste", t: `Ação desistida: ${t.short} · sem rolagem`, tc: 1 });
+  renderStage(); tcSay("Você desistiu da ação. Nada foi rolado."); tcFocus("#ta");
+}
+function tcPick(i) {
+  const t = S.test; if (!t || t.rolling) return;
+  const k = t.sel.indexOf(i);
+  if (k >= 0) t.sel.splice(k, 1);
+  else if (t.sel.length >= 3) { tcSay("Você já marcou 3 dados. Desmarque um para trocar."); return; }
+  else t.sel.push(i);
+  renderStage(); tcSay(`${tcPl(t.sel.length, "dado marcado", "dados marcados")} para rerrolar.`); tcFocus(`#tcard [data-tc="pick"][data-i="${i}"]`);
+}
+function tcPay() {
+  const w = DMG[5].w, free = 7 - w[0] - w[1];
+  if (free > 0) { w[1]++; return "1 de Vontade (superficial)"; }
+  w[1]--; w[0]++; return "Romper Limite: 1 superficial virou agravado";
+}
+function tcApplyReroll(t, idx) {
+  const cost = tcPay();
+  const ch = idx.map((i) => { const old = t.dice[i].v, nv = tcNext(t); t.dice[i] = { v: nv, prev: old }; return [old, nv]; });
+  t.hist.push({ ch, cost }); t.sel = []; t.rolling = null;
+  S.log.push({ scene: openScene().n, at: nowLabel(), k: "Vontade", t: `${cost.startsWith("Romper") ? cost : "1 ponto superficial"} · rerrolagem no teste ${t.short}`, tc: 1 });
+  return { ch, cost };
+}
+function tcRerollNow() {
+  const t = S.test; if (!t || !t.sel.length || t.rolling) return;
+  const w = tcWill(); if (w.agr === w.max) return;
+  const idx = t.sel.slice().sort((a, b) => a - b);
+  const apply = () => { tcClean(); const { ch, cost } = tcApplyReroll(t, idx); render(); tcAnnounce(t, `Rerrolagem: ${ch.map(([a, b]) => `${a} virou ${b}`).join(", ")}. ${cost}. Agora`); tcFocus("#tc-dice"); };
+  if (!tcMotion()) return apply();
+  t.rolling = idx; renderStage();
+  let k = 0; S._tcT = setInterval(() => { document.querySelectorAll("#tcard .tc-die.roll .tc-dv").forEach((e) => { e.textContent = 1 + Math.floor(Math.random() * 10); }); if (++k >= 7) apply(); }, 80);
+}
+function tcAccept() {
+  const t = S.test; if (!t || t.stage !== "resultado" || t.rolling) return; tcClean();
+  const r = tcTally(t.dice), pass = r.total >= t.diff, ex = r.total - t.diff;
+  t.stage = "feito"; S.testDone.push(t); S.test = null;
+  S.log.push({ scene: openScene().n, at: nowLabel(), k: "Teste", tc: 1,
+    t: `${t.short} · ${tcPoolText(t)}, ${tcPl(t.n, "dado", "dados")} · Dificuldade ${t.diff} · ${tcPl(r.total, "Sucesso", "Sucessos")} (${t.dice.map((d) => d.v).join(", ")}) · ${pass ? "passou" : "falhou"}${t.hist.length ? ` · ${tcPl(t.hist.length, "rerrolagem", "rerrolagens")}` : ""}${t.why ? " · contestado, rolou mesmo assim" : ""}` });
+  const txt = pass ? [...t.pass, ...(ex > 0 && t.extra ? [t.extra] : [])] : t.fail;
+  const list = openScene().msgs; rvStartDemo(list, txt); list.at(-1).tc = 1;
+  tcSay(`Resultado aceito: ${pass ? "passou" : "falhou"}. O Narrador vai narrar.`); tcFocus(`#tcrec-${t.id}`);
+}
+
+/* --------------------------------------------- desenho: o cartão entra abaixo da mensagem do Narrador que propôs o teste,
+   só depois que ela foi lida inteira (item 2.12); enquanto o teste está aberto, o campo de escrita fica bloqueado */
+const TC_PH = { proposta: "Confirme ou recuse o teste…", escrevendo: "Escreva o motivo no cartão do teste…", analisando: "O Narrador está analisando…", discorda: "Role mesmo assim ou desista da ação…", rolando: "O motor está rolando os dados…", resultado: "Aceite o resultado ou rerrole…" };
+/* v5: na mensagem do Narrador fica só o ponto do teste ("Entrar no teste" ou o registro com "Ver teste");
+   o teste abre num Popup (diálogo modal). Sair fecha sem decidir. */
+S.tcOpen = false; S.tcView = null;
+{
+  const base = renderStage;
+  renderStage = function () {
+    base();
+    if (!S.test && !S.tcView) S.tcOpen = false;
+    const layerTc = $("#layer .tc-dlg");
+    const inScene = S.state === "cena" && S.center === "cena" && S.viewing == null;
+    const lg = inScene && $("#mainlog");
+    if (!lg) { if (layerTc) $("#layer").innerHTML = ""; return; }
+    const list = openScene().msgs, arts = lg.querySelectorAll(":scope > article.msg:not(.cont)");
+    const at = (m) => arts[list.indexOf(m)];
+    S.testDone.forEach((t) => { const a = at(t.msg); if (a) a.insertAdjacentHTML("beforeend", tcRecInline(t)); });
+    const last = S.testDone.at(-1);
+    if (!S.test && last && last.stage === "desistiu" && list.at(-1) === last.msg) { const ta = $("#ta"); if (ta && !ta.disabled) ta.placeholder = "O que Ilsa faz em vez disso?"; }
+    const t = S.test, ready = t && !rvPending();
+    if (ready) {
+      const a = at(t.msg);
+      if (a) {
+        a.insertAdjacentHTML("beforeend", tcEntry(t));
+        if (t.stage === "rolando" || t.stage === "resultado") a.querySelector('[data-act="regen"]')?.remove(); /* rolado é fato */
+        const ta = $("#ta"); if (ta) { ta.disabled = true; ta.value = ""; ta.placeholder = "Entre no teste para continuar…"; ta.closest(".field")?.classList.add("off"); }
+        $('#stage [data-act="send"]')?.setAttribute("disabled", "");
+        const hh = $("#fhint"); if (hh) hh.textContent = "Libera quando o teste terminar · o Aduran segue aberto";
+        lg.scrollTop = lg.scrollHeight;
+        if (!t.shown) { t.shown = true; if (!S.tcOpen) tcFocus("#tc-entry"); }
+      }
+    }
+    const open = (S.tcOpen && ready) || S.tcView;
+    if (!open) { if (layerTc) $("#layer").innerHTML = ""; return; }
+    const inner = S.tcView ? tcReadView(S.tcView) : tcView(t);
+    $("#layer").innerHTML = `<div class="dlg-back tc-back"><div class="dlg tc-dlg v6" role="dialog" aria-modal="true" aria-labelledby="tc-h">${tcX(t)}${inner}</div></div>`;
+  };
+}
+document.addEventListener("submit", (e) => { const f = e.target.closest("[data-tcform]"); if (!f) return; e.preventDefault(); e.stopPropagation(); tcSendWhy(f.querySelector("input").value); }, true);
+document.addEventListener("input", (e) => { if (e.target.id === "tc-why-in" && S.test) S.test.draft = e.target.value; });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && e.target.id === "tc-why-in") { e.stopPropagation(); tcBack(); } }, true);
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-tc],[data-tcp]"); if (!b) return;
+  if (b.type === "submit" && b.closest("[data-tcform]")) return; /* o Enviar do motivo vai pelo submit */
+  e.stopPropagation(); e.preventDefault();
+  const a = b.dataset.tc;
+  if (a === "ok") tcConfirm();
+  else if (a === "no") tcRefuse();
+  else if (a === "back") tcBack();
+  else if (a === "quit") tcQuit();
+  else if (a === "pick") tcPick(Number(b.dataset.i));
+  else if (a === "rr") tcRerollNow();
+  else if (a === "accept") tcAccept();
+  const p = b.dataset.tcp; if (!p) return;
+  if (p === "agree" || p === "disagree") { S.tcAgree = p === "agree"; tcPanelSync(); return; }
+  if (p === "leitura") { tcSetup("pericia", { reading: true, more: ["O mais baixo dos dois ri de alguma coisa e olha de relance para a sua mesa."] }); render(); return; }
+  if (["pericia", "atributo", "penal", "minimo"].includes(p)) { tcSetup(p); render(); return; }
+  if (p === "rolando") { const t = tcSetup("pericia"); t.n = tcPool(t).n; t.stage = "rolando"; t.shown = true; render(); return; }
+  if (["par", "falha", "cheia", "agravada"].includes(p)) { const t = tcSetup(p); tcRollNow(t); t.shown = true; render(); tcAnnounce(t); tcFocus("#tc-dice"); return; }
+  if (p === "escrevendo") { const t = tcSetup("pericia"); t.shown = true; render(); tcRefuse(); return; }
+  if (p === "analisando") { const t = tcSetup("pericia"); t.shown = true; t.why = t.why0; t.stage = "analisando"; render(); return; }
+  if (p === "concorda" || p === "discorda") { const t = tcSetup("pericia"); t.shown = true; t.why = t.why0; t.stage = "analisando"; render(); tcVerdictN(p === "concorda"); return; }
+  if (p === "desistiu") { const t = tcSetup("pericia"); t.shown = true; t.why = t.why0; t.stage = "analisando"; render(); tcVerdictN(false); tcQuit(); return; }
+  if (p === "feito") { const t = tcSetup("falha"); tcRollNow(t); t.shown = true; tcApplyReroll(t, [1, 3, 4]); render(); tcAccept(); return; }
+}, true);
+/* setas esquerda/direita andam entre os dados marcáveis */
+document.addEventListener("keydown", (e) => {
+  const d = e.target.closest && e.target.closest('#tcard [data-tc="pick"]'); if (!d || (e.key !== "ArrowRight" && e.key !== "ArrowLeft")) return;
+  const all = [...document.querySelectorAll('#tcard [data-tc="pick"]')], i = all.indexOf(d), n = all[(i + (e.key === "ArrowRight" ? 1 : all.length - 1)) % all.length];
+  e.preventDefault(); n.focus();
+});
+function tcPanelSync() { document.querySelectorAll("[data-tcp=agree],[data-tcp=disagree]").forEach((x) => x.setAttribute("aria-pressed", String((x.dataset.tcp === "agree") === S.tcAgree))); }
+{
+  const box = $("#protobox"), tp = document.createElement("span");
+  tp.innerHTML = `Teste (Reserva de Dados) <span class="seg"><button data-tcp="pericia">Proposta: com Perícia</button><button data-tcp="atributo">Só Atributo</button><button data-tcp="penal">Com penalidade</button><button data-tcp="minimo">Penalidade até o mínimo</button><button data-tcp="leitura">Chega na leitura por trechos</button></span>
+    <span class="seg"><button data-tcp="rolando">Rolando (parado)</button><button data-tcp="par">Passou com par de 10</button><button data-tcp="falha">Falhou: rerrolar</button><button data-tcp="cheia">Trilha cheia: Romper Limite</button><button data-tcp="agravada">Toda agravada: sem rerrolar</button><button data-tcp="feito">Concluído (registro e Log)</button></span>
+    <span class="seg"><button data-tcp="escrevendo">Recusar: escrevendo</button><button data-tcp="analisando">Analisando (parado)</button><button data-tcp="concorda">Concorda: dispensado</button><button data-tcp="discorda">Discorda</button><button data-tcp="desistiu">Desistiu da ação</button></span>
+    <span class="seg"><button data-tcp="agree">Próxima análise: concorda</button><button data-tcp="disagree">Próxima análise: discorda</button></span>
+    <span class="seg"><button data-tcp="entrada">Botão na mensagem</button><button data-tcp="leitura2">Ver teste (leitura)</button></span>`;
+  box.prepend(tp); tcPanelSync();
+  const live = document.createElement("div"); live.id = "tclive"; live.className = "sr"; live.setAttribute("aria-live", "polite"); live.setAttribute("aria-atomic", "true"); document.body.appendChild(live);
+}
+{
+  const css = document.createElement("style");
+  css.textContent = `
+:root { --green-800: #1e5e2e; --amber-300: #f5b04a; --amber-800: #6e4300; --blue-700: #1f4fa8; --red-300: #ff8f80; }
+.proto .box { max-height: calc(100vh - 90px); overflow: auto; }
+.proto .box > span > .seg + .seg { margin-top: 4px; }
+/* Visual A (padrão): placa escura do motor, como o cartão de proposta de Cena. Ocupa toda a largura do chat. */
+.tcard { --tc-bg: var(--ink-950); --tc-fg: var(--ivory-100); --tc-mut: var(--ivory-400); --tc-bd: var(--gold-400); --tc-acc: var(--gold-200); --tc-line: var(--ink-600);
+  --tc-ok: var(--green-300); --tc-bad: var(--red-300); --tc-warn: var(--amber-300); --tc-focus: var(--cyan-300); --tc-panel: var(--ink-800); --tc-ten: var(--gold-400); --tc-tent: var(--gold-200); }
+.tcard { background: var(--tc-bg); color: var(--tc-fg); border: 3px solid var(--tc-bd); box-shadow: var(--shadow); padding: 12px var(--s2); display: grid; gap: 10px; width: 100%; font-family: var(--font-pixel); font-size: var(--fs-sm); }
+.tcard :focus-visible, .tcard:focus-visible { outline: 3px solid var(--tc-focus); outline-offset: 2px; }
+.tc-head { display: flex; align-items: center; gap: 8px; }
+.tc-ico { width: 24px; height: 24px; display: grid; place-items: center; color: var(--tc-acc); flex: none; } .tc-ico svg { width: 20px; height: 20px; }
+.tc-eb { margin: 0; font: 600 var(--fs-xs)/1.3 var(--font-pixel); letter-spacing: .12em; text-transform: uppercase; color: var(--tc-acc); }
+.tc-mot { margin: 0; font-family: var(--font-serif); font-size: var(--fs-lg); line-height: 1.35; } .tc-mot.sm { font-size: var(--fs-md); color: var(--tc-mut); }
+.tc-facts { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 24px; align-items: baseline; }
+.tc-facts b { font-size: var(--fs-md); }
+.tc-k { font-size: var(--fs-xs); letter-spacing: .1em; text-transform: uppercase; color: var(--tc-mut); margin-right: 6px; }
+.tc-pen { display: inline-block; padding: 0 5px; border: 2px solid var(--tc-warn); color: var(--tc-warn); font-weight: 600; cursor: help; text-transform: none; letter-spacing: 0; }
+.tc-eb .tc-pen { font-size: var(--fs-xs); padding: 0 4px; }
+.tc-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.tcard .btn { display: inline-flex; align-items: center; gap: 8px; } .tcard .btn svg { width: 16px; height: 16px; }
+.tcard .btn.ghost { background: transparent; border-color: var(--tc-bd); color: var(--tc-acc); }
+.tcard .btn.danger { background: var(--red-800); color: var(--ivory-100); } .tcard .btn.danger:hover { background: #a32828; }
+.tcard .btn[disabled] { opacity: 1; background: var(--tc-panel); color: var(--tc-mut); border-color: var(--tc-line); border-style: dashed; box-shadow: none; }
+/* contestação */
+.tc-why { display: grid; gap: 6px; } .tc-why label { font-size: var(--fs-xs); color: var(--tc-mut); }
+.tc-whyrow { display: flex; gap: 8px; flex-wrap: wrap; } .tc-whyrow input { flex: 1 1 260px; min-width: 0; min-height: 44px; background: var(--tc-panel); color: var(--tc-fg); border: 3px solid var(--tc-bd); padding: 6px 10px; font-family: var(--font-serif); font-size: var(--fs-md); }
+.tc-whyrow input::placeholder { color: var(--tc-mut); font-style: italic; } .tc-whyrow input:focus-visible { outline: 3px solid var(--tc-focus); outline-offset: 2px; }
+.tc-err { min-height: 0; color: var(--tc-bad); font-size: var(--fs-xs); } .tc-err:empty { display: none; }
+.tc-talk { display: grid; gap: 4px; border-left: 3px solid var(--tc-line); padding-left: 10px; } .tc-talk p { margin: 0; font-family: var(--font-serif); font-size: var(--fs-md); line-height: 1.35; }
+.tc-think { display: flex; justify-content: flex-start; padding: 4px 0; }
+.tc-think .qink { background: repeating-linear-gradient(90deg, var(--tc-acc) 0 10px, transparent 10px 16px) !important; } .tc-think .qq { color: var(--tc-acc) !important; }
+/* resultado numa linha: veredito · dados · rerrolar · aceitar */
+.tc-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.tc-score { font-size: var(--fs-md); } .tc-score b { font-size: var(--fs-lg); }
+.tc-stamp { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 3px solid currentColor; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; font-size: var(--fs-md); }
+.tc-stamp svg { width: 16px; height: 16px; } .tc-stamp.pass { color: var(--tc-ok); } .tc-stamp.fail { color: var(--tc-bad); border-style: dashed; }
+.tc-stamp.sm { font-size: var(--fs-xs); padding: 1px 6px; border-width: 2px; } .tc-stamp.sm svg { width: 12px; height: 12px; }
+.tc-dice { display: inline-flex; flex-wrap: wrap; gap: 4px 8px; padding-top: 4px; }
+.tc-dice:focus { outline: none; } .tc-dice:focus-visible { outline: 3px solid var(--tc-focus); outline-offset: 4px; }
+.tc-dw { display: grid; justify-items: center; gap: 2px; }
+.tc-die { position: relative; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; font: 600 1.25rem/1 var(--font-pixel); font-variant-numeric: tabular-nums; border: 3px solid; cursor: default; }
+button.tc-die { cursor: pointer; }
+.tc-die.ok { background: var(--purple-600); color: var(--ivory-100); border-color: var(--purple-200); box-shadow: inset 2px 2px 0 var(--purple-300), inset -2px -2px 0 var(--purple-800), 3px 3px 0 var(--ink-950); }
+.tc-die.ok::after { content: ""; position: absolute; right: 2px; top: 2px; width: 6px; height: 6px; background: var(--gold-200); box-shadow: 0 0 0 1px var(--ink-950); }
+.tc-die.bad { background: transparent; color: var(--tc-mut); border-style: dashed; border-color: var(--tc-mut); font-weight: 400; }
+.tc-die.ten { border-color: var(--gold-200); box-shadow: inset 2px 2px 0 var(--purple-300), inset -2px -2px 0 var(--purple-800), 0 0 0 3px var(--tc-ten), 3px 3px 0 3px var(--ink-950); }
+.tc-die.re::before { content: "↻"; position: absolute; left: 2px; top: -1px; font-size: 11px; font-weight: 400; color: inherit; opacity: .85; }
+.tc-die.roll { background: var(--tc-panel); color: var(--tc-fg); border-color: var(--tc-acc); border-style: solid; }
+@media (prefers-reduced-motion: no-preference) { .tc-die.roll { animation: tcshake .16s steps(2) infinite; } }
+@keyframes tcshake { 0% { transform: translate(0, 0); } 50% { transform: translate(2px, -2px); } 100% { transform: translate(-2px, 0); } }
+button.tc-die[aria-pressed="true"] { transform: translateY(-4px); outline: 3px dashed var(--tc-acc); outline-offset: 3px; }
+button.tc-die[aria-pressed="true"]:focus-visible { outline: 3px solid var(--tc-focus); outline-offset: 3px; }
+button.tc-die[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
+button.tc-die:hover:not([aria-disabled="true"]) { filter: brightness(1.12); }
+.tc-tag { min-height: 14px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--tc-mut); } .tc-tag.par { color: var(--tc-tent); font-weight: 600; }
+.tc-rr { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tc-rr.off { color: var(--tc-mut); font-size: var(--fs-xs); border: 2px dotted var(--tc-line); padding: 6px 8px; cursor: help; } .tc-rr.off svg { width: 14px; height: 14px; }
+.tc-hint { font-size: var(--fs-xs); color: var(--tc-mut); }
+.tc-will { display: inline-flex; gap: 1px; align-items: end; } .tc-wc { display: grid; place-items: end center; width: 14px; height: 20px; } .tc-wc svg { width: 12px; height: 16px; }
+.tc-wc.next { outline: 2px dashed var(--tc-acc); outline-offset: 1px; }
+.tc-accept { margin-left: auto; }
+.tc-warn { margin: 0; padding: 4px 10px; border-left: 4px solid var(--tc-warn); color: var(--tc-fg); font-size: var(--fs-xs); line-height: 1.45; }
+.tc-hist { margin: 0; font-size: var(--fs-xs); color: var(--tc-mut); line-height: 1.45; }
+.tc-mini { display: inline-flex; gap: 2px; } .tc-mini i { font-style: normal; min-width: 20px; height: 20px; padding: 0 2px; display: grid; place-items: center; font-size: 11px; font-variant-numeric: tabular-nums; border: 2px solid; }
+.tc-mini i.ok { background: var(--purple-600); color: var(--ivory-100); border-color: var(--purple-200); } .tc-mini i.bad { color: var(--tc-mut); border-style: dashed; border-color: var(--tc-mut); }
+@media (max-width: 560px) {
+  .tcard .tc-row .btn, .tc-whyrow .btn { flex: 1 1 100%; justify-content: center; }
+  .tc-accept { margin-left: 0; flex: 1 1 100%; justify-content: center; }
+  .tc-die { width: 40px; height: 40px; }
+}
+/* ---- v3: ícone antes de texto ---- */
+.tc-head { flex-wrap: nowrap; } .tc-eb { flex: 1 1 auto; min-width: 0; }
+.tc-corner { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; flex: none; }
+.tc-badge { width: 32px; height: 32px; display: grid; place-items: center; flex: none; cursor: help; } .tc-badge svg { width: 18px; height: 18px; }
+.tc-badge.pass { background: var(--tc-ok); color: var(--tc-bg); border: 3px solid var(--tc-ok); box-shadow: 2px 2px 0 var(--ink-950); }
+.tc-badge.fail { background: transparent; color: var(--tc-bad); border: 3px dashed var(--tc-bad); }
+.tc-badge.kept { color: var(--tc-acc); border: 3px solid var(--tc-acc); }
+.tc-badge.skip { color: var(--tc-ok); border: 3px double var(--tc-ok); }
+.tc-badge.quit { color: var(--tc-mut); border: 3px dotted var(--tc-mut); }
+.tc-sc { font-size: var(--fs-sm); color: var(--tc-mut); font-variant-numeric: tabular-nums; } .tc-sc.sm { font-size: var(--fs-xs); }
+.tc-facts { gap: 6px 20px; }
+.tc-n { display: inline-flex; align-items: center; gap: 4px; cursor: help; vertical-align: middle; } .tc-n svg { width: 16px; height: 16px; color: var(--tc-acc); } .tc-n b { font-size: var(--fs-md); }
+.tc-acts { display: flex; justify-content: flex-end; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tc-flame { display: inline-grid; place-items: center; width: 14px; height: 18px; } .tc-flame svg { width: 14px; height: 18px; }
+.tc-flame.off { filter: grayscale(1); opacity: .6; }
+.tcard .btn.tc-rrb[aria-disabled="true"] { background: var(--tc-panel); color: var(--tc-mut); border-color: var(--tc-line); border-style: dashed; box-shadow: none; cursor: not-allowed; }
+.tcard .btn.tc-rrb[aria-disabled="true"] .tc-flame { opacity: .55; }
+.tc-talk p { display: flex; gap: 8px; align-items: baseline; } .tc-who { flex: none; width: 16px; height: 16px; display: inline-grid; place-items: center; } .tc-who svg { width: 14px; height: 14px; }
+.tc-who.me { color: var(--purple-300); } .tc-who.nar { color: var(--tc-acc); }
+.tc-why { display: grid; gap: 8px; } .tc-why input { width: 100%; min-height: 44px; background: var(--tc-panel); color: var(--tc-fg); border: 3px solid var(--tc-bd); padding: 6px 10px; font-family: var(--font-serif); font-size: var(--fs-md); }
+.tc-why input::placeholder { color: var(--tc-mut); font-style: italic; } .tc-why input[aria-invalid="true"] { border-color: var(--tc-bad); }
+.tc-paid { display: inline-flex; align-items: center; gap: 3px; cursor: help; color: var(--tc-mut); }
+/* dicas dos cantos e dos botões da direita abrem para a esquerda e quebram linha */
+.tcard [data-tip]:hover::after, .tcard [data-tip]:focus-visible::after { white-space: normal; width: max-content; max-width: 260px; }
+.tc-corner [data-tip]:hover::after, .tc-corner [data-tip]:focus-visible::after, .tc-acts [data-tip]:hover::after, .tc-acts [data-tip]:focus-visible::after, .tc-recl > .tc-badge:hover::after, .tc-recl > .tc-badge:focus-visible::after { left: auto; right: 0; transform: none; }
+.tc-corner [data-tip]:hover::after, .tc-corner [data-tip]:focus-visible::after { bottom: auto; top: calc(100% + 6px); }
+.tc-scale { color: var(--tc-mut); font-size: var(--fs-xs); }
+@media (max-width: 560px) { .tc-acts .btn { flex: 1 1 auto; justify-content: center; } }
+
+`;
+  document.head.appendChild(css);
+}
+
+/* ---------------------------------------------------------- ponto do teste na mensagem e Popup */
+function tcView(t) { return ({ proposta: tcProposal, discorda: tcProposal, escrevendo: tcWriting, analisando: tcThinking, rolando: tcRolling, resultado: tcResult })[t.stage](t); }
+/* "Entrar no teste": fim da mensagem do Narrador, compacto, com a Reserva e a Dificuldade em ícones */
+function tcEntry(t) {
+  const p = tcPool(t), rolled = t.stage === "resultado";
+  const lab = `Entrar no teste: ${t.short}. Reserva de ${tcPl(p.n, "dado", "dados")}, Dificuldade ${t.diff}${rolled ? ". Dados já rolados, resultado ainda não aceito" : t.stage === "discorda" ? ". O Narrador manteve o teste" : ""}`;
+  return `<div class="tc-pt"><button class="tc-entry" id="tc-entry" data-tc="enter" aria-label="${lab}"><span class="tc-ico" aria-hidden="true">${IC.d10}</span>
+    <span class="tc-et" aria-hidden="true">${t.short}</span>
+    <span class="tc-n" aria-hidden="true">${IC.d10}<b>${p.n}</b>${p.pen ? `<i class="tc-pen">−${p.pen}</i>` : ""}</span><span class="tc-n" aria-hidden="true">${IC.target}<b>${t.diff}</b></span>
+    <span class="tc-go" aria-hidden="true">${rolled ? "Voltar ao teste" : "Entrar no teste"} ${IC.chevR}</span></button></div>`;
+}
+/* registro na mensagem: veredito (ícone), título, dados em miniatura e "Ver teste" */
+function tcRecInline(t) {
+  const kind = t.stage === "dispensado" ? "skip" : t.stage === "desistiu" ? "quit" : null, r = kind ? null : tcTally(t.dice), paid = kind ? 0 : t.hist.length;
+  const badge = kind ? tcBadge(kind, kind === "skip" ? "Teste dispensado: a ação acontece sem rolagem" : "Ação desistida: sem rolagem e sem efeito") : tcVerdict(t, r, true);
+  return `<div class="tc-pt done" id="tcrec-${t.id}" tabindex="-1" role="group" aria-label="Teste: ${t.short}">${badge}<span class="tc-et">${t.short}</span>
+    ${r ? `<span class="tc-mini" role="img" aria-label="Dados: ${t.dice.map((d) => d.v).join(", ")}">${t.dice.map((d) => `<i class="${d.v >= 6 ? "ok" : "bad"}">${d.v}</i>`).join("")}</span>` : ""}
+    ${paid ? `<span class="tc-paid" role="img" tabindex="0" aria-label="${tcPl(paid, "rerrolagem", "rerrolagens")}, ${tcPl(paid, "ponto", "pontos")} de Vontade" data-tip="${tcPl(paid, "rerrolagem", "rerrolagens")} · ${tcPl(paid, "ponto", "pontos")} de Vontade">${tcFlame("full")}<b>${paid}</b></span>` : ""}
+    <button class="linkish tc-ver" data-tc="view" data-id="${t.id}">Ver teste</button></div>`;
+}
+/* "Ver teste": só leitura, sem ações */
+function tcReadView(t) {
+  const kind = t.stage === "dispensado" ? "skip" : t.stage === "desistiu" ? "quit" : null;
+  if (kind) return `<section class="tcard" id="tcard" tabindex="-1" aria-labelledby="tc-h">${tcHead(t.short, tcBadge(kind, kind === "skip" ? "Teste dispensado: a ação acontece sem rolagem" : "Ação desistida: sem rolagem e sem efeito"))}<p class="tc-mot">${t.motive}</p>${tcFacts(t)}${tcContest(t)}</section>`;
+  const r = tcTally(t.dice);
+  return `<section class="tcard" id="tcard" tabindex="-1" aria-labelledby="tc-h">${tcHead(t.short, tcVerdict(t, r))}<p class="tc-mot sm">${t.motive}</p>
+    <span class="tc-dice" role="group" aria-label="Dados">${t.dice.map((d, i) => tcDie(d, i, {}, r, "")).join("")}</span>
+    <p class="tc-hist">${tcPoolText(t)}, ${tcPl(t.n, "dado", "dados")}${t.pen ? ` (−${t.pen}: ${esc2(t.penWhy)})` : ""} · Dificuldade ${t.diff} · ${tcPl(r.s, "dado", "dados")} de 6 a 10${r.pairs ? ` + ${tcPl(r.pairs, "par", "pares")} de 10` : ""} = ${tcPl(r.total, "Sucesso", "Sucessos")} · ${t.why ? "contestado, rolou mesmo assim" : "confirmado por você"}; rolado pelo motor.</p>${tcContest(t)}${tcHist(t)}</section>`;
+}
+function tcOpen() { if (!S.test) return; S.tcView = null; S.tcOpen = true; renderStage(); tcFocus("#tcard"); }
+function tcClose() {
+  const t = S.test, v = S.tcView;
+  if (!v && t && (t.stage === "rolando" || t.rolling)) return;
+  S.tcOpen = false; S.tcView = null; renderStage();
+  if (v) tcFocus(`#tcrec-${v.id} .tc-ver`); else { tcFocus("#tc-entry"); if (t) tcSay("Teste fechado sem decidir. Ele continua pendente na mensagem."); }
+}
+{ /* reinicia o formato a cada cenário do painel */
+  const _setup = tcSetup;
+  tcSetup = function (...a) { S.tcOpen = false; S.tcView = null; return _setup(...a); };
+}
+const TC_AUTO = ["pericia", "atributo", "penal", "minimo", "rolando", "par", "falha", "cheia", "agravada", "escrevendo", "analisando", "discorda"];
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-tc],[data-tcp]"); if (!b) return;
+  const a = b.dataset.tc, p = b.dataset.tcp;
+  if (a === "enter") tcOpen();
+  else if (a === "exit") tcClose();
+  else if (a === "view") { const t = S.testDone.find((x) => x.id === Number(b.dataset.id)); if (t) { S.tcOpen = false; S.tcView = t; renderStage(); tcFocus("#tcard"); } }
+  if (p && TC_AUTO.includes(p) && S.test) { S.tcOpen = true; renderStage(); }
+}, true);
+/* Esc fecha o teste sem decidir (no campo do motivo, Esc continua sendo "Voltar") */
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape" || !(S.tcOpen || S.tcView) || e.target.id === "tc-why-in") return;
+  if (document.querySelector("#layer .dlg:not(.tc-dlg)")) return;
+  e.preventDefault(); e.stopPropagation(); tcClose();
+}, true);
+/* foco preso no Popup */
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Tab") return; const d = $("#layer .tc-dlg"); if (!d) return;
+  const f = [...d.querySelectorAll('button, input, [tabindex="0"]')].filter((x) => !x.disabled && x.offsetParent !== null);
+  if (!f.length) return; const first = f[0], lastF = f[f.length - 1];
+  if (!d.contains(document.activeElement)) { e.preventDefault(); first.focus(); return; }
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); lastF.focus(); }
+  else if (!e.shiftKey && document.activeElement === lastF) { e.preventDefault(); first.focus(); }
+});
+tcPanelSync();
+{
+  const css = document.createElement("style");
+  css.textContent = `
+/* ponto do teste na mensagem do Narrador */
+.tc-pt { margin-top: 12px; display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; font-family: var(--font-pixel); font-size: var(--fs-xs); }
+.tc-entry { width: 100%; display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; text-align: left; padding: 8px 12px; min-height: 48px; background: var(--ink-950); color: var(--ivory-100); border: 3px solid var(--gold-400); box-shadow: 3px 3px 0 var(--brown-700); cursor: pointer; font: inherit; }
+.tc-entry:hover { background: var(--ink-800); } .tc-entry:focus-visible { outline: 3px solid var(--blue-700); outline-offset: 3px; }
+.tc-entry .tc-ico { color: var(--gold-200); } .tc-et { font-weight: 600; flex: 1 1 160px; min-width: 0; }
+.tc-entry .tc-n { cursor: pointer; } .tc-entry .tc-n svg { color: var(--gold-200); } .tc-entry .tc-pen { font-style: normal; color: var(--amber-300); border-color: var(--amber-300); font-size: 11px; margin-left: 2px; cursor: pointer; }
+.tc-go { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; background: var(--purple-600); color: var(--ivory-100); padding: 6px 10px; border: 2px solid var(--ink-950); font-weight: 600; letter-spacing: .04em; } .tc-go svg { width: 12px; height: 12px; }
+.tc-pt.done { padding: 6px 10px; border: 2px dashed var(--parch-500); color: var(--brown-900); } .tc-pt.done:focus-visible { outline: 3px solid var(--blue-700); outline-offset: 2px; }
+.tc-pt.done .tc-et { flex: 0 1 auto; }
+.tc-pt.done { --tc-ok: var(--green-800); --tc-bad: var(--red-800); --tc-mut: var(--brown-700); --tc-acc: var(--red-800); --tc-bg: var(--parch-100); --tc-focus: var(--blue-700); }
+.tc-pt.done .tc-badge { width: 26px; height: 26px; } .tc-pt.done .tc-badge svg { width: 14px; height: 14px; }
+.tc-pt.done .tc-mini i.bad { color: var(--brown-700); border-color: var(--brown-700); }
+.tc-pt.done .linkish { color: var(--purple-800); margin-left: auto; padding: 4px 2px; }
+/* Popup */
+.tc-dlg { width: min(640px, 100%); max-height: 92%; padding: 0; overflow: auto; }
+.tc-dlg .tcard { border: 0; box-shadow: none; padding: var(--s2); }
+@keyframes tctumble { 0% { transform: translate(0, 0) rotate(0deg); } 25% { transform: translate(6px, -18px) rotate(90deg); } 50% { transform: translate(-4px, -6px) rotate(180deg); } 75% { transform: translate(3px, -14px) rotate(270deg); } 100% { transform: translate(0, 0) rotate(360deg); } }
+@media (max-width: 560px) { .tc-go { margin-left: 0; } }
+`;
+  document.head.appendChild(css);
+}
+
+/* ---------------------------------------------------------- Popup em pergaminho (v6, aprovado em 2026-12-01) */
+function tcX(t) { /* sair: ✕ pequeno, neutro, à esquerda; o veredito é grande, colorido, à direita */
+  const busy = t && !S.tcView && (t.stage === "rolando" || t.rolling);
+  const lab = S.tcView ? "Fechar o teste" : busy ? "Espere a rolagem terminar" : "Sair do teste (continua pendente)";
+  return `<button class="tc-x" id="tc-exit" data-tc="exit" aria-label="${lab}" data-tip="${lab}" ${busy ? 'aria-disabled="true"' : ""}>${IC.no}</button>`;
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-tcp]"); if (!b) return; const p = b.dataset.tcp;
+  if (p === "entrada") { e.stopPropagation(); tcSetup("pericia"); render(); }
+  else if (p === "leitura2") { e.stopPropagation(); document.querySelector('[data-tcp="feito"]').click(); setTimeout(() => { S.tcView = S.testDone.at(-1); renderStage(); tcFocus("#tcard"); }, 50); }
+}, true);
+{
+  const css = document.createElement("style");
+  css.textContent = `
+/* moldura: 3 camadas (marrom escuro, filete dourado, papel), sombra dura; tamanho do conteúdo */
+.tc-back { padding: 16px; }
+.tc-dlg.v6 { position: relative; width: fit-content; min-width: min(440px, 100%); max-width: min(600px, 100%); max-height: calc(100vh - 32px); overflow: auto; padding: 0;
+  background: var(--parch-100); color: var(--brown-900); border: 4px solid var(--brown-900);
+  box-shadow: inset 0 0 0 2px var(--parch-300), inset 0 0 0 5px var(--gold-600), inset 0 0 0 7px var(--parch-300), 8px 8px 0 rgba(14, 9, 17, .85);
+  --sb-track: var(--parch-300); --sb-thumb: var(--brown-700); --sb-hi: var(--parch-500); --sb-lo: var(--brown-900); }
+.tc-dlg.v6 .tcard { --tc-bg: transparent; --tc-fg: var(--brown-900); --tc-mut: var(--brown-700); --tc-bd: var(--brown-900); --tc-acc: var(--red-800); --tc-line: var(--parch-500);
+  --tc-ok: var(--green-800); --tc-bad: var(--red-800); --tc-warn: var(--amber-800); --tc-focus: var(--blue-700); --tc-panel: var(--parch-200); --tc-ten: var(--gold-600); --tc-tent: var(--gold-700);
+  background: transparent; border: 0; box-shadow: none; padding: 28px 32px 24px; gap: 18px; justify-items: stretch; }
+.tc-dlg.v6 :focus-visible { outline-color: var(--blue-700); }
+/* cabeçalho: título centralizado entre filetes; veredito no canto direito; ✕ de sair no canto esquerdo */
+.tc-dlg.v6 .tc-head { position: relative; justify-content: center; min-height: 48px; padding: 0 64px; }
+.tc-dlg.v6 .tc-head .tc-ico { display: none; }
+.tc-dlg.v6 .tc-eb { flex: 0 1 auto; display: flex; align-items: center; gap: 10px; text-align: center; color: var(--red-800); font-size: var(--fs-sm); letter-spacing: .1em; line-height: 1.3; }
+.tc-dlg.v6 h3.tc-eb { border: 0; padding: 0; margin: 0; }
+.tc-dlg.v6 .tc-eb::before, .tc-dlg.v6 .tc-eb::after { content: ""; flex: none; width: 6px; height: 6px; background: var(--gold-600); box-shadow: 0 0 0 2px var(--brown-900); }
+.tc-dlg.v6 .tc-corner { position: absolute; right: -14px; top: -14px; gap: 4px; flex-direction: column-reverse; align-items: center; }
+.tc-dlg.v6 .tc-badge { width: 52px; height: 52px; border-width: 4px; } .tc-dlg.v6 .tc-badge svg { width: 26px; height: 26px; }
+.tc-dlg.v6 .tc-badge.pass { background: var(--green-800); color: var(--parch-100); border-color: var(--green-800); box-shadow: 3px 3px 0 var(--brown-900); }
+.tc-dlg.v6 .tc-badge.fail { background: var(--parch-100); }
+.tc-dlg.v6 .tc-sc { font-size: var(--fs-lg); color: var(--brown-900); font-weight: 600; }
+.tc-x { position: absolute; z-index: 2; left: 14px; top: 14px; width: 32px; height: 32px; display: grid; place-items: center; padding: 0; background: var(--parch-200); color: var(--brown-900);
+  border: 2px solid var(--brown-700); box-shadow: inset -2px -2px 0 var(--parch-300), inset 2px 2px 0 var(--parch-100); cursor: pointer; }
+.tc-x svg { width: 12px; height: 12px; } .tc-x:hover { background: var(--parch-300); } .tc-x[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
+.tc-x:focus-visible { outline: 3px solid var(--blue-700); outline-offset: 2px; }
+.tc-x[data-tip]:hover::after, .tc-x[data-tip]:focus-visible::after { left: 0; transform: none; bottom: auto; top: calc(100% + 6px); }
+/* motivo e fatos centralizados */
+.tc-dlg.v6 .tc-mot { text-align: center; max-width: 44ch; justify-self: center; font-size: var(--fs-lg); color: var(--brown-900); }
+.tc-dlg.v6 .tc-mot.sm { font-size: var(--fs-md); color: var(--brown-700); }
+.tc-dlg.v6 .tc-facts { justify-content: center; gap: 8px 28px; font-size: var(--fs-sm); color: var(--brown-900); }
+.tc-dlg.v6 .tc-n svg { width: 22px; height: 22px; color: var(--red-800); } .tc-dlg.v6 .tc-n b { font-size: var(--fs-xl); }
+.tc-dlg.v6 .tc-scale { color: var(--brown-700); }
+.tc-dlg.v6 .tc-pen { color: var(--amber-800); border-color: var(--amber-800); }
+/* dados: protagonistas, numa bandeja rebaixada */
+.tc-dlg.v6 .tc-dice { display: flex; justify-content: center; gap: 12px 16px; padding: 20px 16px 12px; background: var(--parch-200); border: 3px solid var(--brown-700);
+  box-shadow: inset 3px 3px 0 var(--parch-500), inset -2px -2px 0 var(--parch-100); }
+.tc-dlg.v6 .tc-die { width: 64px; height: 64px; font-size: 1.75rem; border-width: 4px; }
+.tc-dlg.v6 .tc-die.ok { border-color: var(--brown-900); box-shadow: inset 3px 3px 0 var(--purple-300), inset -3px -3px 0 var(--purple-800), 3px 3px 0 var(--brown-900); }
+.tc-dlg.v6 .tc-die.ok::after { width: 8px; height: 8px; right: 4px; top: 4px; box-shadow: 0 0 0 2px var(--brown-900); }
+.tc-dlg.v6 .tc-die.bad { background: var(--parch-100); color: var(--brown-700); border-color: var(--brown-700); }
+.tc-dlg.v6 .tc-die.ten { box-shadow: inset 3px 3px 0 var(--purple-300), inset -3px -3px 0 var(--purple-800), 0 0 0 4px var(--gold-400), 0 0 0 7px var(--brown-900), 3px 3px 0 7px var(--brown-900); }
+.tc-dlg.v6 .tc-die.roll { background: var(--parch-100); color: var(--brown-900); border-color: var(--brown-900); }
+.tc-dlg.v6 button.tc-die[aria-pressed="true"] { outline: 3px dashed var(--red-800); outline-offset: 4px; }
+.tc-dlg.v6 .tc-dw { gap: 10px; } .tc-dlg.v6 .tc-tag { color: var(--brown-700); } .tc-dlg.v6 .tc-tag.par { color: var(--gold-700); }
+@media (prefers-reduced-motion: no-preference) {
+  .tc-dlg.v6 .tc-die.roll { animation: tctumble .48s steps(4) infinite; }
+  .tc-dlg.v6 .tc-dw:nth-child(2n) .tc-die.roll { animation-delay: -.12s; } .tc-dlg.v6 .tc-dw:nth-child(3n) .tc-die.roll { animation-delay: -.24s; }
+}
+/* botões: Aceitar (primário) e Rerrolar à direita; secundários em papel com contorno marrom */
+.tc-dlg.v6 .tc-acts { justify-content: flex-end; }
+.tc-dlg.v6 .btn { border: 3px solid var(--brown-900); box-shadow: 3px 3px 0 var(--brown-900); min-height: 44px; }
+.tc-dlg.v6 .btn.primary { background: var(--purple-600); color: var(--ivory-100); } .tc-dlg.v6 .btn.primary:hover { background: var(--purple-500); }
+.tc-dlg.v6 .btn.ghost, .tc-dlg.v6 .btn.tc-rrb { background: var(--parch-200); color: var(--brown-900); border-color: var(--brown-900); }
+.tc-dlg.v6 .btn.ghost:hover, .tc-dlg.v6 .btn.tc-rrb:hover { background: var(--parch-300); }
+.tc-dlg.v6 .btn.tc-rrb.danger { background: var(--red-800); color: var(--ivory-100); }
+.tc-dlg.v6 .btn.tc-rrb[aria-disabled="true"] { background: var(--parch-200); color: var(--brown-700); border: 3px dashed var(--brown-700); box-shadow: none; }
+.tc-dlg.v6 .btn[disabled] { background: var(--parch-200); color: var(--brown-700); border: 3px dashed var(--brown-700); box-shadow: none; }
+/* contestação */
+.tc-dlg.v6 .tc-talk { border-left-color: var(--parch-500); max-width: 46ch; justify-self: center; } .tc-dlg.v6 .tc-talk p { color: var(--brown-900); }
+.tc-dlg.v6 .tc-who.me { color: var(--purple-800); } .tc-dlg.v6 .tc-who.nar { color: var(--red-800); }
+.tc-dlg.v6 .tc-why input { background: var(--parch-200); color: var(--brown-900); border: 3px solid var(--brown-900); }
+.tc-dlg.v6 .tc-why input::placeholder { color: var(--brown-700); } .tc-dlg.v6 .tc-why input[aria-invalid="true"] { border-color: var(--red-800); }
+.tc-dlg.v6 .tc-think { justify-content: center; } .tc-dlg.v6 .tc-think .qink { background: repeating-linear-gradient(90deg, var(--brown-700) 0 10px, transparent 10px 16px) !important; } .tc-dlg.v6 .tc-think .qq { color: var(--red-800) !important; }
+.tc-dlg.v6 .tc-hist { text-align: center; color: var(--brown-700); }
+/* na mensagem do Narrador: faixa "Entrar no teste" e registro, no mesmo pergaminho */
+.tc-entry { background: var(--parch-100); color: var(--brown-900); border: 3px solid var(--brown-900); box-shadow: inset 0 0 0 2px var(--parch-300), inset 0 0 0 4px var(--gold-600), 3px 3px 0 var(--brown-900); padding: 10px 14px; }
+.tc-entry:hover { background: var(--parch-200); }
+.tc-entry .tc-ico, .tc-entry .tc-n svg { color: var(--red-800); } .tc-entry .tc-pen { color: var(--amber-800); border-color: var(--amber-800); }
+.tc-pt.done { background: var(--parch-100); border: 2px solid var(--parch-500); }
+@media (max-width: 560px) {
+  .tc-back { padding: 0; }
+  .tc-dlg.v6 { width: 100%; min-width: 0; max-width: none; height: 100%; max-height: none; box-shadow: inset 0 0 0 2px var(--parch-300), inset 0 0 0 5px var(--gold-600), inset 0 0 0 7px var(--parch-300); }
+  .tc-dlg.v6 .tcard { padding: 24px 16px 20px; }
+  .tc-dlg.v6 { display: grid; align-content: center; }
+  .tc-dlg.v6 .tc-head { padding: 0 52px; } .tc-dlg.v6 .tc-corner { right: -6px; top: -10px; } .tc-dlg.v6 .tc-badge { width: 44px; height: 44px; }
+  .tc-dlg.v6 .tc-die { width: 52px; height: 52px; font-size: 1.5rem; }
+  .tc-dlg.v6 .tc-eb::before, .tc-dlg.v6 .tc-eb::after { display: none; }
+}
+`;
+  document.head.appendChild(css);
+}
+
+IC.info = L(["...##...", "...##...", "........", "..###...", "...##...", "...##...", "...##...", "..####.."]);
+function tcInfo(t) { return ` <span class="tc-info" tabindex="0" role="img" aria-label="Motivo do Narrador: ${esc2(t.motive)}" data-tip="${esc2(t.motive)}">${IC.info}</span>`; }
+{
+  const css = document.createElement("style");
+  css.textContent = `
+.tc-info { display: inline-grid; place-items: center; width: 20px; height: 20px; flex: none; color: var(--brown-700); border: 2px solid var(--brown-700); background: var(--parch-200); cursor: help; text-transform: none; letter-spacing: 0; }
+.tc-info svg { width: 10px; height: 10px; } .tc-info:hover { color: var(--red-800); border-color: var(--red-800); }
+.tc-info:focus-visible { outline: 3px solid var(--blue-700); outline-offset: 2px; }
+.tc-dlg.v6 .tc-info[data-tip]:hover::after, .tc-dlg.v6 .tc-info[data-tip]:focus-visible::after { bottom: auto; top: calc(100% + 8px); white-space: normal; width: max-content; max-width: 300px; font: 400 var(--fs-sm)/1.4 var(--font-serif); text-align: left; letter-spacing: 0; text-transform: none; color: var(--brown-900); background: var(--parch-100); border: 2px solid var(--brown-900); box-shadow: 3px 3px 0 var(--brown-900); padding: 6px 10px; }
+`;
+  document.head.appendChild(css);
+}
+
 render();
 </script>

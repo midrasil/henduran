@@ -2,6 +2,17 @@
 
 Registro cronológico, cumulativo e conciso da execução do projeto. Este arquivo documenta o que aconteceu; `docs/backlog.md` continua sendo a lista autoritativa e ordenada de pendências.
 
+## 2026-12-01 — `reserva-de-dados-prototipo` (claude, com o designer)
+
+- **Motivo:** a rolagem de dados (fatia 1, ADR-006) era a maior lacuna do MVP; não existia no código.
+- **Decisões do responsável:** Dificuldade 1–6 validada pelo motor; confirmar ou recusar sem alterar; recusar é contestar (motivo do jogador, o Narrador concorda e dispensa o teste ou discorda e o jogador rola ou desiste; uma vez por teste); rerrolagem com Vontade marcando até 3 dados; encerrar a Cena descarta o teste pendente; salvar e retomar o mantém; formato **Popup em pergaminho** (v6). Descartados: cartão largo no chat, cartão centralizado com ornamentos e a Mesa (troca da área do chat).
+- **Regra conferida no Astra:** trilha de Vontade toda agravada dá −2 em todas as rolagens **no lugar** da penalidade Espiritual (não soma).
+- **Feedback de interface:** "ícone antes de texto" virou seção da skill `henduran-ui` e memória do planejador.
+- **Arquivos:** `rules/01-mecanica-basica.md`, `rules/05-vontade.md`, `docs/ui-ux/09-tela-da-jornada.md` (item 2.13), `docs/ui-ux/prototipos/tela-da-jornada.html`, `.claude/skills/henduran-ui/SKILL.md`.
+- **Validações:** Edge headless 1280/820/420 px, teclado, Esc, movimento reduzido, contraste AA, console sem erros. Sem leitor de tela, Tauri nem DPI alto.
+- **Ocorrência:** a árvore de trabalho foi trocada para a branch do opencode no meio da tarefa; restaurada sem perda.
+- **Entrega:** PR da branch `feat/reserva-de-dados` (link no handoff).
+
 ## 2026-12-01 — `ultima-jornada-janela-estreita` (opencode)
 
 - Decisão aprovada: ocultar o cartão **Última Jornada** abaixo de 1180 px, inclusive com hover ou foco. Ajuste em `MainMenu.css`, `11-menu-inicial.md` e `prototipos/menu-inicial.html`.

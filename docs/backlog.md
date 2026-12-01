@@ -79,7 +79,11 @@
 - [x] feat: implementar o redesenho do menu inicial conforme `docs/ui-ux/11-menu-inicial.md` e o protótipo aprovado (paisagem animada, eixo central, cartão à direita, Modelos no rodapé), com o resumo da Jornada trazendo retrato, data do calendário e Cena em andamento — origem: protótipo aprovado em 2026-11-23 — feito em 2026-11-23
 - [ ] design: prototipar as próximas telas existentes, uma por vez (Nova Jornada, Jornadas, Modelos no nível do Caliope) e depois Mundo e lugares e Configurações, conforme `docs/ui-ux/10-prototipagem.md` — origem: decisão do responsável em 2026-11-23
 - [ ] ⭐ validar no Tauri a biblioteca redesenhada e os **Pontos de retorno** implementados em `feat/pontos-de-retorno`: salvar, carregar, recuperar via **Antes de carregar** e conferir os pontos automáticos do ciclo de Cena — decisões em `docs/ui-ux/15-jornadas.md` e exceção aprovada no ADR-041.
-- [ ] feat: Reserva de Dados com confirmação do jogador (ADR-006) no chat da Cena — origem: `ESCOPO-MVP.md`
+- [ ] ⭐ feat: Reserva de Dados com confirmação do jogador (ADR-006) no chat da Cena — origem: `ESCOPO-MVP.md`
+  - [x] regras decididas (`rules/01` e `rules/05`, 2026-12-01) e protótipo **aprovado em 2026-12-01** (v6, Popup em pergaminho; `09-tela-da-jornada.md`, item 2.13), branch `feat/reserva-de-dados`
+  - [ ] rodada 1 (backend): marcação de teste do Narrador da Cena, validação, rolagem com semente, rerrolagem com Vontade, contestação, registro e Log, desfazer ao regenerar, teste pendente persistido; antes, decidir o formato do registro da rolagem
+  - [ ] rodada 2 (frontend): Entrar no teste, Popup, registro e Ver teste, conforme o item 2.13
+  - [ ] verificar com modelo real ou CLI: o Narrador propõe testes na hora certa e respeita a resposta da contestação
 - [ ] design: ADR de passagem de tempo em períodos (sem horas e minutos): quem propõe o avanço, quanto avança de uma vez, a virada do Dia no Amanhecer e a lista definitiva dos 6 períodos (madrugada, amanhecer, manhã, tarde, entardecer, noite) — origem: decisão do responsável em 2026-11-23 (ADR-076, item 9)
 - [ ] infra: gravar o id do lugar inicial na Jornada, expor o máximo de Fraturas no `GET /rules/creation` e tornar recolhíveis as seções do passo 1 do assistente — origem: interface de Nova Jornada
 - [x] infra: excluir o Mundo junto com a Jornada quando nenhuma outra o usa — feito em 2026-11-23
