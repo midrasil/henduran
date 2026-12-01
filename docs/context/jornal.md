@@ -11,7 +11,7 @@ Registro cronológico, cumulativo e conciso da execução do projeto. Este arqui
 - **Arquivos:** `rules/01-mecanica-basica.md`, `rules/05-vontade.md`, `docs/ui-ux/09-tela-da-jornada.md` (item 2.13), `docs/ui-ux/prototipos/tela-da-jornada.html`, `.claude/skills/henduran-ui/SKILL.md`.
 - **Validações:** Edge headless 1280/820/420 px, teclado, Esc, movimento reduzido, contraste AA, console sem erros. Sem leitor de tela, Tauri nem DPI alto.
 - **Ocorrência:** a árvore de trabalho foi trocada para a branch do opencode no meio da tarefa; restaurada sem perda.
-- **Entrega:** PR da branch `feat/reserva-de-dados` (link no handoff).
+- **Entrega:** [PR #77](https://github.com/midrasil/henduran/pull/77), branch `feat/reserva-de-dados`.
 
 ## 2026-12-01 — `ultima-jornada-janela-estreita` (opencode)
 

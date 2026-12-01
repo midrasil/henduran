@@ -1,6 +1,6 @@
 # Handoff — estado atual do Henduran
 
-Atualizado em 2026-12-01 após a tarefa `reserva-de-dados-prototipo` (protótipo do teste com Reserva de Dados aprovado; branch `feat/reserva-de-dados`, PR aberto nesta entrega). Antes dela, o [PR #76](https://github.com/midrasil/henduran/pull/76) (provedores por CLI pela tela, guia e Codex) foi integrado. Este é o handoff do **desenvolvedor principal** (Claude: planejamento, protótipos, ADRs e rodadas com o dev). Os ajustes do opencode ficam em [`handoff-opencode.md`](handoff-opencode.md); cada um escreve só no seu e lê os dois ao retomar.
+Atualizado em 2026-12-01 após a tarefa `reserva-de-dados-prototipo` (protótipo do teste com Reserva de Dados aprovado; branch `feat/reserva-de-dados`, [PR #77](https://github.com/midrasil/henduran/pull/77)). Antes dela, o [PR #76](https://github.com/midrasil/henduran/pull/76) (provedores por CLI pela tela, guia e Codex) foi integrado. Este é o handoff do **desenvolvedor principal** (Claude: planejamento, protótipos, ADRs e rodadas com o dev). Os ajustes do opencode ficam em [`handoff-opencode.md`](handoff-opencode.md); cada um escreve só no seu e lê os dois ao retomar.
 
 ## Estado
 
