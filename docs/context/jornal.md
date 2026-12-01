@@ -9,6 +9,7 @@ Registro cronológico, cumulativo e conciso da execução do projeto. Este arqui
 - **Diferenças do protótipo** (no item 2.9): lacunas do backend (nota da atitude, frase de como o nome foi descoberto, nome curto, `roleSrc`), leitura de fichas uma a uma, releitura de `/messages` por não haver aviso do serviço; chip "quem fala" e Estado da Cena não existem no app.
 - Arquivos: `app/src/api/diary.ts`, `api/journeyScreen.ts`, `screens/journey/` (`DiaryDialog.tsx/.css/.test.tsx`, `diary/`, `NameFoundLine.tsx`, `JourneyScreen`, `MessageList`, `EventLog`, `journeyText`), `hooks/useJourneySession.ts`, `ui/Tabs`, `ui/Dialog`, `ui/icons.tsx`, `09` item 2.9, backlog.
 - Validação: `npm run typecheck` limpo; frontend 443 passando (um teste instável da Nova Jornada falhou uma vez e passou isolado; 23 testes do Diário e das abas conferidos pelo planejador); capturas lado a lado protótipo x app em 1280, 820 e 420 px (conferida uma pelo planejador). Não verificado: Tauri, leitor de tela, DPI alto, modelo real. O dev apagou por engano 15 capturas antigas do scratchpad (sem efeito no repositório).
+- Entrega: [PR #71](https://github.com/midrasil/henduran/pull/71) (base `feat/diario-redesenho`), branch `feat/diario-frontend-redesenho`. Também aberto: [PR #70](https://github.com/midrasil/henduran/pull/70), instalador da esteira com o designer.
 - Executor: Claude (planejador) e dev
 
 ## 2026-12-01 — `diario-redesenho` rodada 3, backend do nome desconhecido (claude, com o dev)
