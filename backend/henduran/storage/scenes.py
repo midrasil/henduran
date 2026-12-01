@@ -151,7 +151,7 @@ def insert_scene(
     place_id: str,
     day_period: str,
     motive: str,
-    participants: list[str],
+    participants: list[Any],  # [{name, alias, descriptor}] (journey/0011); antigas: textos
     opening_tone: str | None,
     now: str,
     title: str | None = None,

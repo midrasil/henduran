@@ -176,12 +176,13 @@ O jogador escolhe uma imagem do computador, **recorta** num enquadramento de per
 - **Vínculo registro–NPC:** os chips de pessoas no "O que sei", a seção "O que Ilsa sabe de…" e a contagem "Ilsa sabe N coisas" precisam saber a quais NPCs cada registro do "O que sei" se refere.
 - **Marca "novo":** o que entrou desde a última abertura do Diário.
 - **Conhecidos:** contagens por filtro, presença e "visto por último" (já existem `in_scene` e `last_seen`), atitude e "N de 3 páginas".
-- **A definir pelo planejador:**
-  - **artigo a/o** usado nas frases ("da jovem pastora", "do homem de capa cinzenta"): derivar do gênero que o elenco já sorteia ou gravar um artigo próprio do identificador (o identificador pode ter gênero gramatical diferente do da pessoa, como "figura encapuzada");
-  - **identificador único e curto:** se o motor garante identificador único por Jornada (o protótipo só desambigua com " · Cena N") e qual o limite (a proposta anterior falava em cerca de 24 caracteres; o protótipo mostra que um identificador longo quebra a linha sem problema);
-  - como gravar o vínculo registro–NPC (o extrator grava junto com o registro, ou o motor deriva);
-  - onde guardar a marca "novo" (estado só da interface, por Jornada);
-  - se a busca roda no cliente, sobre o que o Diário já carregou, ou numa rota do serviço.
+- **Decidido pelo planejador (rodada 3, 2026-11-30):**
+  - **artigo a/o:** derivado do gênero que o elenco já sorteia (sem campo novo); a API o devolve em `article`;
+  - **identificador:** único por Jornada, garantido pelo motor (em colisão, " 2", " 3"... de forma determinística), sempre em minúscula, com até 24 caracteres (palavras inteiras) e "desconhecido" quando falta; o " · Cena N" da tela só vale se ainda sobrar repetição;
+  - **vínculo registro–NPC:** o extrator grava a lista de pessoas de cada registro; o motor valida contra os NPCs registrados e descarta o que não bater;
+  - **marca "novo":** guardada no banco da Jornada (última abertura do Diário, `POST /journeys/current/diary/open`);
+  - **busca:** no cliente, sobre o que o Diário já carregou; nenhuma rota devolve um nome não descoberto.
+- **Backend da rodada 3 implementado** (rotas e campos em `backend/README.md`; a interface é a rodada 4).
 
 ### 2.10 Formatação do texto do chat (narração, fala e ação) e campo de escrita
 

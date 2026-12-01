@@ -2,6 +2,12 @@
 
 - A **proposta da Cena inicial** traz ``title``, ``motive`` e ``participants``; o
   lugar (lugar inicial da Jornada) e o período (``day_period`` atual) vêm do motor.
+- Cada **participante** é ``{name, alias, descriptor}`` (rodada 3 dos NPCs): ``name`` vazio quando a
+  personagem não sabe o nome; ``alias``, o identificador curto; ``descriptor``, a frase da Cena. O motor
+  normaliza (:func:`henduran.narrative.cast.as_participant`): um ``name`` que é descrição vira
+  ``descriptor``, e o identificador fica em minúscula, com até 24 caracteres. Cenas e propostas gravam os
+  participantes nesse formato; as antigas (textos soltos) continuam legíveis. A API devolve os
+  participantes como texto: o nome, ou o identificador quando não há nome.
 - A **proposta de Cena do Aduran** (itens 12 e 17) traz também o lugar: um lugar
   conhecido (``{"kind": "conhecido", "id"}``, do Mundo ou da Jornada) ou um lugar novo
   (``{"kind": "novo", "name", "type", "description"}``, com nome único entre Mundo e
@@ -27,6 +33,7 @@ from dataclasses import dataclass
 from typing import Any, TypeVar
 
 from henduran.db.connection import Database, utc_now_iso
+from henduran.narrative import cast as cast_engine
 from henduran.narrative.context import MARKER
 from henduran.narrative.periods import DAY_PERIODS, PERIOD_LABELS
 from henduran.providers.base import ChatMessage
@@ -41,7 +48,10 @@ from henduran.storage.errors import StorageError
 TITLE_MAX = store.TITLE_MAX
 MOTIVE_MAX = 300
 PARTICIPANTS_MAX = 6
-PARTICIPANT_MAX = 80
+PARTICIPANT_MAX = 80  # o nome
+ALIAS_PROPOSED_MAX = 40  # o motor o reduz a 24 caracteres (palavras inteiras)
+DESCRIPTOR_MAX = 160
+PARTICIPANT_KEYS = ("name", "alias", "descriptor")
 SUMMARY_MAX = 2000
 PLACE_NAME_MAX = place_store.NAME_MAX
 PLACE_TYPE_MAX = place_store.TYPE_MAX
@@ -55,7 +65,16 @@ _MOTIVE = {"type": "string", "minLength": 1, "maxLength": MOTIVE_MAX}
 _PARTICIPANTS = {
     "type": "array",
     "maxItems": PARTICIPANTS_MAX,
-    "items": {"type": "string", "minLength": 1, "maxLength": PARTICIPANT_MAX},
+    "items": {
+        "type": "object",
+        "properties": {
+            "name": {"type": "string", "maxLength": PARTICIPANT_MAX},
+            "alias": {"type": "string", "minLength": 1, "maxLength": ALIAS_PROPOSED_MAX},
+            "descriptor": {"type": "string", "maxLength": DESCRIPTOR_MAX},
+        },
+        "required": list(PARTICIPANT_KEYS),
+        "additionalProperties": False,
+    },
 }
 
 SCENE_PROPOSAL_SCHEMA: dict[str, Any] = {
@@ -127,7 +146,7 @@ class ProposalRejected(Exception):
 @dataclass(frozen=True)
 class SceneProposal:
     motive: str
-    participants: tuple[str, ...]
+    participants: tuple[Any, ...]  # cast_engine.Participant (ou texto solto, nas chamadas antigas)
     title: str | None = None
 
 
@@ -144,7 +163,7 @@ class AduranProposal:
 
     title: str
     motive: str
-    participants: tuple[str, ...]
+    participants: tuple[Any, ...]  # cast_engine.Participant
     place_id: str | None = None
     new_place: NewPlace | None = None
 
@@ -237,12 +256,30 @@ def _check_keys(data: dict[str, Any], keys: tuple[str, ...], where: str) -> None
         raise InvalidProposal(f"Chaves desconhecidas{where}: {', '.join(str(k)[:40] for k in extra)}.")
 
 
-def _participants(items: Any) -> tuple[str, ...]:
+def _participants(items: Any) -> tuple[cast_engine.Participant, ...]:
+    """``[{name, alias, descriptor}]`` (``name`` pode vir vazio ou faltar). O motor normaliza cada um
+    (:func:`henduran.narrative.cast.as_participant`): o nome que é descrição vira ``descriptor``."""
     if not isinstance(items, list):
         raise InvalidProposal("'participants' deve ser uma lista.")
     if len(items) > PARTICIPANTS_MAX:
         raise InvalidProposal(f"'participants' tem mais de {PARTICIPANTS_MAX} itens.")
-    return tuple(_clean_text(p, "participants", PARTICIPANT_MAX) for p in items)
+    out = []
+    for i, item in enumerate(items):
+        where = f"participants[{i}]"
+        if not isinstance(item, dict):
+            raise InvalidProposal(f"'{where}' deve ser um objeto com as chaves {', '.join(PARTICIPANT_KEYS)}.")
+        extra = [str(k)[:40] for k in item if k not in PARTICIPANT_KEYS]
+        if extra:
+            raise InvalidProposal(f"Chaves desconhecidas em '{where}': {', '.join(extra)}.")
+        name = _clean_text(item.get("name", ""), f"{where}.name", PARTICIPANT_MAX, allow_empty=True)
+        alias = _clean_text(item.get("alias", ""), f"{where}.alias", ALIAS_PROPOSED_MAX, allow_empty=True)
+        descriptor = _clean_text(item.get("descriptor", ""), f"{where}.descriptor", DESCRIPTOR_MAX, allow_empty=True)
+        if not name and not alias and not descriptor:
+            raise InvalidProposal(f"'{where}' precisa de um nome ou de uma descrição.")
+        participant = cast_engine.as_participant({"name": name, "alias": alias, "descriptor": descriptor})
+        assert participant is not None
+        out.append(participant)
+    return tuple(out)
 
 
 def parse_scene_proposal(raw: str) -> SceneProposal:
@@ -387,7 +424,7 @@ def public_scene(
         "place_name": None if place is None else place.get("name"),
         "day_period": scene.get("day_period"),
         "motive": scene.get("motive"),
-        "participants": list(scene.get("participants") or []),
+        "participants": cast_engine.participant_labels(scene.get("participants")),
         "objective_id": scene.get("objective_id"),
         "summary": scene.get("summary"),
         "opened_at": scene.get("opened_at"),
@@ -424,7 +461,7 @@ def public_proposal(
         "title": proposal.get("title"),
         "place": place,
         "motive": proposal.get("motive"),
-        "participants": list(proposal.get("participants") or []),
+        "participants": cast_engine.participant_labels(proposal.get("participants")),
         "created_at": proposal.get("created_at"),
     }
 
@@ -441,18 +478,19 @@ CastWriter = Callable[[Any, int, str, str], list[str]]
 def _create_board(
     tx: Any,
     scene_id: int,
-    participants: Iterable[str],
+    participants: Iterable[Any],
     place_name: str | None,
     day_period: str,
     now: str,
-    cast_names: Iterable[str] = (),
+    cast_names: Iterable[str] | None = None,
 ) -> None:
-    """Grava o Quadro inicial da Cena (ADR-078, item 2): o jogador, o elenco (ADR-080), os
-    participantes, o lugar e o período."""
+    """Grava o Quadro inicial da Cena (ADR-078, item 2): o jogador, o elenco (ADR-080; ``cast_names`` já
+    traz os participantes que ficaram fora do elenco) ou, sem elenco, os participantes, o lugar e o período."""
+    names = list(cast_names) if cast_names is not None else cast_engine.participant_labels(participants)
     board = board_store.initial_board(
         scene_id=scene_id,
         player_name=board_store.player_name(tx),
-        participants=[*cast_names, *participants],
+        participants=names,
         place=place_name,
         moment=PERIOD_LABELS.get(day_period, day_period),
     )
@@ -491,7 +529,7 @@ def open_scene_with_opening(
             place_id=place_id,
             day_period=day_period,
             motive=proposal.motive,
-            participants=list(proposal.participants),
+            participants=cast_engine.participants_json(proposal.participants),
             opening_tone=opening_tone,
             now=now,
             title=proposal.title,
@@ -508,7 +546,7 @@ def open_scene_with_opening(
         )
         scene = store.get_scene(tx, scene_id)
         assert scene is not None
-        cast_names = cast(tx, scene_id, place_id, now) if cast is not None else []
+        cast_names = cast(tx, scene_id, place_id, now) if cast is not None else None
         _create_board(tx, scene_id, proposal.participants, place_name, day_period, now, cast_names)
         event_store.insert_event(
             tx,
@@ -576,7 +614,7 @@ def open_scene_from_proposal(
             place_id=place_id,
             day_period=day_period,
             motive=pending["motive"],
-            participants=list(pending["participants"]),
+            participants=cast_engine.participants_json(pending["participants"]),
             opening_tone=None,
             now=now,
             title=pending["title"],
@@ -594,7 +632,7 @@ def open_scene_from_proposal(
             now=now,
         )
         proposal_store.decide(tx, proposal_id, proposal_store.ACCEPTED, now, scene_id)
-        cast_names = cast(tx, scene_id, place_id, now) if cast is not None else []
+        cast_names = cast(tx, scene_id, place_id, now) if cast is not None else None
         _create_board(tx, scene_id, pending["participants"], names[place_id], day_period, now, cast_names)
         meta = tx.query_one("SELECT current_place_id FROM journey_meta")
         previous = None if meta is None else meta["current_place_id"]
@@ -689,7 +727,7 @@ def save_pending_proposal(db: Database, proposal: AduranProposal) -> dict[str, A
             place_id=proposal.place_id,
             new_place=new_place,
             motive=proposal.motive,
-            participants=list(proposal.participants),
+            participants=cast_engine.participants_json(proposal.participants),
             now=now,
         )
         saved = proposal_store.get_proposal(tx, proposal_id)
