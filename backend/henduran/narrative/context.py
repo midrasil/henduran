@@ -31,12 +31,6 @@ fichas dos NPCs do elenco presentes (:func:`npc_sheets_brief`, no máximo :data:
 com cerca de :data:`SHEET_CHARS` caracteres, inclusive o segredo) logo antes do Quadro, com a ordem de
 usar o elenco em vez de criar gente nova sem necessidade. O Aduran recebe a lista curta de todos os
 NPCs (:func:`npc_roster_brief`, até :data:`ROSTER_MAX`) e a ficha completa dos citados na conversa.
-
-**Nome desconhecido** (rodada 3 dos NPCs): a ficha leva o nome real (é do motor), mas, enquanto a
-personagem não o descobriu, ganha a linha :data:`UNKNOWN_NAME_LABEL` com o identificador (no Narrador
-da Cena, na abertura e no Aduran, que conversa direto com o jogador), e a lista do Aduran marca quem a
-personagem conhece só pelo identificador. Os participantes da Cena aparecem pelo nome ou, sem nome,
-pelo identificador e a frase da Cena (:func:`participants_brief`).
 """
 
 from __future__ import annotations
@@ -45,7 +39,6 @@ from collections.abc import Iterable
 from typing import Any
 
 from henduran.narrative.calendar import date_text
-from henduran.narrative.cast import participants_of
 from henduran.narrative.periods import PERIOD_LABELS
 from henduran.narrative.tones import Tone
 from henduran.providers.base import ChatMessage
@@ -132,9 +125,6 @@ CAST_RULE = (
 )
 UNKNOWN_LABEL = "A personagem do jogador ainda não conhece"
 UNKNOWN_RULE = "não trate como sabido por ela"
-UNKNOWN_NAME_LABEL = "A personagem do jogador ainda não sabe o nome de"
-UNKNOWN_NAME_RULE = "chame essa pessoa pela descrição até o nome aparecer na história"
-ROSTER_UNKNOWN_NAME = "a personagem não sabe o nome; para ela, é"
 BLOCK_LABELS = {"personalidade": "a personalidade", "motivacoes": "as motivações", "segredo": "o segredo"}
 ROSTER_HEADING ="NPCs conhecidos na Jornada (nome, papel, onde costuma estar; só referência):"
 MENTIONED_HEADING = "Fichas dos NPCs citados na conversa (só referência):"
@@ -150,7 +140,6 @@ SHEET_LABELS = {
     "appearance": "Aparência",
     "state": "Estado",
     "attitude": "atitude com o personagem do jogador",
-    "descriptor": "Na Cena em que apareceu",
 }
 
 SCENE_INSTRUCTIONS = (
@@ -245,17 +234,6 @@ def known_places_brief(world: dict[str, Any] | None, places: Iterable[dict[str, 
     return "Lugares conhecidos:\n" + ("\n".join(lines) if lines else "(nenhum)")
 
 
-def participants_brief(items: Iterable[Any] | None) -> str:
-    """Os participantes da Cena para o prompt: o nome ou, sem nome, o identificador e a frase da Cena."""
-    out = []
-    for p in participants_of(items):
-        if p.name:
-            out.append(p.name)
-        else:
-            out.append(f"{p.alias} ({p.descriptor})" if p.descriptor and p.descriptor != p.alias else p.alias)
-    return ", ".join(out)
-
-
 def scene_brief(
     scene: dict[str, Any],
     world: dict[str, Any] | None,
@@ -264,7 +242,7 @@ def scene_brief(
     heading: str = "Cena aberta:",
 ) -> str:
     """Cena aberta (ou proposta): título, lugar, período, motivo e participantes conhecidos."""
-    participants = participants_brief(scene.get("participants"))
+    participants = scene.get("participants") or []
     head = [heading]
     if scene.get("title"):
         head.append(f"Título: {scene['title']}")
@@ -274,7 +252,7 @@ def scene_brief(
             place_brief(place_by_id(world, scene.get("place_id"), places), scene.get("place_id")),
             f"Período do dia: {period_label(scene.get('day_period'))}",
             f"Motivo: {scene.get('motive', '')}",
-            "Participantes conhecidos: " + (participants or "nenhum além do personagem"),
+            "Participantes conhecidos: " + (", ".join(participants) if participants else "nenhum além do personagem"),
         ]
     )
 
@@ -352,8 +330,8 @@ def npc_sheet(npc: dict[str, Any], budget: int = SHEET_CHARS) -> str:
     head = f"- {npc.get('name', '')} (" + "; ".join(a for a in about if a) + ")"
     parts: list[str] = []
     memories = "; ".join(f"{m['text']} ({m['confidence']})" for m in npc.get("memories") or [])
-    for key in ("descriptor", "voice", "sample_line", "wants", "fears", "secret", "memories", "mannerisms",
-                "never_would", "appearance", "state"):
+    for key in ("voice", "sample_line", "wants", "fears", "secret", "memories", "mannerisms", "never_would",
+                "appearance", "state"):
         value = memories if key == "memories" else (npc.get(key) or "")
         if not value:
             continue
@@ -361,8 +339,6 @@ def npc_sheet(npc: dict[str, Any], budget: int = SHEET_CHARS) -> str:
         if len(head) + sum(len(p) + 3 for p in parts) + len(piece) + 3 <= budget:
             parts.append(piece)
     text = head + ("\n  " + " | ".join(parts) if parts else "")
-    if npc.get("name_known") is False and npc.get("alias"):  # sempre entra, fora do orçamento dos campos
-        text += f"\n  {UNKNOWN_NAME_LABEL} {npc['alias']} ({UNKNOWN_NAME_RULE})."
     unknown = [BLOCK_LABELS[b] for b in npc.get("unknown_blocks") or [] if b in BLOCK_LABELS]
     if unknown:  # descoberta por blocos: sempre entra, fora do orçamento dos campos
         text += f"\n  {UNKNOWN_LABEL}: {', '.join(unknown)} ({UNKNOWN_RULE})."
@@ -390,8 +366,7 @@ def npc_roster_brief(npcs: Iterable[dict[str, Any]], place_names: dict[str, str]
     lines = [ROSTER_HEADING]
     for n in items[:limit]:
         where = place_names.get(n.get("home_place_id") or "")
-        unknown = f"; {ROSTER_UNKNOWN_NAME} {n['alias']}" if n.get("name_known") is False and n.get("alias") else ""
-        lines.append(f"- {n.get('name', '')} ({n.get('role', '')}" + (f"; {where}" if where else "") + unknown + ")")
+        lines.append(f"- {n.get('name', '')} ({n.get('role', '')}" + (f"; {where}" if where else "") + ")")
     if len(items) > limit:
         lines.append(f"(e mais {len(items) - limit})")
     return "\n".join(lines)
@@ -502,11 +477,8 @@ def continue_messages(base: list[ChatMessage], partial: str) -> list[ChatMessage
 _TITLE_FIELD = '"title" (o nome curto da Cena, até 80 caracteres)'
 _MOTIVE_FIELD = '"motive" (o motivo ou a situação da Cena, em uma ou duas frases, até 300 caracteres)'
 _PARTICIPANTS_FIELD = (
-    '"participants" (lista de até 6 outros participantes, sem o personagem do jogador; pode ser vazia). Cada '
-    'participante é um objeto {"name": "<o nome, só se o personagem do jogador já o sabe; senão "">", '
-    '"alias": "<identificador curto, em minúscula, sem artigo, até 24 caracteres, como jovem pastora>", '
-    '"descriptor": "<a frase curta que descreve a pessoa nesta Cena, até 160 caracteres>"}. Não ponha '
-    'descrição no lugar do nome'
+    '"participants" (lista de até 6 nomes ou descrições curtas dos outros participantes conhecidos, sem o '
+    "personagem do jogador; pode ser vazia)"
 )
 _PLACE_FIELD = (
     '"place" (o lugar da Cena: {"kind": "conhecido", "id": "<id de um dos lugares conhecidos>"} ou, se a Cena '
@@ -671,7 +643,6 @@ __all__ = [
     "ROSTER_MAX",
     "SHEETS_MAX",
     "SHEET_CHARS",
-    "UNKNOWN_NAME_LABEL",
     "CONTINUE_CUE",
     "FORMAT_CONVENTION",
     "MARKER",
@@ -689,7 +660,6 @@ __all__ = [
     "npc_roster_brief",
     "npc_sheet",
     "npc_sheets_brief",
-    "participants_brief",
     "opening_narration_context",
     "opening_proposal_context",
     "place_by_id",

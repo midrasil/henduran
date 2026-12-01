@@ -28,18 +28,10 @@ no máximo :data:`RECORDS_MAX` de cada por resposta, devolvidos em ``records``:
 - ``npc_memories``: o que um NPC registrado (ou um dos ``new_npcs`` desta resposta) passou a saber ou
   lembrar, com a confiança (``viu``, ``ouviu dizer`` ou ``suspeita``). O personagem do jogador não é NPC.
 - ``knowledge``: o que a **personagem do jogador** descobriu ("O que sei"), por assunto, com a origem
-  (``viu``, ``ouviu dizer`` ou ``suspeita``) e as pessoas a que o fato se refere (``people``: vínculo
-  registro–NPC). O motor só mantém em ``people`` os NPCs registrados (pelo nome ou pelo identificador);
-  o resto é descartado, sem recusar a resposta.
+  (``viu``, ``ouviu dizer`` ou ``suspeita``).
 - ``discoveries``: os blocos da ficha de um NPC (``personalidade``, ``motivacoes`` ou ``segredo``) que a
   resposta mostrou claramente à personagem (descoberta por blocos, decisão de 2026-11-30). O NPC tem de
   ser registrado (ou um dos ``new_npcs`` desta resposta); bloco já descoberto é ignorado pelo motor.
-- ``names_found``: a personagem descobriu o nome de um NPC que ela só conhecia pelo identificador (a
-  pessoa se apresentou, alguém disse o nome ou ela o leu), com ``how``. O motor só aceita NPCs cujo nome
-  ainda não foi descoberto e cujo nome aparece no texto da resposta do Narrador; o resto é descartado.
-
-**Identificadores**: o Quadro guarda os NPCs pelo nome real; quando o extrator usa o identificador de um
-NPC (ex.: "jovem pastora"), o motor o troca pelo nome antes de validar, para não criar gente repetida.
 
 O extrator só **acrescenta** registros: memórias e fatos repetidos não entram de novo, e o que o
 jogador corrigiu nunca é alterado.
@@ -55,13 +47,13 @@ instruções internas ainda está em aberto (ADR-079).
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Iterable
 from typing import Any
 
 from henduran.narrative.fill import FillPlan, _load, _object_schema
 from henduran.narrative.scene import InvalidProposal
 from henduran.providers.base import ChatMessage
-from henduran.storage.npcs import BLOCK_NAMES, CONFIDENCES, KNOWLEDGE_MAX, MEMORY_MAX, NAME_HOWS, ROLE_MAX, SUBJECT_MAX
+from henduran.storage.npcs import BLOCK_NAMES, CONFIDENCES, KNOWLEDGE_MAX, MEMORY_MAX, ROLE_MAX, SUBJECT_MAX
 from henduran.storage.npcs import NAME_MAX as NPC_NAME_MAX
 from henduran.storage.scene_board import (
     HOLDING_MAX,
@@ -90,16 +82,13 @@ TEXT_START = "<<<"
 TEXT_END = ">>>"
 RECORDS_MAX = 3  # NPCs novos, memórias e fatos por resposta (cada um)
 FIELDS = ("place", "moment", "weather", "present", "left", "new_threads", "resolved_threads", "new_npcs",
-          "npc_memories", "knowledge", "discoveries", "names_found")
+          "npc_memories", "knowledge", "discoveries")
 NEW_NPC_FIELDS = ("name", "role")
 NEW_NPC_OPTIONAL = ("gender",)
 GENDERS = ("mulher", "homem")
 MEMORY_FIELDS = ("npc", "text", "confidence")
 KNOWLEDGE_FIELDS = ("subject", "text", "origin")
-KNOWLEDGE_OPTIONAL = ("people",)
-PEOPLE_MAX = 3  # pessoas ligadas a um registro do "O que sei"
 DISCOVERY_FIELDS = ("name", "block")
-NAME_FOUND_FIELDS = ("npc", "how")
 PERSON_FIELDS = ("name", *STATE_FIELDS)
 _LIMITS = {"posture": POSTURE_MAX, "position": POSITION_MAX, "holding": HOLDING_MAX, "mood": MOOD_MAX}
 
@@ -125,21 +114,15 @@ SYSTEM = (
     '- "npc_memories": o que um NPC registrado (ou um de "new_npcs") ficou sabendo ou passou a lembrar nesta '
     'resposta, com "npc" (o nome), "text" (curto) e "confidence" ("viu", "ouviu dizer" ou "suspeita"). Até 3.\n'
     '- "knowledge": o que a personagem do jogador descobriu nesta resposta, com "subject" (o assunto, curto), '
-    '"text" (o fato, curto), "origin" ("viu", "ouviu dizer" ou "suspeita") e "people" (os nomes dos NPCs '
-    'registrados de quem o fato fala; pode ser vazia). Até 3. Só o que é novo e importante.\n'
+    '"text" (o fato, curto) e "origin" ("viu", "ouviu dizer" ou "suspeita"). Até 3. Só o que é novo e importante.\n'
     '- "discoveries": só quando a resposta do Narrador mostra claramente à personagem um aspecto de um NPC '
     'registrado: "name" (o nome) e "block": "personalidade" (o jeito de ser, de falar, os traços), "motivacoes" '
     '(o que ele quer ou teme) ou "segredo" (o segredo dele). Na dúvida, não marque. Até 3.\n'
-    '- "names_found": só quando a resposta do Narrador mostra à personagem o nome de alguém da lista "Nomes '
-    'que a personagem ainda não sabe": "npc" (o nome) e "how": "se apresentou" (a pessoa disse o próprio '
-    'nome), "alguém disse" (outra pessoa o disse) ou "leu" (a personagem o leu). O Narrador usar o nome na '
-    'narração não basta. Na dúvida, não marque. Até 3.\n'
     "- Nada de números de regra (vida, vontade, dano) nem de testes.\n"
     "- Responda somente com o objeto JSON pedido, sem comentários nem texto fora dele."
 )
 LABEL_BOARD = "Quadro atual:"
 LABEL_NPCS = "NPCs registrados presentes:"
-LABEL_UNKNOWN_NAMES = "Nomes que a personagem ainda não sabe (nome: como ela chama a pessoa):"
 LABEL_PLAYER = "Última mensagem do jogador:"
 LABEL_REPLY = "Resposta do Narrador:"
 LABEL_NO_PLAYER = "(nenhuma)"
@@ -182,16 +165,10 @@ def schema() -> dict[str, Any]:
                 "subject": {"type": "string", "minLength": 1, "maxLength": SUBJECT_MAX},
                 "text": {"type": "string", "minLength": 1, "maxLength": KNOWLEDGE_MAX},
                 "origin": {"type": "string", "enum": list(CONFIDENCES)},
-                "people": {"type": "array", "maxItems": PEOPLE_MAX,
-                           "items": {"type": "string", "minLength": 1, "maxLength": NPC_NAME_MAX}},
             })},
             "discoveries": {"type": "array", "maxItems": RECORDS_MAX, "items": _object_schema({
                 "name": {"type": "string", "minLength": 1, "maxLength": NPC_NAME_MAX},
                 "block": {"type": "string", "enum": list(BLOCK_NAMES)},
-            })},
-            "names_found": {"type": "array", "maxItems": RECORDS_MAX, "items": _object_schema({
-                "npc": {"type": "string", "minLength": 1, "maxLength": NPC_NAME_MAX},
-                "how": {"type": "string", "enum": list(NAME_HOWS)},
             })},
         }),
     }
@@ -248,32 +225,20 @@ def prepare(
     player_name: str | None,
     participants: Iterable[str] = (),
     npc_names: Iterable[str] = (),
-    aliases: Mapping[str, str] | None = None,
-    unknown_names: Mapping[str, str] | None = None,
 ) -> FillPlan:
     """Monta o pedido ao extrator e a validação da resposta sobre ``board`` (o Quadro atual).
 
-    ``npc_names``: os nomes de todos os NPCs registrados na Jornada. ``aliases``: identificador → nome
-    de cada NPC. ``unknown_names``: nome → identificador dos NPCs cujo nome a personagem ainda não sabe.
-    ``participants``: os participantes da Cena como texto (nome ou identificador).
+    ``npc_names``: os nomes de todos os NPCs registrados na Jornada.
     """
     reply_text = reply_text or ""
     participants = [p for p in participants if isinstance(p, str)]
-    alias_names = {name_key(a): n for a, n in (aliases or {}).items() if a and n}
-    unknown = {name_key(n): a for n, a in (unknown_names or {}).items() if n}
     allowed = {name_key(p["name"]) for p in board["present"]}
-    allowed |= {name_key(p) for p in participants if p.strip() and name_key(p) not in alias_names}
+    allowed |= {name_key(p) for p in participants if p.strip()}
     if player_name:
         allowed.add(name_key(player_name))
     reply_key = name_key(reply_text)
     registered = {name_key(n): n for n in npc_names if isinstance(n, str) and n.strip()}
     player_key = name_key(player_name) if player_name else None
-
-    def real(name: str) -> str:
-        """O nome real quando o extrator usou o identificador de um NPC (que não é também um nome)."""
-        key = name_key(name)
-        return alias_names[key] if key not in registered and key in alias_names else name
-
     present_npcs = [registered[name_key(p["name"])] for p in board["present"] if name_key(p["name"]) in registered]
     open_ids = {int(t["id"]) for t in board["threads"] if t["status"] == THREAD_OPEN and t.get("id") is not None}
 
@@ -284,8 +249,6 @@ def prepare(
         f"{LABEL_BOARD}\n{board_text(board)}",
         "Nomes conhecidos: " + (", ".join(known) if known else "(nenhum)"),
         f"{LABEL_NPCS} " + (", ".join(present_npcs) if present_npcs else "(nenhum)"),
-        f"{LABEL_UNKNOWN_NAMES} " + (", ".join(f"{registered.get(k, k)}: {a}" for k, a in unknown.items())
-                                     if unknown else "(nenhum)"),
         f"{LABEL_PLAYER}\n{TEXT_START}\n{shown_player}\n{TEXT_END}",
         f"{LABEL_REPLY}\n{TEXT_START}\n{shown_reply}\n{TEXT_END}",
         LABEL_REQUEST,
@@ -310,7 +273,7 @@ def prepare(
                 raise InvalidProposal(
                     f"'present[{i}]' deve ter exatamente as chaves {', '.join(PERSON_FIELDS)}."
                 )
-            name = real(_line(item["name"], f"present[{i}].name", NAME_MAX, required=True))
+            name = _line(item["name"], f"present[{i}].name", NAME_MAX, required=True)
             key = name_key(name)
             if key in seen:
                 raise InvalidProposal(f"'{name}' aparece duas vezes em 'present'.")
@@ -326,7 +289,7 @@ def prepare(
             updates.append(person)
         left: set[str] = set()
         for i, name in enumerate(_list(data["left"], "left", PRESENT_MAX)):
-            key = name_key(real(_line(name, f"left[{i}]", NAME_MAX, required=True)))
+            key = name_key(_line(name, f"left[{i}]", NAME_MAX, required=True))
             if key in seen:
                 raise InvalidProposal(f"'{name}' não pode estar em 'present' e em 'left' ao mesmo tempo.")
             left.add(key)
@@ -350,7 +313,7 @@ def prepare(
                 f"O Quadro teria mais de {OPEN_THREADS_MAX} fios em aberto; resolva fios ou não crie novos."
             )
         merged["records"] = _records(data, allowed=allowed, reply_key=reply_key, registered=registered,
-                                     player_key=player_key, real=real, unknown=unknown)
+                                     player_key=player_key)
         return merged
 
     return FillPlan(kind=KIND, messages=messages, schema=schema(), parse=parse)
@@ -373,16 +336,13 @@ def _choice(value: Any, field: str) -> str:
 
 
 def _records(
-    data: dict[str, Any], *, allowed: set[str], reply_key: str, registered: dict[str, str], player_key: str | None,
-    real: Callable[[str], str] = lambda n: n, unknown: Mapping[str, str] | None = None,
-) -> dict[str, list[dict[str, Any]]]:
-    """Valida ``new_npcs``, ``npc_memories``, ``knowledge``, ``discoveries`` e ``names_found`` (no máximo
-    :data:`RECORDS_MAX` de cada)."""
-    unknown = unknown or {}
+    data: dict[str, Any], *, allowed: set[str], reply_key: str, registered: dict[str, str], player_key: str | None
+) -> dict[str, list[dict[str, str]]]:
+    """Valida ``new_npcs``, ``npc_memories``, ``knowledge`` e ``discoveries`` (no máximo :data:`RECORDS_MAX` de cada)."""
     new_npcs: list[dict[str, str]] = []
     new_keys: set[str] = set()
     for i, item in enumerate(_items(data["new_npcs"], "new_npcs", NEW_NPC_FIELDS, NEW_NPC_OPTIONAL)):
-        name = real(_line(item["name"], f"new_npcs[{i}].name", NPC_NAME_MAX, required=True))
+        name = _line(item["name"], f"new_npcs[{i}].name", NPC_NAME_MAX, required=True)
         role = _line(item["role"], f"new_npcs[{i}].role", ROLE_MAX, required=True)
         gender = item.get("gender") or ""
         if gender not in (*GENDERS, ""):
@@ -402,7 +362,7 @@ def _records(
             new_npcs.append({"name": name, "role": role, "gender": gender})
     memories: list[dict[str, str]] = []
     for i, item in enumerate(_items(data["npc_memories"], "npc_memories", MEMORY_FIELDS)):
-        name = real(_line(item["npc"], f"npc_memories[{i}].npc", NPC_NAME_MAX, required=True))
+        name = _line(item["npc"], f"npc_memories[{i}].npc", NPC_NAME_MAX, required=True)
         key = name_key(name)
         if key == player_key:
             raise InvalidProposal(
@@ -417,26 +377,17 @@ def _records(
             "text": _line(item["text"], f"npc_memories[{i}].text", MEMORY_MAX, required=True),
             "confidence": _choice(item["confidence"], f"npc_memories[{i}].confidence"),
         })
-    facts: list[dict[str, Any]] = []
-    for i, item in enumerate(_items(data["knowledge"], "knowledge", KNOWLEDGE_FIELDS, KNOWLEDGE_OPTIONAL)):
-        people: list[str] = []
-        for j, raw in enumerate(_list(item.get("people", []), f"knowledge[{i}].people", PEOPLE_MAX)):
-            key = name_key(real(_line(raw, f"knowledge[{i}].people[{j}]", NPC_NAME_MAX)))
-            # Vínculo registro–NPC: só NPCs registrados (ou novos desta resposta); o resto é descartado.
-            if key and key != player_key and (key in registered or key in new_keys):
-                person = registered.get(key) or next(n["name"] for n in new_npcs if name_key(n["name"]) == key)
-                if person not in people:
-                    people.append(person)
+    facts: list[dict[str, str]] = []
+    for i, item in enumerate(_items(data["knowledge"], "knowledge", KNOWLEDGE_FIELDS)):
         facts.append({
             "subject": _line(item["subject"], f"knowledge[{i}].subject", SUBJECT_MAX, required=True),
             "text": _line(item["text"], f"knowledge[{i}].text", KNOWLEDGE_MAX, required=True),
             "origin": _choice(item["origin"], f"knowledge[{i}].origin"),
-            "people": people,
         })
     found: list[dict[str, str]] = []
     seen: set[tuple[str, str]] = set()
     for i, item in enumerate(_items(data["discoveries"], "discoveries", DISCOVERY_FIELDS)):
-        name = real(_line(item["name"], f"discoveries[{i}].name", NPC_NAME_MAX, required=True))
+        name = _line(item["name"], f"discoveries[{i}].name", NPC_NAME_MAX, required=True)
         key = name_key(name)
         if key == player_key:
             raise InvalidProposal(f"'{name}' é o personagem do jogador, não um NPC.")
@@ -448,18 +399,7 @@ def _records(
         if (key, block) not in seen:
             seen.add((key, block))
             found.append({"name": registered.get(key, name), "block": block})
-    names: list[dict[str, str]] = []
-    for i, item in enumerate(_items(data["names_found"], "names_found", NAME_FOUND_FIELDS)):
-        name = real(_line(item["npc"], f"names_found[{i}].npc", NPC_NAME_MAX, required=True))
-        how = item["how"]
-        if how not in NAME_HOWS:
-            raise InvalidProposal(f"'names_found[{i}].how' deve ser um de: {', '.join(NAME_HOWS)}.")
-        key = name_key(name)
-        # Só quem a personagem ainda não conhece pelo nome, com o nome escrito na resposta (senão, descartado).
-        if key in unknown and _mentioned(key, reply_key) and all(name_key(n["npc"]) != key for n in names):
-            names.append({"npc": registered.get(key, name), "how": how})
-    return {"new_npcs": new_npcs, "npc_memories": memories, "knowledge": facts, "discoveries": found,
-            "names_found": names}
+    return {"new_npcs": new_npcs, "npc_memories": memories, "knowledge": facts, "discoveries": found}
 
 
 def merge(
@@ -511,8 +451,7 @@ def merge(
 def empty_update() -> dict[str, Any]:
     """Uma resposta válida que não muda nada (o provedor falso a devolve por padrão)."""
     return {"place": "", "moment": "", "weather": "", "present": [], "left": [], "new_threads": [],
-            "resolved_threads": [], "new_npcs": [], "npc_memories": [], "knowledge": [], "discoveries": [],
-            "names_found": []}
+            "resolved_threads": [], "new_npcs": [], "npc_memories": [], "knowledge": [], "discoveries": []}
 
 
 __all__ = [

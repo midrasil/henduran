@@ -13,7 +13,6 @@ import pytest
 from henduran.db import open_app_database
 from henduran.db import migrations as mig_mod
 from henduran.narrative import context as ctx
-from henduran.narrative import cast as cast_engine
 from henduran.narrative import scene as engine
 from henduran.narrative.periods import DAY_PERIODS, draw_day_period
 from henduran.narrative.tones import TONES, draw_tone
@@ -157,15 +156,6 @@ def test_sorteios_tem_peso_igual():
         json.dumps({"motive": "x" * 301, "participants": []}),
         json.dumps({"motive": "x", "participants": ["a"] * 7}),
         json.dumps({"motive": "x", "participants": ["a" * 81]}),
-        # Participantes da rodada 3: objetos {name, alias, descriptor}.
-        json.dumps({"title": "t", "motive": "x", "participants": ["Ana"]}),  # texto solto não vale mais
-        json.dumps({"title": "t", "motive": "x", "participants": [{"name": "", "alias": "", "descriptor": ""}]}),
-        json.dumps({"title": "t", "motive": "x", "participants": [{"name": "Ana", "alias": "a", "descriptor": "",
-                                                                   "role": "x"}]}),
-        json.dumps({"title": "t", "motive": "x", "participants": [{"name": "a" * 81, "alias": "", "descriptor": ""}]}),
-        json.dumps({"title": "t", "motive": "x", "participants": [{"name": "", "alias": "a" * 41, "descriptor": ""}]}),
-        json.dumps({"title": "t", "motive": "x", "participants": [{"name": "", "alias": "a", "descriptor": "d" * 161}]}),
-        json.dumps({"title": "t", "motive": "x", "participants": [{"name": 3, "alias": "a", "descriptor": ""}]}),
         '{"motive": "x", "participants": [], "place_id": "lugar-1"}',  # o lugar é do motor
         '{"motive": "x", "participants": [], "day_period": "noite"}',  # o período é do motor
     ],
@@ -176,24 +166,13 @@ def test_proposta_de_cena_invalida(raw):
 
 
 def test_proposta_de_cena_valida():
-    ana = {"name": " Ana ", "alias": "", "descriptor": ""}
-    guard = {"name": "", "alias": "O Guarda Ferido do Portão Norte", "descriptor": "Um guarda ferido no portão."}
     p = engine.parse_scene_proposal(
-        "```json\n" + json.dumps({"title": " A  fuga ", "motive": "  Uma fuga  ", "participants": [ana, guard]}) + "\n```"
+        '```json\n{"title": " A  fuga ", "motive": "  Uma fuga  ", "participants": [" Ana ", "Guarda"]}\n```'
     )
-    assert p.motive == "Uma fuga" and p.title == "A fuga"
-    # O motor normaliza: identificador em minúscula, sem artigo, palavras inteiras até 24 caracteres.
-    assert p.participants == (
-        cast_engine.Participant(name="Ana"),
-        cast_engine.Participant(alias="guarda ferido do portão", descriptor="Um guarda ferido no portão."),
-    )
-    # Nome que é descrição não vira nome; o "name" pode faltar.
-    p = engine.parse_scene_proposal(json.dumps({"title": "t", "motive": "m", "participants": [
-        {"name": "o velho ferreiro", "alias": "", "descriptor": ""}, {"alias": "pastora", "descriptor": "Uma pastora."}]}))
-    assert p.participants == (cast_engine.Participant(alias="velho ferreiro", descriptor="o velho ferreiro"),
-                              cast_engine.Participant(alias="pastora", descriptor="Uma pastora."))
-    assert engine.parse_scene_proposal(json.dumps({"title": "t" * 80, "motive": "m" * 300, "participants": [
-        {"name": "P" * 80, "alias": "a" * 40, "descriptor": "d" * 160}] * 6})).motive
+    assert p.motive == "Uma fuga" and p.participants == ("Ana", "Guarda") and p.title == "A fuga"
+    assert engine.parse_scene_proposal(
+        json.dumps({"title": "t" * 80, "motive": "m" * 300, "participants": ["p" * 80] * 6})
+    ).motive
     assert engine.parse_scene_summary('{"summary": " fim "}') == "fim"
     for raw in ('{"summary": ""}', json.dumps({"summary": "s" * 2001}), '{"summary": "a", "x": 1}', "{}"):
         with pytest.raises(engine.InvalidProposal):
@@ -242,9 +221,7 @@ def test_abrir_e_encerrar_cena(env):
         scene, message = engine.open_scene_with_opening(
             journey.db, proposal=proposal, place_id="lugar-1", day_period="tarde", opening_tone="chegada", narration=" Abre. "
         )
-        assert scene["status"] == "aberta" and scene["opening_tone"] == "chegada"
-        assert scene["participants"] == [{"name": "Ana", "alias": "", "descriptor": ""}]  # gravado no formato novo
-        assert engine.public_scene(scene, None)["participants"] == ["Ana"]
+        assert scene["status"] == "aberta" and scene["participants"] == ["Ana"] and scene["opening_tone"] == "chegada"
         assert message["content"] == "Abre." and message["channel"] == "cena" and message["scene_id"] == scene["id"]
         with pytest.raises(StorageError) as err:
             engine.open_scene_with_opening(
