@@ -465,6 +465,12 @@ const GRIDS = {
   "eye": ["........", "..####..", ".#....#.", "#..##..#", "#..##..#", ".#....#.", "..####..", "........"],
   /** Olho riscado: esconder de novo. */
   "eye-off": ["#.......", ".#.###..", "..#...#.", "#..#.#.#", "#.#.#..#", ".#..#..#", "..####.#", ".......#"],
+  /** X grosso: fechar uma janela grande (o Diário). */
+  "close-x": ["##....##", ".##..##.", "..####..", "...##...", "..####..", ".##..##.", "##....##", "........"],
+  /** Orelha: registro do "O que sei" que a personagem ouviu dizer (09, item 2.9). */
+  "ear": ["..####..", ".#....#.", "#..##..#", "#.#..#.#", "...#.#..", "...#.#..", "..#..#..", ".###...."],
+  /** Interrogação: registro do "O que sei" que é suspeita da personagem (09, item 2.9). */
+  "question": ["..####..", ".#....#.", "......#.", "....##..", "...#....", "........", "...#....", "........"],
 } as const;
 
 export type PixelIconName = keyof typeof GRIDS;

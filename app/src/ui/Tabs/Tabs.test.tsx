@@ -7,7 +7,7 @@ import { TabPanel, Tabs } from "./Tabs";
 
 type Id = "a" | "b" | "c";
 
-function Harness() {
+function Harness({ bothAxes = false }: { bothAxes?: boolean }) {
   const [value, setValue] = useState<Id>("a");
   const items = [
     { id: "a" as const, label: "Jornada" },
@@ -16,7 +16,7 @@ function Harness() {
   ];
   return (
     <>
-      <Tabs items={items} value={value} onChange={setValue} label="Seções" idPrefix="t" />
+      <Tabs items={items} value={value} onChange={setValue} label="Seções" idPrefix="t" bothAxes={bothAxes} />
       {items.map((t) => (
         <TabPanel key={t.id} idPrefix="t" id={t.id} selected={value === t.id}>
           Conteúdo {t.label}
@@ -65,5 +65,19 @@ describe("Tabs", () => {
     expect(screen.queryByRole("tabpanel", { name: "Jornada" })).not.toBeInTheDocument();
     await user.tab();
     expect(screen.getByRole("tab", { name: "Mundo" })).not.toHaveFocus();
+  });
+
+  it("com bothAxes, as setas dos dois eixos andam entre as abas", async () => {
+    const user = userEvent.setup();
+    render(<Harness bothAxes />);
+    screen.getByRole("tab", { name: "Jornada" }).focus();
+    await user.keyboard("{ArrowDown}");
+    expect(screen.getByRole("tab", { name: "Ficha" })).toHaveFocus();
+    await user.keyboard("{ArrowRight}");
+    expect(screen.getByRole("tab", { name: "Mundo" })).toHaveAttribute("aria-selected", "true");
+    await user.keyboard("{ArrowUp}");
+    expect(screen.getByRole("tab", { name: "Ficha" })).toHaveFocus();
+    await user.keyboard("{ArrowLeft}");
+    expect(screen.getByRole("tab", { name: "Jornada" })).toHaveFocus();
   });
 });

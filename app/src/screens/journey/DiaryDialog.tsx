@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { BackendInfo } from "../../api/backend";
 import {
@@ -8,547 +8,474 @@ import {
   fetchNotes,
   fetchNpc,
   fetchNpcs,
+  openDiary,
   peekNpc,
   updateNote,
   type DiaryNote,
   type KnowledgeGroup,
-  type KnowledgeOrigin,
   type NpcBlock,
   type NpcCard,
-  type NpcFilter,
   type NpcSheet,
 } from "../../api/diary";
-import { describeError, formatSavedAt } from "../../lib/format";
-import { Button, Dialog, PixelIcon, TabPanel, Tabs, type PixelIconName } from "../../ui";
+import { describeError } from "../../lib/format";
+import { Button, Dialog, PixelIcon, TabPanel, Tabs, tabId, type PixelIconName } from "../../ui";
+import { DiaryContext, type DiaryContextValue, type NotesApi } from "./diary/DiaryContext";
+import { searchDiary } from "./diary/diarySearch";
+import {
+  BLOCK_WHAT,
+  capitalize,
+  makeNamer,
+  plural,
+  type DiaryTab,
+  type GroupBy,
+  type OriginFilter,
+  type PeopleFilter,
+} from "./diary/diaryText";
+import { KnowledgeView } from "./diary/KnowledgeView";
+import { NotesView } from "./diary/NotesView";
+import { NpcSheetView, SHEET_HEADING_ID } from "./diary/NpcSheetView";
+import { DjButton, LoadError, Loading } from "./diary/parts";
+import { FILTER_LABEL, passes, PeopleView } from "./diary/PeopleView";
+import { SearchView } from "./diary/SearchView";
 import "./DiaryDialog.css";
 
-export type DiaryTab = "notas" | "sei" | "npcs";
-type NpcTab = "narrativa" | "stats";
+export type { DiaryTab } from "./diary/diaryText";
 
-const TABS: { id: DiaryTab; label: string; icon: PixelIconName }[] = [
-  { id: "notas", label: "Anotações", icon: "tab-goal" },
-  { id: "sei", label: "O que sei", icon: "tab-conviction" },
-  { id: "npcs", label: "NPCs que conheço", icon: "tab-description" },
-];
+/** De onde o Diário abre: numa aba, ou já na ficha de um NPC (em Conhecidos). Sem destino, na última aba. */
+export type DiaryTarget = { tab: DiaryTab } | { npcId: number };
+
 const PREFIX = "diario";
-const NPC_PREFIX = "diario-npc";
-
-const FILTERS: { id: NpcFilter; label: string }[] = [
-  { id: "todos", label: "Todos" },
-  { id: "nesta_cena", label: "Nesta Cena" },
-  { id: "fora_da_cena", label: "Fora da Cena" },
+const TABS: { id: DiaryTab; label: string; icon: PixelIconName }[] = [
+  { id: "sei", label: "O que sei", icon: "scroll" },
+  { id: "npcs", label: "Conhecidos", icon: "tab-description" },
+  { id: "notas", label: "Anotações", icon: "quill" },
 ];
+const ACTIVE_TAB = `.diary [role="tab"][aria-selected="true"]`;
+const NARROW = "(max-width: 900px)";
 
-/** Rótulo da origem de um fato ou da confiança de uma memória (o texto diz o tipo; a cor só reforça). */
-export const ORIGIN_LABEL: Record<KnowledgeOrigin, string> = {
-  viu: "viu pessoalmente",
-  "ouviu dizer": "ouviu dizer",
-  suspeita: "suspeita",
-};
-const ORIGIN_CLASS: Record<KnowledgeOrigin, string> = { viu: "viu", "ouviu dizer": "ouviu", suspeita: "suspeita" };
-
-/** Títulos e artigos dos blocos que a personagem descobre aos poucos (decisão de 2026-11-30). */
-const BLOCK_TITLE: Record<NpcBlock, string> = { personalidade: "Personalidade e voz", motivacoes: "Motivações", segredo: "Segredo" };
-const BLOCK_WHAT: Record<NpcBlock, string> = { personalidade: "a personalidade", motivacoes: "as motivações", segredo: "o segredo" };
-const ATTITUDE_LABEL: Record<string, string> = { cordial: "Cordial", neutra: "Neutra", desconfiada: "Desconfiada" };
-
-/** "Cena N": o número da Cena (a ordem, como nos Arcos); sem número, o id. */
-export const sceneLabel = (number: number | null | undefined, id: number | null | undefined) =>
-  number != null ? `Cena ${number}` : id != null ? `Cena ${id}` : null;
-
-const firstName = (name: string) => name.split(/[,\s]/)[0] || name;
-
-function OriginTag({ origin }: { origin: KnowledgeOrigin }) {
-  return <i className={`dtag dtag--${ORIGIN_CLASS[origin] ?? "suspeita"}`}>{ORIGIN_LABEL[origin] ?? origin}</i>;
-}
-
-function SceneTag({ number, id }: { number: number | null; id: number | null }) {
-  const label = sceneLabel(number, id);
-  return label ? <i className="dsc">{label}</i> : null;
-}
-
-function LoadError({ what, error, onRetry }: { what: string; error: string; onRetry: () => void }) {
-  return (
-    <div className="diary__error" role="alert">
-      <p className="callout callout--danger">
-        Não foi possível carregar {what}: {error}
-      </p>
-      <Button size="sm" onClick={onRetry}>
-        Tentar de novo
-      </Button>
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------ Anotações */
-
-function NotesTab({ info, characterName }: { info: BackendInfo; characterName: string }) {
-  const [notes, setNotes] = useState<DiaryNote[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
-  const [draft, setDraft] = useState("");
-  const [editing, setEditing] = useState<{ id: number; text: string } | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  const load = useCallback(async () => {
-    setError(null);
-    try {
-      setNotes((await fetchNotes(info)).notes);
-    } catch (e) {
-      setError(describeError(e));
-    }
-  }, [info]);
-
+function useMediaQuery(query: string): boolean {
+  const get = () => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(query).matches;
+  const [match, setMatch] = useState(get);
   useEffect(() => {
-    void load();
-  }, [load]);
-
-  const run = async (work: () => Promise<unknown>) => {
-    setBusy(true);
-    setActionError(null);
-    try {
-      await work();
-      await load();
-      return true;
-    } catch (e) {
-      setActionError(describeError(e));
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    const text = draft.trim();
-    if (!text) return;
-    if (await run(() => createNote(info, text))) setDraft("");
-  };
-
-  const saveEdit = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!editing) return;
-    const text = editing.text.trim();
-    if (!text) return;
-    if (await run(() => updateNote(info, editing.id, text))) setEditing(null);
-  };
-
-  const ordered = notes ? [...notes].sort((a, b) => b.id - a.id) : null;
-  return (
-    <>
-      <p className="dhelp">
-        Seu diário é seu: só você escreve aqui. O Narrador não lê estas anotações, a menos que você as comente no chat.
-      </p>
-      <form className="dform" onSubmit={(e) => void submit(e)}>
-        <textarea
-          rows={3}
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          placeholder="Anote uma pista, uma dúvida ou um plano…"
-          aria-label="Nova anotação"
-          maxLength={2000}
-        />
-        <Button type="submit" variant="primary" disabled={!draft.trim() || busy}>
-          Salvar anotação
-        </Button>
-      </form>
-      {actionError ? (
-        <p className="callout callout--danger" role="alert">
-          Não foi possível salvar: {actionError}
-        </p>
-      ) : null}
-      {error ? <LoadError what="as anotações" error={error} onRetry={() => void load()} /> : null}
-      {!error && ordered === null ? <p className="dhelp">Carregando…</p> : null}
-      {ordered ? (
-        <ul className="dnotes" aria-label={`Anotações de ${characterName}`}>
-          {ordered.length === 0 ? (
-            <li>
-              <p>Nenhuma anotação ainda.</p>
-            </li>
-          ) : null}
-          {ordered.map((n) => (
-            <li key={n.id}>
-              <span className="dat">
-                {formatSavedAt(n.created_at)}
-                {n.updated_at !== n.created_at ? ` · editada ${formatSavedAt(n.updated_at)}` : ""}
-              </span>
-              {editing?.id === n.id ? (
-                <form className="dform" onSubmit={(e) => void saveEdit(e)}>
-                  <textarea
-                    rows={3}
-                    value={editing.text}
-                    onChange={(e) => setEditing({ id: n.id, text: e.target.value })}
-                    aria-label="Editar anotação"
-                    maxLength={2000}
-                    autoFocus
-                  />
-                  <span className="drow">
-                    <Button type="submit" variant="primary" size="sm" disabled={!editing.text.trim() || busy}>
-                      Salvar
-                    </Button>
-                    <Button size="sm" onClick={() => setEditing(null)}>
-                      Cancelar
-                    </Button>
-                  </span>
-                </form>
-              ) : (
-                <>
-                  <p className="dnote__text">{n.text}</p>
-                  <span className="drow">
-                    <Button size="sm" onClick={() => setEditing({ id: n.id, text: n.text })} disabled={busy}>
-                      Editar
-                    </Button>
-                    <Button size="sm" variant="ghost" onClick={() => void run(() => deleteNote(info, n.id))} disabled={busy}>
-                      Apagar
-                    </Button>
-                  </span>
-                </>
-              )}
-            </li>
-          ))}
-        </ul>
-      ) : null}
-    </>
-  );
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const list = window.matchMedia(query);
+    const on = () => setMatch(list.matches);
+    on();
+    list.addEventListener?.("change", on);
+    return () => list.removeEventListener?.("change", on);
+  }, [query]);
+  return match;
 }
 
-/* ------------------------------------------------------------------ O que sei */
-
-function KnowledgeTab({ info, characterName }: { info: BackendInfo; characterName: string }) {
-  const [groups, setGroups] = useState<KnowledgeGroup[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    setError(null);
-    try {
-      setGroups((await fetchKnowledge(info)).subjects);
-    } catch (e) {
-      setError(describeError(e));
-    }
-  }, [info]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  return (
-    <>
-      <p className="dhelp">
-        O que {characterName} descobriu até agora, com a origem de cada informação. É o que a <b>personagem</b> sabe; o
-        Narrador pode saber mais.
-      </p>
-      {error ? <LoadError what="o que você sabe" error={error} onRetry={() => void load()} /> : null}
-      {!error && groups === null ? <p className="dhelp">Carregando…</p> : null}
-      {groups && groups.length === 0 ? (
-        <p className="dunk">Nada ainda. O que {characterName} descobrir nas Cenas aparece aqui.</p>
-      ) : null}
-      {groups?.map((g) => (
-        <section key={g.subject} className="diary__group" aria-label={g.subject}>
-          <h4 className="sheet-sec__title">{g.subject}</h4>
-          <ul className="dfacts">
-            {g.items.map((f) => (
-              <li key={f.id}>
-                <span>{f.text}</span>
-                <span className="dtags">
-                  <OriginTag origin={f.origin} />
-                  <SceneTag number={f.scene_number} id={f.scene_id} />
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
-    </>
-  );
-}
-
-/* ------------------------------------------------------------------ NPCs que conheço */
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="nsec" aria-label={title}>
-      <h5 className="sheet-sec__title">{title}</h5>
-      {children}
-    </section>
-  );
-}
-
-function Unknown({ children = "Você ainda não sabe." }: { children?: ReactNode }) {
-  return <span className="dunk">{children}</span>;
-}
-
-/** Um bloco que a personagem descobre aos poucos: escondido, espiado (spoiler) ou descoberto. */
-function DiscoveryBlock({
-  sheet,
-  block,
-  characterName,
-  onAsk,
-  onHide,
-  busy,
-  children,
-}: {
-  sheet: NpcSheet;
-  block: NpcBlock;
-  characterName: string;
-  onAsk: (block: NpcBlock) => void;
-  onHide: (block: NpcBlock) => void;
-  busy: boolean;
-  children: ReactNode;
-}) {
-  const found = sheet.discovered.find((d) => d.block === block);
-  const peeked = sheet.peeked.includes(block);
-  const title = BLOCK_TITLE[block];
-  if (found) {
-    const where = sceneLabel(found.scene_number, found.scene_id);
-    return (
-      <Section title={title}>
-        {children}
-        <p className="dsm">{where ? `Descoberto na ${where}.` : "Descoberto."}</p>
-      </Section>
-    );
-  }
-  const label = peeked ? `Esconder ${BLOCK_WHAT[block]} de novo` : `Revelar ${BLOCK_WHAT[block]} (spoiler)`;
-  return (
-    <section className={`dsecret${peeked ? " dsecret--open" : ""}`} aria-label={title}>
-      <span className="dshead">
-        <h5 className="sheet-sec__title">{title}</h5>
-        <button
-          type="button"
-          className="eye-btn tip-end"
-          aria-label={label}
-          data-tip={label}
-          aria-pressed={peeked}
-          disabled={busy}
-          onClick={() => (peeked ? onHide(block) : onAsk(block))}
-        >
-          <PixelIcon name={peeked ? "eye-off" : "eye"} />
-        </button>
-      </span>
-      {peeked ? (
-        <>
-          {children}
-          <small className="dspoiler">Spoiler: {characterName} ainda não descobriu isto na história.</small>
-        </>
-      ) : (
-        <Unknown />
-      )}
-    </section>
-  );
-}
-
-function Field({ label, value, empty = "Ainda não sabido." }: { label: string; value: string | null | undefined; empty?: string }) {
-  return (
-    <div className="kv__row">
-      <dt>{label}</dt>
-      <dd>{value ? value : <span className="kv__empty">{empty}</span>}</dd>
-    </div>
-  );
-}
-
-function NpcNarrative({
-  info,
-  sheet,
-  characterName,
-  onAsk,
-  onHide,
-  busy,
-  onChanged,
-}: {
+export interface DiaryDialogProps {
+  open: boolean;
+  onClose: () => void;
   info: BackendInfo;
-  sheet: NpcSheet;
   characterName: string;
-  onAsk: (block: NpcBlock) => void;
-  onHide: (block: NpcBlock) => void;
-  busy: boolean;
-  onChanged: () => Promise<void>;
-}) {
-  const [note, setNote] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [noteError, setNoteError] = useState<string | null>(null);
-  const block = (b: NpcBlock, children: ReactNode) => (
-    <DiscoveryBlock sheet={sheet} block={b} characterName={characterName} onAsk={onAsk} onHide={onHide} busy={busy}>
-      {children}
-    </DiscoveryBlock>
-  );
-  const presence = sheet.presence;
-  const hasState = presence && (presence.posture || presence.position || presence.holding || presence.mood);
-
-  const saveNote = async (event: FormEvent) => {
-    event.preventDefault();
-    const text = note.trim();
-    if (!text) return;
-    setSaving(true);
-    setNoteError(null);
-    try {
-      await createNote(info, text, sheet.id);
-      setNote("");
-      await onChanged();
-    } catch (e) {
-      setNoteError(describeError(e));
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <>
-      <Section title="Identidade">
-        <dl className="kv">
-          <Field label="Aparência" value={sheet.appearance} empty="Ainda não descrita." />
-          <Field label="Costuma estar" value={sheet.home_place_name} />
-        </dl>
-      </Section>
-      {block(
-        "personalidade",
-        <>
-          {sheet.traits.length ? (
-            <div className="chipsd" aria-label="Traços">
-              {sheet.traits.map((t) => (
-                <span key={t}>{t}</span>
-              ))}
-            </div>
-          ) : null}
-          <dl className="kv">
-            <Field label="Voz" value={sheet.voice} empty="Nada registrado." />
-            <Field label="Trejeitos" value={sheet.mannerisms} empty="Nada registrado." />
-            <Field label="Nunca faria" value={sheet.never_would} empty="Nada registrado." />
-          </dl>
-          {sheet.sample_line ? <p className="dquote">{sheet.sample_line}</p> : null}
-        </>,
-      )}
-      {block(
-        "motivacoes",
-        <dl className="kv">
-          <Field label="Quer" value={sheet.wants} empty="Nada registrado." />
-          <Field label="Teme" value={sheet.fears} empty="Nada registrado." />
-        </dl>,
-      )}
-      {block("segredo", sheet.secret ? <p className="dprose">{sheet.secret}</p> : <Unknown>Nenhum segredo registrado.</Unknown>)}
-      <Section title="O que sabe e lembra">
-        {sheet.memories.length ? (
-          <ul className="dfacts">
-            {sheet.memories.map((m) => (
-              <li key={m.id}>
-                <span>{m.text}</span>
-                <span className="dtags">
-                  <OriginTag origin={m.confidence} />
-                  <SceneTag number={m.scene_number} id={m.scene_id} />
-                </span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <Unknown>Ainda não lembra de nada.</Unknown>
-        )}
-      </Section>
-      <Section title="Relações">
-        <dl className="kv">
-          <Field label="Com você" value={ATTITUDE_LABEL[sheet.attitude] ?? sheet.attitude} />
-        </dl>
-      </Section>
-      <Section title="Estado atual">
-        {hasState || sheet.state ? (
-          <dl className="kv">
-            {presence?.position ? <Field label="Onde" value={presence.position} /> : null}
-            {presence?.posture ? <Field label="Postura" value={presence.posture} /> : null}
-            {presence?.mood ? <Field label="Humor" value={presence.mood} /> : null}
-            {presence?.holding ? <Field label="Carrega" value={presence.holding} /> : null}
-            {sheet.state ? <Field label="Situação" value={sheet.state} /> : null}
-          </dl>
-        ) : (
-          <Unknown>{sheet.in_scene ? "Nada anotado nesta Cena ainda." : "Não está nesta Cena."}</Unknown>
-        )}
-      </Section>
-      <Section title="Suas anotações sobre este personagem">
-        {sheet.notes.length ? (
-          <ul className="dnotes dnotes--compact">
-            {[...sheet.notes].reverse().map((n) => (
-              <li key={n.id}>
-                <span className="dat">{formatSavedAt(n.created_at)}</span>
-                <p className="dnote__text">{n.text}</p>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        <form className="dform" onSubmit={(e) => void saveNote(e)}>
-          <textarea
-            rows={2}
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            aria-label={`Nova anotação sobre ${sheet.name}`}
-            placeholder="O que você quer lembrar sobre esta pessoa…"
-            maxLength={2000}
-          />
-          <Button type="submit" size="sm" disabled={!note.trim() || saving}>
-            Salvar
-          </Button>
-        </form>
-        {noteError ? (
-          <p className="callout callout--danger" role="alert">
-            Não foi possível salvar: {noteError}
-          </p>
-        ) : null}
-      </Section>
-    </>
-  );
+  /** Onde abrir (o rótulo de quem fala e "ver no diário" abrem a ficha do NPC). */
+  target?: DiaryTarget | null;
+  /** Há uma Cena aberta (o texto do filtro "Nesta Cena" vazio muda Fora de Cena). */
+  inScene?: boolean;
+  /** Títulos das Cenas por id, para "Cena 3, A carta da garça". */
+  sceneTitles?: ReadonlyMap<number, string>;
 }
 
-function NpcsTab({ info, characterName }: { info: BackendInfo; characterName: string }) {
-  const [filter, setFilter] = useState<NpcFilter>("todos");
-  const [list, setList] = useState<NpcCard[] | null>(null);
-  const [listError, setListError] = useState<string | null>(null);
-  const [selected, setSelected] = useState<number | null>(null);
-  const [sheet, setSheet] = useState<NpcSheet | null>(null);
-  const [sheetError, setSheetError] = useState<string | null>(null);
-  const [ntab, setNtab] = useState<NpcTab>("narrativa");
+const NO_TITLES: ReadonlyMap<number, string> = new Map();
+
+/**
+ * Diário (09-tela-da-jornada.md, item 2.9; protótipo `docs/ui-ux/prototipos/diario.html`): trilho com a
+ * busca e as abas O que sei, Conhecidos e Anotações; conteúdo em pergaminho. Lê o banco pelo serviço
+ * (funciona sem modelo); só as anotações são escritas pelo jogador. Cada abertura registra a marca
+ * "novo" (`diary/open`) e relê os dados. O Esc anda em camadas: popup, edição ou confirmação, busca
+ * com foco, ficha → lista (ou resultados) e só então fecha.
+ */
+export function DiaryDialog({ open, onClose, info, characterName, target = null, inScene = false, sceneTitles = NO_TITLES }: DiaryDialogProps) {
+  const [tab, setTab] = useState<DiaryTab>("sei");
+  const [query, setQuery] = useState("");
+  const [backQuery, setBackQuery] = useState<string | null>(null);
+  const [sheetId, setSheetId] = useState<number | null>(null);
+  const [filter, setFilter] = useState<PeopleFilter>("todos");
+  const [group, setGroup] = useState<GroupBy>("assunto");
+  const [origin, setOrigin] = useState<OriginFilter>("todas");
+
+  const [knowledge, setKnowledge] = useState<KnowledgeGroup[] | null>(null);
+  const [knowledgeError, setKnowledgeError] = useState<string | null>(null);
+  const [cards, setCards] = useState<NpcCard[] | null>(null);
+  const [cardsError, setCardsError] = useState<string | null>(null);
+  const [notes, setNotes] = useState<DiaryNote[] | null>(null);
+  const [notesError, setNotesError] = useState<string | null>(null);
+  const [since, setSince] = useState<string | null | undefined>(undefined);
+  const [sheets, setSheets] = useState<Record<number, NpcSheet>>({});
+  const [sheetError, setSheetError] = useState<{ id: number; message: string } | null>(null);
+
+  const [editing, setEditing] = useState<number | null>(null);
+  const [confirming, setConfirming] = useState<number | null>(null);
+  const [noteBusy, setNoteBusy] = useState(false);
+  const [noteError, setNoteError] = useState<string | null>(null);
   const [asking, setAsking] = useState<NpcBlock | null>(null);
   const [peekBusy, setPeekBusy] = useState(false);
   const [peekError, setPeekError] = useState<string | null>(null);
+  const [live, setLive] = useState({ text: "", n: 0 });
+  const [, setFocusTick] = useState(0);
+
+  const narrow = useMediaQuery(NARROW);
+  const mainRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
+  const focusReq = useRef<string[] | null>(null);
+  const scrollReq = useRef<number | null>(null);
+  const scrollIntoReq = useRef<string | null>(null);
+  const listTop = useRef(0);
+  const searchTop = useRef(0);
+  const returnSel = useRef<string | null>(null);
+  const requested = useRef(new Set<number>());
+  const announceNames = useRef(false);
 
-  const loadList = useCallback(async () => {
-    setListError(null);
+  const announce = useCallback((text: string) => setLive((p) => ({ text, n: p.n + 1 })), []);
+  /** Pede o foco num destes seletores (o primeiro que existir), assim que ele aparecer. */
+  const requestFocus = useCallback((...selectors: string[]) => {
+    focusReq.current = selectors;
+    setFocusTick((n) => n + 1);
+  }, []);
+
+  /* ------------------------------------------------------------ leitura */
+  const loadKnowledge = useCallback(async () => {
+    setKnowledgeError(null);
     try {
-      const npcs = (await fetchNpcs(info, filter)).npcs;
-      setList(npcs);
-      setSelected((cur) => (cur !== null && npcs.some((n) => n.id === cur) ? cur : (npcs[0]?.id ?? null)));
+      setKnowledge((await fetchKnowledge(info)).subjects);
     } catch (e) {
-      setListError(describeError(e));
+      setKnowledgeError(describeError(e));
     }
-  }, [info, filter]);
+  }, [info]);
+  const loadCards = useCallback(async () => {
+    setCardsError(null);
+    try {
+      setCards((await fetchNpcs(info, "todos")).npcs);
+    } catch (e) {
+      setCardsError(describeError(e));
+    }
+  }, [info]);
+  const loadNotes = useCallback(async () => {
+    setNotesError(null);
+    try {
+      setNotes((await fetchNotes(info)).notes);
+    } catch (e) {
+      setNotesError(describeError(e));
+    }
+  }, [info]);
+  const loadSheet = useCallback(
+    async (id: number) => {
+      setSheetError(null);
+      try {
+        const { npc } = await fetchNpc(info, id);
+        setSheets((s) => ({ ...s, [id]: npc }));
+      } catch (e) {
+        setSheetError({ id, message: describeError(e) });
+      }
+    },
+    [info],
+  );
 
-  const loadSheet = useCallback(async () => {
-    if (selected === null) {
-      setSheet(null);
+  // Cada abertura: aplica o destino, registra a marca "novo" (antes de ler, para que "novo" seja o que
+  // entrou desde a abertura anterior) e relê tudo.
+  useEffect(() => {
+    if (!open) {
+      setEditing(null);
+      setConfirming(null);
+      setAsking(null);
+      setQuery("");
+      focusReq.current = null;
       return;
     }
-    setSheetError(null);
-    try {
-      setSheet((await fetchNpc(info, selected)).npc);
-    } catch (e) {
-      setSheetError(describeError(e));
+    let active = true;
+    if (target && "npcId" in target) {
+      setTab("npcs");
+      setSheetId(target.npcId);
+      setBackQuery(null);
+      setFilter("todos");
+      returnSel.current = null;
+      requestFocus(`#${SHEET_HEADING_ID}`);
+    } else {
+      if (target) {
+        setTab(target.tab);
+        setSheetId(null);
+      }
+      requestFocus(ACTIVE_TAB);
     }
-  }, [info, selected]);
+    setQuery("");
+    setSheets({});
+    setSheetError(null);
+    setKnowledge(null);
+    setCards(null);
+    setNotes(null);
+    setSince(undefined);
+    setPeekError(null);
+    setNoteError(null);
+    requested.current = new Set();
+    announceNames.current = true;
+    void (async () => {
+      let mark: string | null | undefined;
+      try {
+        mark = (await openDiary(info)).since;
+      } catch {
+        mark = undefined; // sem a marca "novo" dos blocos; o resto do Diário funciona
+      }
+      if (!active) return;
+      setSince(mark);
+      await Promise.all([loadKnowledge(), loadCards(), loadNotes()]);
+    })();
+    return () => {
+      active = false;
+    };
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // A ficha aberta é lida ao abrir (e de novo a cada abertura do Diário).
   useEffect(() => {
-    void loadList();
-  }, [loadList]);
+    if (open && sheetId !== null && cards !== null && !sheets[sheetId] && sheetError?.id !== sheetId) void loadSheet(sheetId);
+  }, [open, sheetId, cards, sheets, sheetError, loadSheet]);
 
+  const searching = query.trim() !== "";
+  // A busca olha também o que é visível nas fichas: lê as fichas que faltam, uma vez por abertura.
   useEffect(() => {
-    void loadSheet();
-  }, [loadSheet]);
+    if (!open || !searching || !cards) return;
+    for (const c of cards) {
+      if (requested.current.has(c.id)) continue;
+      requested.current.add(c.id);
+      fetchNpc(info, c.id)
+        .then((r) => setSheets((s) => (s[c.id] ? s : { ...s, [c.id]: r.npc })))
+        .catch(() => undefined);
+    }
+  }, [open, searching, cards, info]);
 
-  const choose = (id: number) => {
-    if (id !== selected) setNtab("narrativa");
-    setSelected(id);
+  // A linha de quem está nesta Cena mostra onde a pessoa está (do Estado da Cena, na ficha): lê essas fichas.
+  useEffect(() => {
+    if (!open || !cards) return;
+    for (const c of cards) {
+      if (!c.in_scene || requested.current.has(c.id)) continue;
+      requested.current.add(c.id);
+      fetchNpc(info, c.id)
+        .then((r) => setSheets((s) => (s[c.id] ? s : { ...s, [c.id]: r.npc })))
+        .catch(() => undefined);
+    }
+  }, [open, cards, info]);
+
+  const namer = useMemo(() => makeNamer(cards ?? []), [cards]);
+
+  // Descoberta de nome desde a última abertura: anunciada uma vez, ao carregar.
+  useEffect(() => {
+    if (!cards || !announceNames.current) return;
+    announceNames.current = false;
+    const fresh = cards.filter((c) => c.name_new && namer.known(c));
+    if (!fresh.length) return;
+    const list = fresh.map((c) => `${namer.label(c)} (${c.article} ${(c.alias ?? "desconhecido").toLowerCase()})`).join(", ");
+    announce(`${characterName} descobriu ${fresh.length === 1 ? "um nome" : `${fresh.length} nomes`}: ${list}.`);
+  }, [cards, namer, announce, characterName]);
+
+  const results = useMemo(
+    () => (searching && cards && knowledge && notes ? searchDiary(query, { cards, sheets, knowledge, notes, namer }) : null),
+    [searching, query, cards, sheets, knowledge, notes, namer],
+  );
+  const total = results?.total;
+  useEffect(() => {
+    if (!searching || total === undefined) return;
+    const t = setTimeout(() => announce(total ? plural(total, "resultado", "resultados") : "Nenhum resultado"), 450);
+    return () => clearTimeout(t);
+  }, [query, searching, total, announce]);
+
+  // Foco e rolagem pedidos: aplicados quando o elemento existe (a ficha pode chegar depois).
+  useEffect(() => {
+    const main = mainRef.current;
+    const selectors = focusReq.current;
+    if (selectors) {
+      const el = selectors.map((s) => document.querySelector<HTMLElement>(s)).find(Boolean);
+      if (el) {
+        if (main && scrollReq.current !== null) main.scrollTop = scrollReq.current;
+        scrollReq.current = null;
+        focusReq.current = null;
+        el.focus({ preventScroll: true });
+        el.scrollIntoView?.({ block: "nearest" });
+      }
+    } else if (main && scrollReq.current !== null) {
+      main.scrollTop = scrollReq.current;
+      scrollReq.current = null;
+    }
+    if (scrollIntoReq.current) {
+      const g = document.querySelector<HTMLElement>(scrollIntoReq.current);
+      if (g) {
+        g.scrollIntoView?.({ block: "start" });
+        scrollIntoReq.current = null;
+      }
+    }
+  });
+
+  /* ------------------------------------------------------------ navegação */
+  const changeTab = (id: DiaryTab) => {
+    setQuery("");
+    setBackQuery(null);
+    setTab(id);
+    setSheetId(null);
+    setEditing(null);
+    setConfirming(null);
+    returnSel.current = null;
+    scrollReq.current = 0;
   };
 
+  const openNpc = useCallback(
+    (id: number, returnTo?: string) => {
+      const main = mainRef.current;
+      if (query.trim()) {
+        setBackQuery(query);
+        searchTop.current = main?.scrollTop ?? 0;
+        returnSel.current = returnTo ?? null;
+        setQuery("");
+      } else {
+        setBackQuery(null);
+        if (tab === "npcs" && sheetId === null) {
+          listTop.current = main?.scrollTop ?? 0;
+          returnSel.current = returnTo ?? null;
+        } else {
+          listTop.current = 0;
+          returnSel.current = null;
+        }
+      }
+      const card = cards?.find((c) => c.id === id);
+      setFilter((f) => (card && !passes(f, card) ? "todos" : f));
+      setTab("npcs");
+      setSheetId(id);
+      setEditing(null);
+      setConfirming(null);
+      scrollReq.current = 0;
+      requestFocus(`#${SHEET_HEADING_ID}`);
+    },
+    [query, tab, sheetId, cards, requestFocus],
+  );
+
+  const backToList = () => {
+    const id = sheetId;
+    setSheetId(null);
+    setEditing(null);
+    setConfirming(null);
+    const fallback = `[data-npc-row="${id}"]`;
+    const sel = returnSel.current;
+    returnSel.current = null;
+    if (backQuery !== null) {
+      setQuery(backQuery);
+      setBackQuery(null);
+      scrollReq.current = searchTop.current;
+      announce("Resultados da busca");
+    } else {
+      scrollReq.current = listTop.current;
+      announce("Lista de Conhecidos");
+    }
+    requestFocus(...(sel ? [sel, fallback] : [fallback]), ACTIVE_TAB);
+  };
+
+  const onFilter = (f: PeopleFilter) => {
+    setFilter(f);
+    const n = (cards ?? []).filter((c) => passes(f, c)).length;
+    announce(n ? plural(n, "NPC", "NPCs") : "Ninguém neste filtro");
+  };
+
+  const onOrigin = (o: OriginFilter) => {
+    const had = origin;
+    setOrigin(o);
+    const n = (knowledge ?? []).flatMap((g) => g.items).filter((k) => o === "todas" || k.origin === o).length;
+    announce(plural(n, "registro", "registros"));
+    if (had !== "todas" && o === "todas") requestFocus(`[data-seg="origin-todas"]`);
+  };
+
+  const seeAll = () => {
+    const id = sheetId;
+    const card = cards?.find((c) => c.id === id);
+    setTab("sei");
+    setGroup("pessoa");
+    setOrigin("todas");
+    setSheetId(null);
+    scrollIntoReq.current = `[data-group="p-${id}"]`;
+    requestFocus(`#${tabId(PREFIX, "sei")}`);
+    if (card) announce(`O que sei, agrupado por pessoa, em ${namer.a11y(card)}`);
+  };
+
+  const clearSearch = () => {
+    setQuery("");
+    announce("Busca limpa");
+    requestFocus("#diario-busca");
+  };
+
+  /* ------------------------------------------------------------ anotações */
+  const noteRun = async (work: () => Promise<unknown>) => {
+    setNoteBusy(true);
+    setNoteError(null);
+    try {
+      await work();
+      await loadNotes();
+      return true;
+    } catch (e) {
+      setNoteError(describeError(e));
+      return false;
+    } finally {
+      setNoteBusy(false);
+    }
+  };
+  const notesApi: NotesApi = {
+    editing,
+    confirming,
+    busy: noteBusy,
+    error: noteError,
+    startEdit: (id) => {
+      setEditing(id);
+      setConfirming(null);
+      requestFocus(`[data-note-edit="${id}"]`);
+    },
+    cancelEdit: () => {
+      const id = editing;
+      setEditing(null);
+      if (id !== null) requestFocus(`[data-note-editbtn="${id}"]`);
+    },
+    save: async (id, text) => {
+      const ok = await noteRun(() => updateNote(info, id, text));
+      if (ok) {
+        setEditing(null);
+        announce("Anotação salva");
+        requestFocus(`[data-note-editbtn="${id}"]`);
+      }
+      return ok;
+    },
+    askDelete: (id) => {
+      setConfirming(id);
+      setEditing(null);
+      requestFocus(`[data-note-cancel="${id}"]`);
+    },
+    cancelDelete: () => {
+      const id = confirming;
+      setConfirming(null);
+      if (id !== null) requestFocus(`[data-note-delbtn="${id}"]`);
+    },
+    remove: async (id) => {
+      const ok = await noteRun(() => deleteNote(info, id));
+      setConfirming(null);
+      if (ok) {
+        announce("Anotação apagada");
+        requestFocus("#diario-nova-nota", `#${SHEET_HEADING_ID}`, "#diario-busca");
+      }
+    },
+    create: async (text, npcId) => {
+      const ok = await noteRun(() => createNote(info, text, npcId));
+      if (ok) announce("Anotação salva");
+      return ok;
+    },
+  };
+
+  /* ------------------------------------------------------------ espiar */
+  const sheet = sheetId !== null ? sheets[sheetId] : undefined;
   const peek = async (block: NpcBlock, peeked: boolean) => {
     if (!sheet) return;
     setPeekBusy(true);
     setPeekError(null);
     try {
-      setSheet((await peekNpc(info, sheet.id, block, peeked)).npc);
+      const { npc } = await peekNpc(info, sheet.id, block, peeked);
+      setSheets((s) => ({ ...s, [npc.id]: npc }));
+      announce(peeked ? `${capitalize(BLOCK_WHAT[block])} aparece agora, marcado como spoiler.` : "Escondido de novo");
     } catch (e) {
       setPeekError(describeError(e));
     } finally {
@@ -556,128 +483,184 @@ function NpcsTab({ info, characterName }: { info: BackendInfo; characterName: st
     }
   };
 
-  const current = sheet && sheet.id === selected ? sheet : null;
+  /* ------------------------------------------------------------ Esc em camadas */
+  const onEscape = () => {
+    if (editing !== null) return notesApi.cancelEdit();
+    if (confirming !== null) return notesApi.cancelDelete();
+    if (document.activeElement === searchRef.current && query) {
+      setQuery("");
+      announce("Busca limpa");
+      return;
+    }
+    if (tab === "npcs" && sheetId !== null && !searching) return backToList();
+    onClose();
+  };
+
+  const context: DiaryContextValue = {
+    characterName,
+    namer,
+    titles: sceneTitles,
+    query: searching ? query : "",
+    since,
+    cards: cards ?? [],
+    sheets,
+    openNpc,
+    announce,
+    notes: notesApi,
+  };
+
+  const counts: Record<DiaryTab, number | undefined> = {
+    sei: knowledge ? knowledge.reduce((n, g) => n + g.items.length, 0) : undefined,
+    npcs: cards ? cards.length : undefined,
+    notas: notes ? notes.length : undefined,
+  };
+
+  const tabContent = (id: DiaryTab) => {
+    if (id === "sei") {
+      if (knowledgeError) return <LoadError what="o que você sabe" error={knowledgeError} onRetry={() => void loadKnowledge()} />;
+      if (!knowledge) return <Loading />;
+      return <KnowledgeView subjects={knowledge} group={group} origin={origin} onGroup={setGroup} onOrigin={onOrigin} />;
+    }
+    if (id === "notas") {
+      if (notesError) return <LoadError what="as anotações" error={notesError} onRetry={() => void loadNotes()} />;
+      if (!notes) return <Loading />;
+      return <NotesView notes={notes} />;
+    }
+    if (cardsError) return <LoadError what="os Conhecidos" error={cardsError} onRetry={() => void loadCards()} />;
+    if (!cards) return <Loading />;
+    if (sheetId === null) return <PeopleView cards={cards} knowledge={knowledge} filter={filter} onFilter={onFilter} inScene={inScene} />;
+    return (
+      <>
+        <nav className="dj-crumb" aria-label="Navegação da ficha">
+          <DjButton onClick={backToList}>
+            <PixelIcon name="chevron-left" /> {backQuery !== null ? `Voltar aos resultados de “${backQuery.trim()}”` : "Voltar à lista"}
+          </DjButton>
+          <span className="dj-cnt">
+            Conhecidos{backQuery === null && filter !== "todos" ? ` · ${FILTER_LABEL[filter]}` : ""}
+          </span>
+        </nav>
+        {sheetError && sheetError.id === sheetId ? (
+          <LoadError what="a ficha" error={sheetError.message} onRetry={() => void loadSheet(sheetId)} />
+        ) : !sheet ? (
+          <Loading />
+        ) : (
+          <article className="dj-dos" aria-labelledby={SHEET_HEADING_ID}>
+            <NpcSheetView
+              sheet={sheet}
+              notes={notes ?? []}
+              onAskPeek={setAsking}
+              onHide={(b) => void peek(b, false)}
+              peekBusy={peekBusy}
+              peekError={peekError}
+              onSeeAll={seeAll}
+            />
+          </article>
+        )}
+      </>
+    );
+  };
+
   return (
-    <>
-      <p className="dhelp">
-        Quem {characterName} já encontrou, com o que sabe sobre cada um. A ficha se abre conforme a história mostra quem cada
-        pessoa é; o que ainda não foi descoberto fica escondido.
-      </p>
-      <div className="dnpcs">
-        <div>
-          <div className="dfil" role="group" aria-label="Filtrar NPCs">
-            {FILTERS.map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                className={`chip2d${filter === f.id ? " chip2d--on" : ""}`}
-                aria-pressed={filter === f.id}
-                onClick={() => setFilter(f.id)}
-              >
-                {f.label}
-              </button>
-            ))}
-          </div>
-          {listError ? <LoadError what="os NPCs" error={listError} onRetry={() => void loadList()} /> : null}
-          {!listError && list === null ? <p className="dhelp">Carregando…</p> : null}
-          {list ? (
-            <ul className="dnlist" aria-label="NPCs">
-              {list.length === 0 ? (
-                <li>
-                  <small>Ninguém neste filtro.</small>
-                </li>
-              ) : null}
-              {list.map((n) => (
-                <li key={n.id}>
-                  <button
-                    type="button"
-                    className={n.id === selected ? "dnlist--on" : undefined}
-                    aria-current={n.id === selected ? "true" : undefined}
-                    onClick={() => choose(n.id)}
-                  >
-                    <b>{n.name}</b>
-                    <small>{n.role}</small>
-                    {n.in_scene ? <i className="dtag dtag--here">Nesta Cena</i> : null}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </div>
-        <div className="dndetail">
-          {sheetError ? <LoadError what="a ficha" error={sheetError} onRetry={() => void loadSheet()} /> : null}
-          {!current && !sheetError ? (
-            <p className="dhelp">{list && list.length === 0 ? "Nenhum NPC para mostrar." : "Carregando…"}</p>
-          ) : null}
-          {current ? (
-            <>
-              <div className="nhead">
-                <div>
-                  <h4 className="nhead__name">{current.name}</h4>
-                  <span className="nrole">{current.role}</span>
-                </div>
-                <span className="ntags">
-                  {current.in_scene ? <i className="dtag dtag--here">Nesta Cena</i> : <i className="dtag">Fora da Cena</i>}
-                  {current.little_known ? <i className="dtag dtag--suspeita">Pouco conhecido</i> : null}
-                </span>
-              </div>
-              <Tabs
-                items={[
-                  { id: "narrativa" as NpcTab, label: "Narrativa" },
-                  { id: "stats" as NpcTab, label: "Stats" },
-                ]}
-                value={ntab}
-                onChange={setNtab}
-                label={`Ficha de ${current.name}`}
-                idPrefix={NPC_PREFIX}
-                className="ntabs"
-              />
-              <TabPanel idPrefix={NPC_PREFIX} id="narrativa" selected={ntab === "narrativa"} className="npanel">
-                {ntab === "narrativa" ? (
-                  <>
-                    {peekError ? (
-                      <p className="callout callout--danger" role="alert">
-                        Não foi possível mudar o que aparece: {peekError}
-                      </p>
-                    ) : null}
-                    <NpcNarrative
-                      info={info}
-                      sheet={current}
-                      characterName={characterName}
-                      onAsk={setAsking}
-                      onHide={(b) => void peek(b, false)}
-                      busy={peekBusy}
-                      onChanged={loadSheet}
-                    />
-                  </>
-                ) : null}
-              </TabPanel>
-              <TabPanel idPrefix={NPC_PREFIX} id="stats" selected={ntab === "stats"} className="npanel">
-                {ntab === "stats" ? (
-                  <p className="dhelp">Ainda não definido: a ficha de regras do NPC vem da fatia 3 do Astra.</p>
-                ) : null}
-              </TabPanel>
-            </>
-          ) : null}
-        </div>
-      </div>
-      <p className="dsm">
-        O Aduran, o narrador geral, tem acesso a todas as fichas, inclusive aos segredos; o Narrador da Cena recebe as fichas
-        de quem está presente.
-      </p>
+    <DiaryContext.Provider value={context}>
       <Dialog
-        open={asking !== null && current !== null}
+        open={open}
+        onClose={onEscape}
+        title={`Diário de ${characterName}`}
+        titleExtra={
+          <button type="button" className="dj-x tip-below tip-end" aria-label="Fechar o diário" data-tip="Fechar (Esc)" onClick={onClose}>
+            <PixelIcon name="close-x" />
+          </button>
+        }
+        size="xl"
+        className="diary"
+      >
+        <div className="dj-body">
+          <div className={`dj-rail${searching ? " dj-rail--searching" : ""}`}>
+            <div className="dj-search">
+              <PixelIcon name="search" />
+              <input
+                ref={searchRef}
+                id="diario-busca"
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Buscar no diário"
+                aria-label="Buscar no diário"
+                aria-describedby="diario-busca-dica"
+                autoComplete="off"
+                spellCheck={false}
+              />
+            </div>
+            <span id="diario-busca-dica" className="visually-hidden">
+              Busca no que {characterName} sabe, nos NPCs que ela conhece e nas suas anotações. Nomes que ela não descobriu não
+              entram.
+            </span>
+            <Tabs
+              items={TABS.map((t) => ({
+                id: t.id,
+                icon: <PixelIcon name={t.icon} />,
+                label: (
+                  <>
+                    <span className="dj-tab__l">{t.label}</span>
+                    {counts[t.id] !== undefined ? (
+                      <>
+                        <span className="visually-hidden">, {counts[t.id]}</span>
+                        <span className="dj-n" aria-hidden="true">
+                          {counts[t.id]}
+                        </span>
+                      </>
+                    ) : null}
+                  </>
+                ),
+              }))}
+              value={tab}
+              onChange={changeTab}
+              label="Seções do diário"
+              idPrefix={PREFIX}
+              orientation={narrow ? "horizontal" : "vertical"}
+              bothAxes
+              className="dj-tabs"
+            />
+          </div>
+          <div ref={mainRef} className="dj-main surface-parchment">
+            {searching ? (
+              <section className="dj-view" aria-label="Resultados da busca">
+                {results ? (
+                  <SearchView query={query} results={results} knowledge={knowledge} onClear={clearSearch} />
+                ) : knowledgeError || cardsError || notesError ? (
+                  <LoadError what="o Diário" error={(knowledgeError ?? cardsError ?? notesError)!} onRetry={() => void Promise.all([loadKnowledge(), loadCards(), loadNotes()])} />
+                ) : (
+                  <Loading />
+                )}
+              </section>
+            ) : (
+              TABS.map((t) => (
+                <TabPanel key={t.id} idPrefix={PREFIX} id={t.id} selected={tab === t.id} className="dj-view">
+                  {open && tab === t.id ? tabContent(t.id) : null}
+                </TabPanel>
+              ))
+            )}
+          </div>
+        </div>
+        <p className="visually-hidden" aria-live="polite" aria-atomic="true" data-testid="diario-live">
+          {live.text}
+          {live.n % 2 ? "​" : ""}
+        </p>
+      </Dialog>
+      <Dialog
+        open={open && asking !== null && sheet !== undefined}
         onClose={() => setAsking(null)}
         title="Tem certeza?"
         role="alertdialog"
-        tone="danger"
+        className="diary-ask"
         closeOnBackdrop
         initialFocusRef={cancelRef}
         description={
-          asking && current ? (
+          asking && sheet ? (
             <p>
-              Revelar {BLOCK_WHAT[asking]} de {firstName(current.name)} é <b>spoiler</b>: na história, {characterName} ainda
-              não sabe disso. Depois de ler, não dá para desler, mesmo que você esconda de novo.
+              Espiar {BLOCK_WHAT[asking]} {namer.of(sheet)} é <b>spoiler</b>: {characterName} não sabe disso, e depois de ler não
+              dá para desler, mesmo escondendo de novo. Espiar não muda a história: a personagem continua sem saber, e o Narrador
+              recebe o mesmo.
             </p>
           ) : null
         }
@@ -699,62 +682,6 @@ function NpcsTab({ info, characterName }: { info: BackendInfo; characterName: st
           </>
         }
       />
-    </>
-  );
-}
-
-/* ------------------------------------------------------------------ janela */
-
-export interface DiaryDialogProps {
-  open: boolean;
-  onClose: () => void;
-  info: BackendInfo;
-  characterName: string;
-  /** Aba ao abrir (padrão: Anotações). */
-  initialTab?: DiaryTab;
-}
-
-/**
- * Diário do jogador (09-tela-da-jornada.md, item 2.9): anotações, "O que sei" e NPCs que conheço,
- * no molde da Ficha completa. Lê o banco da Jornada pelo serviço (funciona sem modelo); cada aba
- * recarrega os dados ao ser aberta, e a ficha do NPC ao trocar de NPC.
- */
-export function DiaryDialog({ open, onClose, info, characterName, initialTab = "notas" }: DiaryDialogProps) {
-  const [tab, setTab] = useState<DiaryTab>(initialTab);
-  return (
-    <Dialog open={open} onClose={onClose} title={`Diário de ${characterName}`} size="xl" className="diary" actions={<Button onClick={onClose}>Fechar</Button>}>
-      <div className="fsheet diary__sheet">
-        <div className="fsheet__side">
-          <span className="diary__icon">
-            <PixelIcon name="diary" size={32} />
-          </span>
-          <div>
-            <p className="fsheet__name">Diário</p>
-            <p className="fsheet__concept">Anotações, o que {characterName} sabe e quem conhece</p>
-          </div>
-          <Tabs
-            items={TABS.map((t) => ({ id: t.id, label: t.label, icon: <PixelIcon name={t.icon} /> }))}
-            value={tab}
-            onChange={setTab}
-            label="Seções do diário"
-            idPrefix={PREFIX}
-            orientation="vertical"
-            className="fsheet__tabs"
-          />
-        </div>
-        {TABS.map((t) => (
-          <TabPanel key={t.id} idPrefix={PREFIX} id={t.id} selected={tab === t.id} className="fsheet__main surface-parchment diary__main">
-            {open && tab === t.id ? (
-              <>
-                <h3 className="fsheet__heading">{t.label}</h3>
-                {t.id === "notas" ? <NotesTab info={info} characterName={characterName} /> : null}
-                {t.id === "sei" ? <KnowledgeTab info={info} characterName={characterName} /> : null}
-                {t.id === "npcs" ? <NpcsTab info={info} characterName={characterName} /> : null}
-              </>
-            ) : null}
-          </TabPanel>
-        ))}
-      </div>
-    </Dialog>
+    </DiaryContext.Provider>
   );
 }

@@ -8,6 +8,8 @@ import { snapshotOf, summary, type FakeGameOptions } from "../../test/fakeGameAp
 import { controlledSse, sse, sseResponse } from "../../test/fakeFetch";
 import { OPENING_TEXT, sceneOf } from "../../test/fakeJourneyScreen";
 import { RULES } from "../../test/gameData";
+import type { NpcSheet } from "../../api/diary";
+import type { NameFound } from "../../api/journeyScreen";
 import { JourneyScreen, type PortraitRetry } from "./JourneyScreen";
 
 vi.setConfig({ testTimeout: 20000 });
@@ -773,8 +775,97 @@ describe("Diário no cabeçalho da Ficha", () => {
     expect(open.textContent).toBe("");
     await user.click(open);
     const dialog = await screen.findByRole("dialog", { name: /^Diário de / });
-    expect(within(dialog).getByRole("tab", { name: "Anotações" })).toHaveAttribute("aria-selected", "true");
-    await user.click(within(dialog).getByRole("button", { name: "Fechar" }));
+    // A primeira abertura é em O que sei.
+    expect(within(dialog).getByRole("tab", { name: /^O que sei/ })).toHaveAttribute("aria-selected", "true");
+    await user.click(within(dialog).getByRole("tab", { name: /^Anotações/ }));
+    await user.click(within(dialog).getByRole("button", { name: "Fechar o diário" }));
     expect(screen.queryByRole("dialog", { name: /^Diário de / })).not.toBeInTheDocument();
+    expect(open).toHaveFocus();
+    // Reabre na aba em que estava.
+    await user.click(open);
+    expect(within(await screen.findByRole("dialog", { name: /^Diário de / })).getByRole("tab", { name: /^Anotações/ })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+  });
+});
+
+/** Ficha de NPC mínima para as rotas falsas do Diário. */
+function npcSheet(id: number, patch: Partial<NpcSheet>): NpcSheet {
+  return {
+    id, name: null, alias: "desconhecido", article: "o", descriptor: null, name_found: null, name_new: false, role: "", gender: "mulher",
+    age: "jovem", attitude: "neutra", home_place_id: null, home_place_name: null, in_scene: true, last_seen_scene_id: 1,
+    last_seen_scene_number: 1, last_seen_at: null, origin_scene_id: 1, origin_scene_number: 1, knowledge_count: 0, new: false,
+    discovered: [], peeked: [], little_known: true, traits: [], appearance: "", voice: "", sample_line: "", mannerisms: "",
+    never_would: "", wants: "", fears: "", secret: "", state: "", presence: null, memories: [], knowledge: [], notes: [], ...patch,
+  };
+}
+
+const NESSA: NameFound = {
+  message_id: 1, scene_id: 1, npc_id: 7, name: "Nessa", alias: "jovem pastora", article: "a", how: "alguém disse",
+  created_at: "2026-11-23T11:00:00+00:00",
+};
+
+describe("Descoberta de nome no chat (item 2.9)", () => {
+  const reduceMotion = (on: boolean) => document.documentElement.classList.toggle("motion-reduced", on);
+  afterEach(() => {
+    reduceMotion(false);
+  });
+
+  it("linha abaixo da resposta; ver no diário abre a ficha e o foco volta ao link; o Log mostra a entrada Nome", async () => {
+    const { user } = setup({}, READY, (api) => {
+      api.state.screen.namesFound.push(NESSA);
+      api.state.screen.npcs.push(npcSheet(7, { name: "Nessa", alias: "jovem pastora", article: "a", name_new: true }));
+      api.state.screen.events.push({
+        id: 50, kind: "nome", scene_id: 1, day_period: "noite", calendar: null, created_at: NESSA.created_at,
+        data: { npc_id: 7, name: "Nessa", alias: "jovem pastora", article: "a", how: "alguém disse", message_id: 1 },
+      });
+    });
+    const log = await screen.findByRole("log", { name: "Conversa da Cena" });
+    const line = await within(log).findByText(/descobriu um nome:/);
+    expect(line.closest("p")).toHaveTextContent(/descobriu um nome: Nessa \(a jovem pastora\)ver no diário/);
+    // O artigo do Narrador vem antes da linha (abaixo do trecho que mostrou o nome).
+    const narrator = within(log).getByRole("article", { name: "Narrador" });
+    expect(narrator.nextElementSibling).toBe(line.closest("p"));
+    // Já existia ao abrir a Jornada: não é anunciada de novo.
+    expect(screen.getByTestId("name-live")).toHaveTextContent("");
+
+    const link = within(log).getByRole("button", { name: "ver no diário: Nessa" });
+    await user.click(link);
+    const dialog = await screen.findByRole("dialog", { name: /^Diário de / });
+    const heading = await within(dialog).findByRole("heading", { name: "Nessa" });
+    await waitFor(() => expect(heading).toHaveFocus());
+    expect(within(dialog).getByRole("tab", { name: /^Conhecidos/ })).toHaveAttribute("aria-selected", "true");
+    await user.click(within(dialog).getByRole("button", { name: "Fechar o diário" }));
+    expect(link).toHaveFocus();
+
+    await user.click(screen.getByRole("button", { name: "Log desta Cena" }));
+    const events = await screen.findByRole("list", { name: "Eventos da Cena" });
+    expect(events).toHaveTextContent(/Nome · .* descobriu um nome: Nessa \(a jovem pastora\)/);
+  });
+
+  it("nome descoberto na resposta nova: a linha aparece e a região viva anuncia", async () => {
+    reduceMotion(true);
+    let screenState: ReturnType<typeof stubGame>["api"]["state"]["screen"] | null = null;
+    const { user } = setup(
+      {
+        narrate: (path) => {
+          if (path === "/journeys/current/messages" && screenState) {
+            // A resposta do Narrador será a mensagem seguinte à do jogador.
+            screenState.namesFound.push({ ...NESSA, message_id: screenState.nextId + 1 });
+          }
+          return undefined;
+        },
+      },
+      READY,
+      (api) => {
+        screenState = api.state.screen;
+      },
+    );
+    const log = await screen.findByRole("log", { name: "Conversa da Cena" });
+    expect(within(log).queryByText(/descobriu um nome:/)).not.toBeInTheDocument();
+    await user.type(screen.getByRole("textbox", { name: "Mensagem para o Narrador da Cena" }), "Pergunto o nome dela.{Enter}");
+    expect(await within(log).findByText(/descobriu um nome:/)).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId("name-live")).toHaveTextContent(/descobriu um nome: Nessa \(a jovem pastora\)\./));
   });
 });

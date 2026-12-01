@@ -52,6 +52,16 @@ export function eventLine(event: JourneyEvent, characterName: string): EventLine
         text: field(d, "title"),
         detail: field(d, "previous_title") ? `Antes: ${field(d, "previous_title")}` : null,
       };
+    case "nome": {
+      // A descoberta do nome de um NPC (item 2.9): só existe depois da descoberta; regenerar a apaga.
+      const alias = (field(d, "alias") || "desconhecido").toLowerCase();
+      const article = field(d, "article") === "a" ? "a" : "o";
+      return {
+        label: "Nome",
+        text: `${characterName} descobriu um nome: ${field(d, "name") || "?"} (${article} ${alias})`,
+        detail: null,
+      };
+    }
     default:
       return { label: event.kind, text: "", detail: null };
   }
