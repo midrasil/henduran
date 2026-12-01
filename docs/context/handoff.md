@@ -1,9 +1,16 @@
 # Handoff — estado atual do Henduran
 
-Atualizado em 2026-11-30 (branch `docs/handoff-pos-prs-64-65`). Os PRs [#64](https://github.com/midrasil/henduran/pull/64) (rodada 1 dos NPCs, backend) e [#65](https://github.com/midrasil/henduran/pull/65) (rodada 2, descoberta por blocos e Diário) **foram integrados à main**, assim como os #57 a #63 (Modelos rodadas 2 e 3, formatação do chat, leitura por trechos e Quadro da Cena). Este é o handoff do **desenvolvedor principal** (Claude: planejamento, protótipos, ADRs e rodadas com o dev). Os ajustes e tarefas menores do opencode ficam em [`handoff-opencode.md`](handoff-opencode.md); cada um escreve só no seu e lê os dois ao retomar.
+Atualizado em 2026-11-30 (branch `docs/proto-npc-nome-desconhecido`, redesenho do Diário). Os PRs [#64](https://github.com/midrasil/henduran/pull/64) (rodada 1 dos NPCs, backend) e [#65](https://github.com/midrasil/henduran/pull/65) (rodada 2, descoberta por blocos e Diário) **foram integrados à main**, assim como os #57 a #63 (Modelos rodadas 2 e 3, formatação do chat, leitura por trechos e Quadro da Cena). Este é o handoff do **desenvolvedor principal** (Claude: planejamento, protótipos, ADRs e rodadas com o dev). Os ajustes e tarefas menores do opencode ficam em [`handoff-opencode.md`](handoff-opencode.md); cada um escreve só no seu e lê os dois ao retomar.
 
 ## Estado
 
+- **Redesenho do Diário aprovado (protótipo, sem código):** nasceu de um problema dos NPCs com modelo real (o nome de NPC vindo da proposta da Cena era uma descrição longa) e virou revisão completa com o **designer** (agente novo, global, `~/.claude/agents/designer.md`). Protótipo próprio em `docs/ui-ux/prototipos/diario.html`; `tela-da-jornada.html` ficou só com a Jornada; `09` item 2.9 reescrito.
+  - 3 abas (O que sei, Conhecidos, Anotações), busca, Conhecidos em lista que a ficha substitui, ficha numa página com páginas em branco (personalidade e voz, motivações, segredo);
+  - nome desconhecido: identificador curto em minúscula + "nome ainda não conhecido" no cabeçalho, sem glifos; o nome vira bloco descoberto pela Cena (linha no chat, entrada no Log);
+  - removidos por decisão do responsável: aba Onde parei, promessas e pedidos, novidades, fixar anotação, glifos, card Nome, sub-abas da ficha. Edição da ficha continua adiada.
+  - Causa no código: `cast.py` grava o texto cru de `participants` da proposta como `name` do NPC (`context.py`, prompt da proposta pede "nomes ou descrições curtas").
+  - Validações: Edge headless 1280/820/420 px, sem erros de console, teclado, foco, nenhum nome escondido no DOM. **Sem leitor de tela, Tauri nem DPI alto.**
+- **Skills dos agentes:** `.claude/skills/` (`henduran-ui`, própria; `accessibility-inclusive-design`, `frontend-ui-engineering`, `game-ui-design`, de terceiros com licença MIT e Apache-2.0; `ORIGEM.md`) em PR separado. O planejador cita as skills no plano do dev.
 - **NPCs, memórias e "O que sei", rodada 1 só backend (PR #64, integrado):** com base no **ADR-080 (agentes internos do motor, aprovado em 2026-11-30)** e em `docs/main/design/elenco-da-cena.md` (aprovado):
   - elenco da Cena de até 3 NPCs (participantes, depois os do lugar, depois os sorteados das tabelas, com semente);
   - agente **Criador de NPCs** escreve a ficha narrativa em segundo plano, com reserva por tabela;
@@ -22,12 +29,13 @@ Atualizado em 2026-11-30 (branch `docs/handoff-pos-prs-64-65`). Os PRs [#64](htt
 - **Quadro da Cena, fatia 1 do ADR-078** (PR #63, integrado): só backend; falta medir com modelo real.
 - **Leitura por trechos** (PR #62) e **formatação do chat** (PR #59): integrados.
 - **Telas com protótipo aprovado e já implementadas:** menu inicial, Nova Jornada, Mundos, Modelos (rodadas 1 a 3) e rodapé global.
-- **Protótipos aprovados, ainda não implementados:** Estado da Cena e dúvida de continuidade (item 2.8 do `09`), Pontos de retorno (2.11 e `15-jornadas.md`) e a tela Jornadas redesenhada.
+- **Protótipos aprovados, ainda não implementados:** Diário redesenhado (item 2.9), Estado da Cena e dúvida de continuidade (item 2.8 do `09`), Pontos de retorno (2.11 e `15-jornadas.md`) e a tela Jornadas redesenhada.
 - **ADRs desta frente:** ADR-078 (memória e continuidade; item 6 alterado pelo ADR-080), ADR-079 (idioma interno dos prompts, com medição obrigatória) e ADR-080 (agentes internos: só o motor chama agentes; primeiro o código, depois a IA; prioridade do Narrador; uma chamada de agente por turno, mais de uma na troca de Cena; prompt fixo primeiro; no máximo 1 nova tentativa; *slots* fixos; cancelamento; medição; perfil leve automático pelo hardware).
 
 ## Pendências
 
 - **Testes com modelo real, adiados para a máquina pessoal do responsável** (a máquina do trabalho não roda o modelo): Quadro da Cena (custo com 1 e 2 *slots*, "o Quadro vence"), NPCs (elenco, fichas do Criador, gênero, memórias ao voltar ao lugar, improvisados, perfil leve) e limites de tokens de saída de cada agente. Roteiro no PR.
+- **Implementar o redesenho do Diário** (rodada 3): decidir antes o artigo a/o do identificador, unicidade e tamanho (cerca de 24 caracteres), onde guardar a marca "novo" e se a busca é no cliente ou no serviço (item 2.9 do `09`).
 - Testar com modelo real também a descoberta por blocos (critério do extrator) e a linha "ainda não conhece"; conferir o Diário no Tauri, com teclado e leitor de tela.
 - Próximos dos NPCs: edição da ficha pelo jogador (acréscimo ao protótipo antes), chip "quem fala" e o "ver ficha" do Estado da Cena.
 - Fora das rodadas 1 e 2: `id_slot` (fixar o Narrador e os agentes em slots diferentes), perfil leve automático e opção na tela, apelidos, edição de memórias e fatos pelo jogador, relações, preenchimento automático do "estado atual".
@@ -50,4 +58,4 @@ Atualizado em 2026-11-30 (branch `docs/handoff-pos-prs-64-65`). Os PRs [#64](htt
 
 ## Próximo passo recomendado
 
-⭐ (1) Na máquina do trabalho, sem modelo: protótipo da edição da ficha do NPC e o chip "quem fala"; (2) na máquina pessoal, o roteiro de teste com modelo real (Quadro e NPCs) e, se estiver bom, a tela do Estado da Cena; (3) `id_slot` e o perfil leve automático (precisam de medição real); (4) fatias 2 e 3 do Astra.
+⭐ (1) Decidir as pendências do redesenho do Diário e mandar o dev implementá-lo (rodada 3, sem modelo, máquina do trabalho); (2) protótipo da edição da ficha do NPC e do chip "quem fala"; (3) na máquina pessoal, o roteiro de teste com modelo real (Quadro e NPCs) e, se estiver bom, a tela do Estado da Cena; (4) `id_slot` e o perfil leve automático (precisam de medição real); (5) fatias 2 e 3 do Astra.

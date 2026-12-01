@@ -2,8 +2,9 @@
 <html lang="pt-BR">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- Protótipo aprovado em 2026-11-23 (docs/ui-ux/09-tela-da-jornada.md). Só visual, dados de exemplo; não é código do app. -->
-<title>Tela da Jornada</title>
+<!-- Protótipo aprovado em 2026-11-23 (docs/ui-ux/09-tela-da-jornada.md). Só visual, dados de exemplo; não é código do app.
+     O Diário tem protótipo próprio (prototipos/diario.html, item 2.9 do 09); aqui ficam só os pontos de ligação. -->
+<title>Tela da Jornada (protótipo aprovado)</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -444,37 +445,25 @@ svg.px { shape-rendering: crispEdges; display: block; }
 .field.answering { box-shadow: 0 0 0 3px var(--purple-500); }
 .contfs { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; } .contop { display: flex; gap: 10px; align-items: flex-start; background: var(--ink-800); border: 3px solid var(--ink-600); padding: 8px 12px; } .contop span { display: grid; gap: 2px; } .contop small { color: var(--muted); font-size: var(--fs-xs); } .contop i { color: var(--gold-200); font-style: normal; }
 
-/* ---------------------------------------- Diário do jogador (anotações, o que sei, NPCs) */
-.pbtns { display: inline-flex; gap: 4px; align-items: center; } .stp-h .ficha { width: auto; margin-left: auto; padding: 0 8px; font-size: 11px; color: var(--gold-200); }
-.dlg.wide.xl { width: min(1120px, 100%); height: min(700px, 94%); }
-.ddiary svg { width: 44px; height: 44px; color: var(--gold-200); } .dhelp, .dsm { font-family: var(--font-serif); font-size: var(--fs-md); color: var(--brown-700); margin: 0; line-height: 1.35; } .dsm { font-size: var(--fs-sm); }
-.dform { display: grid; gap: 6px; } .dform textarea { width: 100%; background: var(--parch-100); border: 3px solid var(--parch-500); padding: 6px 10px; font-family: var(--font-serif); font-size: var(--fs-md); color: var(--brown-900); resize: vertical; } .dform textarea:focus { outline: none; border-color: var(--brown-700); } .dform .btn { justify-self: start; } .drow { display: flex; gap: 8px; }
-.fs-main .btn { background: var(--parch-300); color: var(--brown-900); border: 3px solid var(--parch-500); box-shadow: 2px 2px 0 var(--brown-700); } .fs-main .btn.primary { background: var(--purple-600); color: var(--gold-200); border-color: var(--gold-600); } .fs-main .btn.ghost { background: none; box-shadow: none; border-color: transparent; text-decoration: underline dotted; }
-.dnotes, .dfacts { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; } .dnotes li, .dfacts li { background: var(--parch-100); border: 3px solid var(--parch-500); padding: 8px 12px; display: grid; gap: 4px; font-family: var(--font-serif); font-size: var(--fs-md); } .dnotes p { margin: 0; } .dat, .dsc { font: 400 11px/1 var(--font-pixel); color: var(--brown-700); font-style: normal; }
-.dtags { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; } .dtag { font: 600 11px/1 var(--font-pixel); font-style: normal; padding: 3px 7px; background: var(--parch-300); border: 2px solid var(--parch-500); color: var(--brown-900); } .dtag.viu, .dtag.here { background: var(--purple-600); color: var(--gold-200); border-color: var(--gold-600); } .dtag.ouviu { background: #e6d3a0; } .dtag.suspeita { border-style: dashed; } .dtag.mentira { background: var(--red-400); color: var(--ink-950); }
-.dnpcs { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 14px; align-items: start; } .dfil { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 8px; } .chip2d { background: var(--parch-300); border: 2px solid var(--parch-500); padding: 3px 10px; font-size: var(--fs-xs); color: var(--brown-900); min-height: 30px; } .chip2d.on { background: var(--purple-600); color: var(--gold-200); border-color: var(--gold-600); }
-.dnlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } .dnlist button { width: 100%; text-align: left; background: var(--parch-100); border: 3px solid var(--parch-500); padding: 8px 10px; display: grid; gap: 2px; color: var(--brown-900); } .dnlist button.on { border-color: var(--purple-600); box-shadow: 0 0 0 3px var(--gold-400); } .dnlist b { font-family: var(--font-serif); font-size: var(--fs-md); } .dnlist small { color: var(--brown-700); font-size: 12px; }
-.dndetail { display: grid; gap: 8px; background: var(--parch-100); border: 3px solid var(--parch-500); padding: 12px 14px; font-family: var(--font-serif); font-size: var(--fs-md); } .nhead { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; } .nrole { color: var(--brown-700); font-size: var(--fs-sm); } .ntags { display: flex; gap: 6px; flex-wrap: wrap; }
-.ndl { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); gap: 2px 12px; margin: 0; } .ndl dt { color: var(--brown-700); font-style: italic; } .ndl dd { margin: 0; } .dul { margin: 0; padding-left: 1.2em; display: grid; gap: 2px; } .chipsd { display: flex; gap: 6px; flex-wrap: wrap; } .chipsd span { background: var(--parch-300); border: 2px solid var(--parch-500); padding: 2px 8px; font-family: var(--font-pixel); font-size: var(--fs-xs); } .dquote { margin: 0; font-style: italic; border-left: 4px solid var(--purple-500); padding-left: 10px; } .dunk { color: var(--parch-500); font-style: italic; }
-.dsecret { display: grid; gap: 6px; justify-items: start; background: var(--parch-200); border: 3px dashed var(--brown-700); padding: 8px 12px; } .dsecret.open { border-style: solid; border-color: var(--red-800); } .dsecret small { color: var(--red-800); font-family: var(--font-pixel); font-size: 12px; } .dsecret > span { color: var(--brown-700); font-size: var(--fs-sm); }
-@media (max-width: 900px) { .dnpcs { grid-template-columns: 1fr; } }
-
-.ntabs { display: flex; gap: 4px; border-bottom: 3px solid var(--parch-500); margin: 2px 0 4px; } .ntabs button { background: var(--parch-300); border: 3px solid var(--parch-500); border-bottom: 0; padding: 6px 16px; min-height: 38px; color: var(--brown-900); font-weight: 600; margin-bottom: -3px; } .ntabs button[aria-selected="true"] { background: var(--parch-100); border-color: var(--brown-700); }
-.stline, .stgd { display: grid; gap: 6px; } .stgd { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } .stcell, .stline { background: var(--parch-200); border: 3px solid var(--parch-500); padding: 6px 10px; display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; } .stcell b, .stline b { font-family: var(--font-pixel); font-size: var(--fs-lg); color: var(--purple-800); } .stlab { font-family: var(--font-serif); color: var(--brown-700); }
-
-.dshead { display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 8px; } .mini.eye { width: 32px; height: 32px; color: var(--brown-700); background: var(--parch-300); border: 2px solid var(--parch-500); } .mini.eye:hover { border-color: var(--brown-700); } .mini.eye svg { width: 18px; height: 18px; }
-.dsecret { padding: 6px 10px; gap: 4px; } .fs-main .btn.danger { background: var(--red-800); color: var(--ivory-100); border-color: var(--red-400); }
-
-.str.know { grid-template-columns: 5.2em minmax(0, 1fr); } .stv .linkish { background: none; border: 0; padding: 0; color: var(--gold-200); text-decoration: underline dotted; cursor: pointer; font: inherit; font-size: var(--fs-xs); } .kitem { display: block; } .kitem + .kitem { margin-top: 2px; } .stfromf { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; font-family: var(--font-pixel); } .stv .linkish, .stfromf .linkish { background: none; border: 0; padding: 0; color: var(--gold-200); text-decoration: underline dotted; cursor: pointer; font: inherit; }
+/* ---------- nome desconhecido no chat: só o identificador curto, em minúscula (Diário: prototipos/diario.html) ---------- */
+.alias { font-weight: inherit; }
+.spk.unk { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; text-transform: none; letter-spacing: .02em; }
+.msg .body p.dlgp .spk.unk { display: flex; width: fit-content; margin: 0 0 4px; }
+.spk .alias { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.nfline { margin: -8px 0 0; padding: 6px 12px; border: 3px dashed var(--purple-600); background: var(--parch-100); color: var(--brown-900); font: 400 var(--fs-xs)/1.4 var(--font-pixel); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.nfline b { font-family: var(--font-serif); font-size: var(--fs-md); color: var(--purple-800); }
+.nfline svg { width: 16px; height: 16px; color: var(--purple-600); flex: none; }
+.nfline .linkish { background: none; border: 0; padding: 0 4px; color: var(--purple-800); text-decoration: underline; font: inherit; cursor: pointer; }
+.dnote p { margin: 0; font-family: var(--font-serif); font-size: var(--fs-md); }
 
 /* ---------------------------------------- formatação do texto do chat: fala e ação */
 .msg .body .fala { font-weight: 600; color: var(--purple-800); } .msg .body .acao { font-style: italic; color: var(--brown-700); } .msg .body .acao::before { content: "▸ "; font-style: normal; color: var(--red-800); }
 
-.msg.player .body .fala { color: var(--gold-200); } .msg.player .body .acao { color: var(--ivory-100); } .msg.player .body .acao::before { color: var(--gold-400); } 
-[data-view="margem"] .msg .body .fala { color: var(--gold-200); } [data-view="margem"] .msg .body .acao { color: var(--ivory-400); } 
+.msg.player .body .fala { color: var(--gold-200); } .msg.player .body .acao { color: var(--ivory-100); } .msg.player .body .acao::before { color: var(--gold-400); }
+[data-view="margem"] .msg .body .fala { color: var(--gold-200); } [data-view="margem"] .msg .body .acao { color: var(--ivory-400); }
 .spk { font: 600 11px/1 var(--font-pixel); letter-spacing: .06em; text-transform: uppercase; background: var(--purple-600); color: var(--gold-200); border: 2px solid var(--gold-600); padding: 3px 7px; margin-right: 6px; vertical-align: 2px; cursor: pointer; } .spk:hover { background: var(--purple-500); } .spk.me { background: var(--ink-700); border-color: var(--ink-400); cursor: default; }
 .fmthelp { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; } .fmthelp li { display: grid; grid-template-columns: 7em minmax(0, 1fr); gap: 10px; background: var(--ink-800); border: 2px solid var(--ink-600); padding: 8px 12px; font-family: var(--font-serif); font-size: var(--fs-md); } .fmthelp .k { font-family: var(--font-pixel); font-size: var(--fs-xs); color: var(--gold-200); text-transform: uppercase; letter-spacing: .08em; } .fmthelp code { font-family: var(--font-pixel); background: var(--ink-950); padding: 1px 6px; }
-.fmthelp .fala { color: var(--gold-200); font-weight: 600; } .fmthelp .acao { color: var(--ivory-400); font-style: italic; } .fmthelp .acao::before { content: "▸ "; font-style: normal; color: var(--gold-400); } 
+.fmthelp .fala { color: var(--gold-200); font-weight: 600; } .fmthelp .acao { color: var(--ivory-400); font-style: italic; } .fmthelp .acao::before { content: "▸ "; font-style: normal; color: var(--gold-400); }
 
 /* ---------------------------------------- texto do chat: nome acima e recuado, fala e ação no mesmo estilo */
 .msg .body p.dlgp { margin-left: 0; } .msg .body p.dlgp .spk { display: table; margin: 0 0 4px; }
@@ -526,6 +515,8 @@ svg.px { shape-rendering: crispEdges; display: block; }
   <aside class="panel sheet" aria-label="Ficha resumida" id="sheet"></aside>
 </div>
 <div id="layer"></div>
+<!-- região viva presente desde o carregamento; o texto da descoberta é inserido depois, para ser anunciado -->
+<div id="nflive" class="sr" aria-live="polite" aria-atomic="true"></div>
 
 <div class="proto">
   <div class="box" id="protobox" hidden>
@@ -665,10 +656,10 @@ const S = {
   scenes: [
     { n: 1, arc: 1, title: "Os portões de Norilunde", place: "Norilunde", period: "manha", motive: "Chegada à cidade depois de dias na estrada do pântano", status: "encerrada",
       summary: "Ilsa chegou a Norilunde pela estrada do pântano, sem dinheiro, com a espada do irmão enrolada em pano.",
-      msgs: [ { r: "n", t: ["Os portões de Norilunde se abrem com o primeiro sino da manhã, e a lama da estrada do pântano ainda pesa nas suas botas."] } ] },
+      msgs: [ { r: "n", t: ["Os portões de Norilunde se abrem com o primeiro sino da manhã, e a lama da estrada do pântano ainda pesa nas suas botas.", "Entre as carroças, uma moça de cajado na mão passa correndo pelo portão, sem rebanho, olhando para trás a cada passo.", "Pastora: “Não diga a ninguém que me viu.” *Ela some entre as bancas do mercado.*"] } ] },
     { n: 2, arc: 1, title: "Costas para o cais", place: "Cais de Norilunde", period: "entardecer", motive: "Ilsa procura trabalho entre os barqueiros", status: "encerrada",
       summary: "Ilsa ajudou a descarregar uma barca em troca de abrigo e ouviu que alguém de capa cinzenta perguntou por ela no cais.",
-      msgs: [ { r: "n", t: ["O cais fede a sal e piche. Barqueiros gritam ordens enquanto a maré começa a virar."] }, { r: "p", t: ["Pergunto ao primeiro barqueiro se precisa de braços."] }, { r: "n", t: ["*Ele mede você de cima a baixo.*", "Maro: “Braços eu tenho. Preciso de costas.”"] } ] },
+      msgs: [ { r: "n", t: ["O cais fede a sal e piche. Barqueiros gritam ordens enquanto a maré começa a virar."] }, { r: "p", t: ["Pergunto ao primeiro barqueiro se precisa de braços."] }, { r: "n", t: ["*Ele mede você de cima a baixo.*", "Maro: “Braços eu tenho. Preciso de costas.”", "Na ponta do cais, um sacerdote de túnica azul-acinzentada ergue a mão sobre as barcas que vão sair.", "Sacerdote: “Que Elden segure a maré para quem trabalha.”"] } ] },
     { n: 3, arc: 1, title: "A carta da garça", place: "Taverna do Corvo Manco", period: "noite", motive: "Um mensageiro procura Ilsa com uma carta lacrada", status: "aberta",
       msgs: [
         { r: "n", t: ["A chuva bate nas janelas do Corvo Manco quando a porta se abre e deixa entrar o frio do cais. Um rapaz magro, encharcado até os ossos, varre o salão com os olhos e para em você.", "Tibo: “Ilsa de Vel?” *Ele aperta contra o peito um envelope selado com cera negra.* “Me pagaram para entregar isto só nas suas mãos.”"] },
@@ -693,13 +684,14 @@ const arc = () => S.arcs.find((a) => a.status === "ativa");
 /* ---------------------------------------------------------- mensagens */
 /* Formatação do texto do chat (proposta): "fala" e *ação*; o resto é narração. A fala abre com travessão e fecha com travessão se houver mais texto depois dela.
    Um nome conhecido seguido de dois pontos antes de uma fala vira o rótulo de quem fala. */
-const SPEAKERS = { Tibo: "rapaz", Osvaldo: "tab", Maro: "maro", Ilsa: null };
+const SPEAKERS = { Tibo: "rapaz", Osvaldo: "tab", Maro: "maro", Ilsa: null, Pastora: "pastora", Sacerdote: "padre", Ouvinte: "ouvinte", Capa: "capa" };
 function fmt(text) {
   let rest = String(text), spk = "";
   const m = rest.match(/^([A-ZÀ-Ý][\wÀ-ÿ-]{1,24}):\s+(?=["“*])/);
   if (m && m[1] in SPEAKERS) {
-    const id = SPEAKERS[m[1]];
-    spk = id ? `<button class="spk" data-d="npc" data-id="${id}" data-tip="Ver a ficha" aria-label="Ver a ficha de ${m[1]}">${m[1]}</button>` : `<span class="spk me">${m[1]}</span>`;
+    const id = SPEAKERS[m[1]], n = id && npcById(id);
+    /* o rótulo vem da ficha; nome desconhecido = identificador curto (dica com o texto completo) */
+    spk = id ? (n && !nameKnown(n) ? spkUnk(n) : `<button class="spk" data-d="npc" data-id="${id}" data-tip="Ver a ficha" aria-label="Ver a ficha de ${n ? esc2(n.short || n.name) : m[1]}">${n ? esc2(n.short || n.name) : m[1]}</button>`) : `<span class="spk me">${m[1]}</span>`;
     rest = rest.slice(m[0].length);
   }
   const safe = rest.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -1128,152 +1120,35 @@ document.addEventListener("click", (e) => {
   }, 1100);
 }, true);
 
-/* ====================================================== Diário do jogador: anotações, o que sei e NPCs que conheço */
-IC.eye = L(["........", "..####..", ".#....#.", "#..##..#", "#..##..#", ".#....#.", "..####..", "........"]);
-IC.eyeoff = L(["#.......", ".#.###..", "..#...#.", "#..#.#.#", "#.#.#..#", ".#..#..#", "..####.#", ".......#"]);
-const eyeBtn = (act, id, kind, open, label) => `<button class="mini eye" data-d="${act}" data-id="${id}" data-k="${kind}" data-tip="${label}" aria-label="${label}">${open ? IC.eyeoff : IC.eye}</button>`;
+/* ====================================================== Diário: protótipo próprio em prototipos/diario.html (09, item 2.9)
+   Aqui ficam só os pontos de ligação: o botão Diário da Ficha, os rótulos de fala do chat, a linha de descoberta do nome
+   e o "ver ficha" / "ver no diário" do Estado da Cena. Cada um abre um aviso com o link para o protótipo do Diário. */
 IC.diary = L([".#######", "##.....#", "#.###..#", "#......#", "#.###..#", "#......#", "########", "........"]);
-const SRC_TAG = { viu: "viu pessoalmente", ouviu: "ouviu dizer", suspeita: "suspeita", mentira: "foi dito, pode ser mentira" };
-S.diary = { tab: "notas", npc: "tab", filter: "todos", reveal: {}, editNote: null, notes: [
-  { id: 1, t: "Quem mandou a carta com o selo da garça? Só o irmão usava aquele selo.", at: "Dia 1 · Noite" },
-  { id: 2, t: "Os dois homens de capa cinzenta do canto: um deles perguntou por mim no cais. Seguir quando saírem?", at: "Dia 1 · Noite" },
-  { id: 3, t: "Pagar o caldo do rapaz antes que ele fuja.", at: "Dia 1 · Noite" },
-] };
-S.know = [
-  { g: "A carta", facts: [{ t: "O selo é a garça de três penas, a mesma que o irmão de Ilsa usava nas cartas da guarnição.", src: "viu", scene: 3 }, { t: "Um rapaz magro e encharcado a trouxe até a taverna e não quis dizer quem o mandou.", src: "viu", scene: 3 }] },
-  { g: "Os homens de capa cinzenta", facts: [{ t: "Alguém de capa cinzenta perguntou por Ilsa no cais.", src: "ouviu", scene: 2 }, { t: "Dois deles estão na taverna agora e pararam de conversar quando a carta chegou.", src: "viu", scene: 3 }, { t: "Podem ter ligação com a morte do irmão.", src: "suspeita", scene: 3 }] },
-  { g: "Norilunde", facts: [{ t: "O Corvo Manco é uma taverna perto do cais, de um taberneiro resmungão.", src: "viu", scene: 3 }, { t: "Os barqueiros do cais pagam em abrigo quando falta dinheiro.", src: "ouviu", scene: 2 }] },
-];
+/* quem fala no chat: nome conhecido ou identificador curto (dados de exemplo; o nome escondido nunca vai para o DOM) */
 S.npcs = [
-  { id: "tab", name: "Osvaldo Breu", role: "Taberneiro do Corvo Manco", here: true, known: "bem", looks: "Corpulento, avental manchado, bigode grisalho.", where: "Atrás do balcão da taverna.",
-    traits: ["Resmungão", "Prático", "Desconfiado de forasteiros"], quirks: ["Limpa o mesmo copo enquanto fala", "Fala baixo quando o assunto é dinheiro"], line: "“Aqui ninguém come de graça, mas ninguém passa fome.”", never: "Expulsar quem paga.",
-    wants: "Manter a taverna aberta e longe de confusão.", fears: "A guarda fechar o Corvo Manco.", secrets: ["Vende o que ouve no balcão aos homens de capa cinzenta."],
-    knows: [{ t: "Ilsa chegou ontem e dormiu no quarto dos fundos.", src: "viu" }, { t: "Os homens de capa cinzenta pagam bem e não perguntam o preço.", src: "viu" }], remembers: [{ t: "Ilsa pagou a primeira noite adiantado.", scene: 3 }],
-    att: { label: "Neutra", note: "Tolera Ilsa enquanto ela pagar." }, rel: ["Rapaz da carta: o conhece de vista", "Homens de capa cinzenta: bons clientes"], st: { onde: "Atrás do balcão", humor: "resmungão", carrega: "um pano úmido", vivo: "vivo" }, myNote: "Parece saber mais do que diz." },
-  { id: "rapaz", name: "Tibo, o rapaz da carta", role: "Mensageiro", here: true, known: "bem", looks: "Magro, encharcado, não deve ter mais de quinze anos.", where: "Anda entre o cais e as tavernas.",
-    traits: ["Assustado", "Esperto", "Faminto"], quirks: ["Come olhando para a porta", "Aperta a bainha da camisa quando mente"], line: "“Eu só entrego, moça. Não pergunto de quem.”", never: "Trair quem o alimentou.",
-    wants: "Ser pago e sumir da cidade.", fears: "Os homens que o mandaram.", secrets: ["Foi pago por um dos homens de capa cinzenta e sabe o nome dele."],
-    knows: [{ t: "A carta foi lacrada no Porto Velho.", src: "viu" }], remembers: [{ t: "Ilsa lhe deu um caldo quente antes de pegar a carta.", scene: 3 }],
-    att: { label: "Amigável", note: "Está grato pelo caldo." }, rel: ["Homens de capa cinzenta: tem medo"], st: { onde: "À mesa de Ilsa", humor: "assustado", carrega: "tigela de caldo", vivo: "vivo" }, myNote: "" },
-  { id: "maro", name: "Maro, o barqueiro", role: "Barqueiro do cais", here: false, known: "bem", looks: "Braços fortes, boné de lã, cheira a piche.", where: "No cais de Norilunde.",
-    traits: ["Direto", "Justo", "Orgulhoso"], quirks: ["Mede as pessoas dos pés à cabeça", "Cospe antes de fechar negócio"], line: "“Braço bom eu pago em teto e sopa.”", never: "Tirar proveito de quem está sem nada.",
-    wants: "Tripulação confiável.", fears: "A maré virar contra o negócio.", secrets: ["Já viu o homem de capa cinzenta que perguntou por Ilsa e sabe onde ele dorme."],
-    knows: [{ t: "Um homem de capa cinzenta rondou o cais antes de Ilsa chegar.", src: "viu" }], remembers: [{ t: "Ilsa ajudou a descarregar uma barca em troca de abrigo.", scene: 2 }],
-    att: { label: "Amigável", note: "Gostou do trabalho de Ilsa." }, rel: ["Taberneiro Osvaldo: freguês antigo"], st: { onde: "No cais", humor: "satisfeito", carrega: "um cabo de amarração", vivo: "vivo" }, myNote: "Pode saber onde o homem de capa cinzenta dorme." },
-  { id: "capa", name: "Homem de capa cinzenta", role: "Desconhecido", here: false, known: "pouco", looks: "Capa cinzenta, rosto escondido pelo capuz.", where: "Visto no cais e na taverna.", traits: null, quirks: null, line: null, never: null, wants: null, fears: null, secrets: null,
-    knows: null, remembers: [{ t: "Perguntou por Ilsa no cais e depois apareceu na taverna.", scene: 2 }], att: { label: "Desconhecida", note: "" }, rel: [], st: null, myNote: "" },
+  { id: "tab", name: "Osvaldo Breu", short: "Osvaldo", known: true }, { id: "rapaz", name: "Tibo", known: true }, { id: "maro", name: "Maro", known: true },
+  { id: "pastora", name: "Nessa", alias: "jovem pastora", art: "a", known: false }, { id: "padre", name: "Padre Aldric", alias: "sacerdote de Elden", art: "o", known: false },
+  { id: "ouvinte", name: "Brena", alias: "ouvinte do pátio", art: "a", known: false }, { id: "capa", name: "Corvin Dask", alias: "homem de capa cinzenta", art: "o", known: false },
 ];
-/* Stats block do NPC (valores de exemplo; a ficha de regras só será definida na fatia 3 do Astra) */
-const ATTR_ORDER = ["Força", "Agilidade", "Vigor", "Carisma", "Determinação", "Astúcia"];
-const STATS = {
-  tab: { patamar: "Capanga", attrs: [2, 1, 3, 2, 2, 3], skills: [["Persuadir", 2], ["Perceber", 3], ["Intimidar", 1]], vida: 5, vontade: 4, found: { patamar: "ouviu", Vigor: "viu", Perceber: "viu" } },
-  rapaz: { patamar: "Capanga", attrs: [1, 3, 1, 2, 2, 3], skills: [["Furtividade", 3], ["Atletismo", 2], ["Mentir", 2]], vida: 3, vontade: 4, found: {} },
-  maro: { patamar: "Par", attrs: [4, 2, 3, 2, 3, 2], skills: [["Atletismo", 3], ["Lutar", 2], ["Navegar", 3]], vida: 6, vontade: 4, found: { patamar: "viu", Força: "viu", Vigor: "viu", Atletismo: "viu", Navegar: "ouviu" } },
-  capa: { patamar: "Veterano", attrs: [3, 3, 3, 2, 4, 3], skills: [["Lutar", 3], ["Furtividade", 3], ["Intimidar", 2]], vida: 7, vontade: 6, found: {} },
-};
-S.diary.ntab = "narr"; S.diary.revealStats = {};
 const npcById = (id) => S.npcs.find((n) => n.id === id);
-function npcStats(n) {
-  const st = STATS[n.id], rev = !!S.diary.revealStats[n.id], known = (k) => (rev ? (st.found[k] || "spoiler") : st.found[k]);
-  const val = (k, v) => { const f = known(k); return f ? `<b>${v}</b><i class="dtag ${f === "spoiler" ? "mentira" : f}">${f === "spoiler" ? "spoiler" : SRC_TAG[f]}</i>` : `<span class="dunk">?</span>`; };
-  const nfound = Object.keys(st.found).length;
-  return `<p class="dhelp">${nfound ? `Você descobriu ${nfound} ${nfound === 1 ? "informação" : "informações"} sobre as capacidades de ${esc2(n.name.split(",")[0])}. O resto continua escondido, como na história.` : `Você ainda não descobriu nada sobre as capacidades de ${esc2(n.name.split(",")[0])}. Isso se aprende observando a pessoa em ação, ouvindo falar dela ou por outros meios na história.`}</p>
-    <span class="sec-title">Patamar</span><div class="stline"><span class="stlab">Patamar</span>${val("patamar", st.patamar)}</div>
-    <span class="sec-title">Atributos</span><div class="stgd">${ATTR_ORDER.map((a, i) => `<div class="stcell"><span class="stlab">${a}</span>${val(a, st.attrs[i])}</div>`).join("")}</div>
-    <span class="sec-title">Perícias</span><div class="stgd">${st.skills.map(([a, v]) => `<div class="stcell"><span class="stlab">${a}</span>${val(a, v)}</div>`).join("")}</div>
-    <span class="sec-title">Trilhas</span><div class="stgd"><div class="stcell"><span class="stlab">Vida</span>${val("Vida", st.vida)}</div><div class="stcell"><span class="stlab">Vontade</span>${val("Vontade", st.vontade)}</div></div>
-    <div class="dsecret ${rev ? "open" : ""}"><span class="dshead"><b>Stats completos</b>${rev ? eyeBtn("hidestats", n.id, "stats", true, "Esconder os stats de novo") : eyeBtn("askreveal", n.id, "stats", false, "Revelar os stats (spoiler)")}</span>${rev ? `<small>Spoiler: o que você ainda não descobriu aparece marcado. Na história, só o Narrador sabe.</small>` : `<span>Escondidos de você até descobrir, como os segredos.</span>`}</div>
-    <p class="dsm">Dados de exemplo: a ficha de regras do NPC (patamar, atributos e o que couber no orçamento, sem Capacidades) será definida na fatia 3 do Astra. O Aduran vê tudo.</p>`;
+const nameKnown = (n) => !!n.known;
+const aliasText = (n) => n.alias || "desconhecido";
+const npcRef = (n) => (nameKnown(n) ? n.short || n.name : aliasText(n));
+function spkUnk(n) {
+  return `<button class="spk unk" data-d="npc" data-id="${n.id}" data-tip="${esc2(aliasText(n))} · ver a ficha" aria-label="Ver a ficha de ${esc2(aliasText(n))} (nome desconhecido)"><span class="alias">${esc2(aliasText(n))}</span></button>`;
 }
-function diaryNotas() {
-  return `<h4>Anotações</h4><p class="dhelp">Seu diário é seu: só você escreve aqui. O Narrador não lê estas anotações, a menos que você as comente no chat.</p>
-    <form class="dform" data-dform="note"><textarea id="dnote" rows="3" placeholder="Anote uma pista, uma dúvida ou um plano…" aria-label="Nova anotação"></textarea><button class="btn primary" type="submit">Salvar anotação</button></form>
-    <ul class="dnotes">${S.diary.notes.map((n) => `<li><span class="dat">${n.at}</span>${S.diary.editNote === n.id ? `<form class="dform" data-dform="edit" data-id="${n.id}"><textarea id="dnoteedit" rows="3" aria-label="Editar anotação">${esc2(n.t)}</textarea><span class="drow"><button class="btn primary" type="submit">Salvar</button><button class="btn" type="button" data-d="editcancel">Cancelar</button></span></form>` : `<p>${esc2(n.t)}</p><span class="drow"><button class="btn sm" data-d="editnote" data-id="${n.id}">Editar</button><button class="btn sm ghost" data-d="delnote" data-id="${n.id}">Apagar</button></span>`}</li>`).join("") || `<li><p>Nenhuma anotação ainda.</p></li>`}</ul>`;
-}
-function diarySei() {
-  return `<h4>O que sei</h4><p class="dhelp">O que Ilsa descobriu até agora, com a origem de cada informação. É o que a <b>personagem</b> sabe; o Narrador pode saber mais.</p>
-    ${S.know.map((g) => `<span class="sec-title">${g.g}</span><ul class="dfacts">${g.facts.map((f) => `<li><span>${esc2(f.t)}</span><span class="dtags"><i class="dtag ${f.src}">${SRC_TAG[f.src]}</i><i class="dsc">Cena ${f.scene}</i></span></li>`).join("")}</ul>`).join("")}`;
-}
-function npcNarr(n) {
-  const unk = (x) => `<span class="dunk">Você ainda não sabe.</span>`, rev = !!S.diary.reveal[n.id], here = n.here;
-  const sec = (t, inner) => `<span class="sec-title">${t}</span>${inner}`;
-  return `    ${sec("Identidade", `<dl class="ndl"><dt>Aparência</dt><dd>${esc2(n.looks)}</dd><dt>Costuma estar</dt><dd>${esc2(n.where)}</dd></dl>`)}
-    ${sec("Personalidade e voz", n.traits ? `<div class="chipsd">${n.traits.map((t) => `<span>${esc2(t)}</span>`).join("")}</div><ul class="dul">${n.quirks.map((q) => `<li>${esc2(q)}</li>`).join("")}</ul><p class="dquote">${esc2(n.line)}</p><p class="dsm"><b>Nunca faria:</b> ${esc2(n.never)}</p>` : unk())}
-    ${sec("Motivações", n.wants ? `<dl class="ndl"><dt>Quer</dt><dd>${esc2(n.wants)}</dd><dt>Teme</dt><dd>${esc2(n.fears)}</dd></dl>
-      <div class="dsecret ${rev ? "open" : ""}"><span class="dshead"><b>Segredos</b>${rev ? eyeBtn("hide", n.id, "secrets", true, "Esconder os segredos de novo") : eyeBtn("askreveal", n.id, "secrets", false, "Revelar os segredos (spoiler)")}</span>${rev ? `<ul class="dul">${n.secrets.map((x) => `<li>${esc2(x)}</li>`).join("")}</ul><small>Spoiler: só o Narrador sabe disto na história.</small>` : `<span>Escondidos de você, como na história. O Narrador conhece.</span>`}</div>` : unk())}
-    ${sec("O que sabe e lembra", `${n.knows ? `<ul class="dfacts">${n.knows.map((f) => `<li><span>${esc2(f.t)}</span><span class="dtags"><i class="dtag ${f.src}">${SRC_TAG[f.src]}</i></span></li>`).join("")}</ul>` : unk()}<p class="dsm"><b>Lembra de você:</b></p>${n.remembers.length ? `<ul class="dfacts">${n.remembers.map((m) => `<li><span>${esc2(m.t)}</span><span class="dtags"><i class="dsc">Cena ${m.scene}</i></span></li>`).join("")}</ul>` : `<span class="dunk">Ainda não lembra de nada.</span>`}`)}
-    ${sec("Relações", `<dl class="ndl"><dt>Com você</dt><dd><b>${esc2(n.att.label)}</b>${n.att.note ? ` · ${esc2(n.att.note)}` : ""}</dd></dl>${n.rel.length ? `<ul class="dul">${n.rel.map((r) => `<li>${esc2(r)}</li>`).join("")}</ul>` : ""}`)}
-    ${sec("Estado atual", n.st ? `<dl class="ndl"><dt>Onde</dt><dd>${esc2(n.st.onde)}</dd><dt>Humor</dt><dd>${esc2(n.st.humor)}</dd><dt>Carrega</dt><dd>${esc2(n.st.carrega)}</dd><dt>Situação</dt><dd>${esc2(n.st.vivo)}</dd></dl>` : unk())}
-    ${sec("Suas anotações sobre este personagem", `<form class="dform" data-dform="npcnote" data-id="${n.id}"><textarea rows="2" aria-label="Suas anotações sobre ${esc2(n.name)}" data-npcnote="${n.id}">${esc2(n.myNote)}</textarea><button class="btn sm" type="submit">Salvar</button></form>`)}`;
-}
-function npcDetail(n) {
-  const tab = S.diary.ntab;
-  return `<div class="nhead"><div><h4>${esc2(n.name)}</h4><span class="nrole">${esc2(n.role)}</span></div><span class="ntags">${n.here ? `<i class="dtag here">Nesta Cena</i>` : `<i class="dtag">Fora da Cena</i>`}${n.known === "pouco" ? `<i class="dtag suspeita">Pouco conhecido</i>` : ""}</span></div><div class="ntabs" role="tablist"><button role="tab" aria-selected="${tab === "narr"}" data-d="ntab" data-k="narr">Narrativa</button><button role="tab" aria-selected="${tab === "stats"}" data-d="ntab" data-k="stats">Stats</button></div>${tab === "stats" ? npcStats(n) : npcNarr(n)}`;
-}
-function diaryNpcs() {
-  const f = S.diary.filter, list = S.npcs.filter((n) => f === "todos" || (f === "cena" && n.here) || (f === "fora" && !n.here));
-  const cur = npcById(S.diary.npc) || list[0] || S.npcs[0];
-  return `<h4>NPCs que conheço</h4><p class="dhelp">Quem Ilsa já encontrou, com o que ela sabe sobre cada um. Os NPCs são criados pelo Narrador conforme a história; você pode anotar e corrigir.</p>
-    <div class="dnpcs"><div><div class="dfil" role="group" aria-label="Filtro">${[["todos", "Todos"], ["cena", "Nesta Cena"], ["fora", "Fora da Cena"]].map(([k, l]) => `<button class="chip2d ${f === k ? "on" : ""}" aria-pressed="${f === k}" data-d="filter" data-k="${k}">${l}</button>`).join("")}</div>
-        <ul class="dnlist">${list.map((n) => `<li><button class="${cur.id === n.id ? "on" : ""}" data-d="npc" data-id="${n.id}"><b>${esc2(n.name)}</b><small>${esc2(n.role)}</small>${n.here ? `<i class="dtag here">Nesta Cena</i>` : ""}</button></li>`).join("") || `<li><small>Ninguém neste filtro.</small></li>`}</ul></div>
-      <div class="dndetail">${cur ? npcDetail(cur) : ""}</div></div>
-    <p class="dsm">O Aduran, o narrador geral, tem acesso a todas as fichas, inclusive aos segredos; o Narrador da Cena recebe só as fichas de quem está presente.</p>`;
-}
-function askReveal(kind, id) {
-  const n = npcById(id), what = kind === "secrets" ? "os segredos" : "os stats", first = n.name.split(",")[0];
-  let l2 = $("#layer2"); if (!l2) { l2 = document.createElement("div"); l2.id = "layer2"; document.body.appendChild(l2); }
-  l2.innerHTML = `<div class="dlg-back confirm2" data-c2="back" style="z-index:70"><div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="c2t" aria-describedby="c2d" style="width:min(460px,100%);height:auto"><h3 id="c2t">Tem certeza?</h3>
-    <div class="in" id="c2d"><p style="margin:0;font-family:var(--font-serif);font-size:var(--fs-md)">Revelar ${what} de ${esc2(first)} é <b>spoiler</b>: na história, só o Narrador sabe disso. Depois de ler, não dá para desler, mesmo que você esconda de novo.</p>
-    <div class="row"><button class="btn" id="c2no" data-c2="no">Cancelar</button><button class="btn danger" data-c2="yes" data-k="${kind}" data-id="${id}">Revelar mesmo assim</button></div></div></div></div>`;
-  $("#c2no").focus();
-}
-const closeAsk = () => { const l = $("#layer2"); if (l) l.innerHTML = ""; };
-document.addEventListener("click", (e) => {
-  const t = e.target.closest("[data-c2]"); if (!t) return;
-  if (t.dataset.c2 === "back" && e.target !== t) return;
-  e.stopPropagation(); e.preventDefault();
-  if (t.dataset.c2 === "yes") { if (t.dataset.k === "secrets") S.diary.reveal[t.dataset.id] = true; else S.diary.revealStats[t.dataset.id] = true; closeAsk(); openDiary(); }
-  else closeAsk();
-}, true);
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("#layer2") && $("#layer2").innerHTML) { e.stopPropagation(); closeAsk(); } }, true);
-const DTABS = [["notas", "Anotações", IC.tabGoal], ["sei", "O que sei", IC.tabConv], ["npcs", "NPCs que conheço", IC.tabDesc]];
-function openDiary(tab, npc) {
-  if (tab) S.diary.tab = tab; if (npc) { if (S.diary.npc !== npc) S.diary.ntab = "narr"; S.diary.npc = npc; S.diary.filter = "todos"; }
-  const main = S.diary.tab === "notas" ? diaryNotas() : S.diary.tab === "sei" ? diarySei() : diaryNpcs();
-  const keep = $(".fs-main"), top = keep ? keep.scrollTop : 0;
-  $("#layer").innerHTML = `<div class="dlg-back" data-dlg="back"><div class="dlg wide xl" role="dialog" aria-modal="true" aria-label="Diário">
-    <h3 style="display:flex;justify-content:space-between;align-items:center">Diário de Ilsa<button class="mini" data-dlg="close" aria-label="Fechar" style="color:var(--gold-200)">✕</button></h3>
-    <div class="fsheet"><div class="fs-side"><span class="ddiary">${IC.diary}</span><div><div class="fs-name">Diário</div><div class="fs-concept">Anotações, o que Ilsa sabe e quem ela conhece</div></div>
-      <div class="fs-tabs" role="tablist" aria-orientation="vertical">${DTABS.map(([id, l, ic]) => `<button role="tab" aria-selected="${S.diary.tab === id}" data-d="tab" data-k="${id}">${ic}${l}</button>`).join("")}</div></div>
-      <div class="fs-main" role="tabpanel">${main}</div></div></div></div>`;
-  const m = $(".fs-main"); if (m && keep) m.scrollTop = top;
+const DIARY_WHERE = { open: "na aba em que estava (O que sei, na primeira vez)", sei: "na aba O que sei", npc: "em Conhecidos, já na ficha" };
+function diaryNotice(t) {
+  const n = t.dataset.id && npcById(t.dataset.id), where = DIARY_WHERE[t.dataset.d] || DIARY_WHERE.open;
+  dialog("Diário", `<div class="dnote"><p>Abre o Diário ${where}${n && t.dataset.d === "npc" ? ` de ${esc2(nameKnown(n) ? n.name : aliasText(n))}` : ""}.</p><p>O Diário tem protótipo próprio: <a class="linkish" id="dlink" href="./diario.html">abrir prototipos/diario.html</a>.</p></div>`);
+  S._dRet = t; $("#dlink")?.focus();
 }
 document.addEventListener("click", (e) => {
   const t = e.target.closest("[data-d]"); if (!t) return;
-  e.stopPropagation(); e.preventDefault(); const a = t.dataset.d, id = t.dataset.id;
-  if (a === "open") openDiary();
-  else if (a === "tab") openDiary(t.dataset.k);
-  else if (a === "sei") openDiary("sei");
-  else if (a === "npc") openDiary("npcs", id);
-  else if (a === "filter") { S.diary.filter = t.dataset.k; openDiary(); }
-  else if (a === "npcstats") { S.diary.ntab = "stats"; S.diary.npc = id; S.diary.filter = "todos"; S.diary.tab = "npcs"; openDiary(); }
-  else if (a === "askreveal") askReveal(t.dataset.k, id);
-  else if (a === "ntab") { S.diary.ntab = t.dataset.k; openDiary(); }
-  else if (a === "revstats") { S.diary.revealStats[id] = true; openDiary(); }
-  else if (a === "hidestats") { S.diary.revealStats[id] = false; openDiary(); }
-  else if (a === "reveal") { S.diary.reveal[id] = true; openDiary(); }
-  else if (a === "hide") { S.diary.reveal[id] = false; openDiary(); }
-  else if (a === "editnote") { S.diary.editNote = Number(id); openDiary(); }
-  else if (a === "editcancel") { S.diary.editNote = null; openDiary(); }
-  else if (a === "delnote") { S.diary.notes = S.diary.notes.filter((n) => n.id !== Number(id)); openDiary(); }
+  e.stopPropagation(); e.preventDefault(); diaryNotice(t);
 }, true);
-document.addEventListener("submit", (e) => {
-  const f = e.target.closest("[data-dform]"); if (!f) return; e.preventDefault(); e.stopPropagation();
-  const k = f.dataset.dform, v = f.querySelector("textarea").value.trim();
-  if (k === "note") { if (!v) return; S.diary.notes.unshift({ id: Date.now(), t: v, at: "Dia 1 · Noite" }); openDiary(); toast("Anotação salva"); }
-  else if (k === "edit") { if (v) S.diary.notes.find((n) => n.id === Number(f.dataset.id)).t = v; S.diary.editNote = null; openDiary(); }
-  else if (k === "npcnote") { npcById(f.dataset.id).myNote = v; toast("Anotação salva"); }
-}, true);
+/* ao fechar o aviso, o foco volta ao ponto de origem */
+new MutationObserver(() => { if (!$("#layer").innerHTML && S._dRet) { const r = S._dRet; S._dRet = null; if (r.isConnected) r.focus(); } }).observe($("#layer"), { childList: true });
 
 /* ====================================================== Estado da Cena e dúvida de continuidade (ADR-078, proposta) */
 const esc2 = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -1392,11 +1267,51 @@ document.addEventListener("submit", (e) => {
 document.addEventListener("change", (e) => { if (e.target.name === "contmode") S.contMode = e.target.value; });
 $("#cogmenu").insertAdjacentHTML("afterbegin", `<button role="menuitem" data-c="contmenu">Continuidade<small>Perguntas do Narrador: ${CONTMODE.contradicao.toLowerCase()}</small></button>`);
 {
-  const box = $("#protobox"), dd = document.createElement("span"); dd.innerHTML = `Diário <span class="seg"><button data-d="tab" data-k="notas">Anotações</button><button data-d="tab" data-k="sei">O que sei</button><button data-d="npc" data-id="tab">NPC</button><button data-d="npc" data-id="capa">NPC pouco conhecido</button><button data-d="npcstats" data-id="maro">Stats parcial</button><button data-d="npcstats" data-id="tab">Stats (pouco)</button></span>`; box.prepend(dd);
+  const box = $("#protobox");
   const d = document.createElement("span");
   d.innerHTML = `Dúvida de continuidade <span class="seg"><button data-c="dset" data-v="aberta">Aberta</button><button data-c="dset" data-v="respondida">Respondida</button><button data-c="dset" data-v="reaberta">Respondida e reaberta</button></span>`;
   box.prepend(d);
 }
+/* ---------------------------------------------------------- descoberta do nome no chat (simulação; o extrator do Quadro detecta e o motor grava) */
+LOGICON["Nome"] = IC.diary;
+const HOW = { pastora: "Osvaldo: “A moça do cajado que passou correndo pelo portão hoje cedo? Chama-se Nessa.”" };
+function discoverInChat(n) {
+  if (nameKnown(n)) return;
+  const was = `${n.art || "o"} ${aliasText(n)}`, text = `Ilsa descobriu um nome: ${n.name} (${was})`;
+  n.known = true;
+  sc3().msgs.push({ r: "n", t: [HOW[n.id] || `*Alguém chama ${was} pelo nome: ${n.name}.*`], nameOf: n.id, found: { name: n.name, was, id: n.id } });
+  S.log.push({ scene: 3, at: nowLabel(), k: "Nome", t: text, nameOf: n.id });
+  S.viewing = null; S.state = "cena"; S.center = "cena"; $("#game").dataset.side = "centro"; render();
+  const ls = document.querySelectorAll(".nfline"); if (ls.length) ls[ls.length - 1].scrollIntoView({ block: "center" });
+  const r = $("#nflive"); r.textContent = ""; setTimeout(() => { r.textContent = text + "."; }, 150);
+}
+function forgetName(n) {
+  n.known = false; $("#nflive").textContent = "";
+  S.scenes.forEach((s) => { s.msgs = s.msgs.filter((m) => m.nameOf !== n.id); });
+  S.log = S.log.filter((x) => x.nameOf !== n.id); render();
+}
+{
+  const base = renderStage;
+  renderStage = function () {
+    base();
+    const lg = $("#stage .log"); if (!lg) return;
+    const s = S.viewing != null ? S.scenes.find((x) => x.n === S.viewing) : S.state === "cena" && S.center === "cena" ? openScene() : null; if (!s) return;
+    const arts = lg.querySelectorAll(":scope > article.msg");
+    s.msgs.forEach((m, i) => { if (m.found && arts[i]) arts[i].insertAdjacentHTML("afterend", `<p class="nfline">${IC.diary}<span>Ilsa descobriu um nome: <b>${esc2(m.found.name)}</b> (${esc2(m.found.was)})</span><button class="linkish" data-d="npc" data-id="${m.found.id}">ver no diário</button></p>`); });
+  };
+}
+{
+  const box = $("#protobox"), d = document.createElement("span");
+  d.innerHTML = `Diário (protótipo em diario.html) <span class="seg"><button data-nd="disc">Descobrir o nome da jovem pastora (no chat)</button><button data-nd="forget">Voltar a não saber</button><button data-nd="chat1">Chat da Cena 1</button></span>`;
+  box.prepend(d);
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-nd]"); if (!b) return;
+  e.stopPropagation(); e.preventDefault(); const n = npcById("pastora");
+  if (b.dataset.nd === "disc") discoverInChat(n);
+  else if (b.dataset.nd === "forget") forgetName(n);
+  else { S.viewing = 1; S.center = "cena"; $("#game").dataset.side = "centro"; render(); }
+}, true);
 /* ---------------------------------------------------------- Pontos de retorno (salvamentos manuais e automáticos) */
 const PT_MAX = 20, PT_AUTO = 5;
 S.pts = [
@@ -1475,6 +1390,8 @@ const RV_DEMO = [
   "Você sente o olhar de um dos homens subir pela sua nuca como um dedo frio.",
   "Maro: \"Ilsa, não é?\" A voz vem de trás, rouca e calma. \"Tem uma moeda de ouro nessa bolsa que me deve uma explicação.\"",
   "Osvaldo: \"Maro, aqui não.\"",
+  "Pela janela do pátio, uma mulher de xale escuro encostada à parede vira o rosto para o balcão, atenta demais à conversa dos outros.",
+  "Ouvinte: \"Moeda de ouro em noite de chuva... alguém vai querer saber disso.\"",
   "Antes que você responda, a porta dos fundos range e a chuva entra junto com um cheiro de sal e de ferrugem.",
 ];
 const RV_NARR = [
@@ -1522,7 +1439,7 @@ function rvSegs(m) {
   return res;
 }
 const rvNamed = (v) => v !== "N" && v !== "?";
-const rvWho = (v) => (v === "N" ? "o Narrador" : v === "?" ? "um personagem" : v);
+const rvWho = (v) => { if (v === "N") return "o Narrador"; if (v === "?") return "um personagem"; const n = SPEAKERS[v] && npcById(SPEAKERS[v]); return n ? npcRef(n) : v; };
 const rvReady = (m, segs) => segs.filter((g) => g.pi < (m.readyP ?? m.t.length)).length;
 const rvGated = (m, o = {}) => m && m.gated && m.r === "n" && !o.readonly && !o.aduran && S.viewing == null && !m.settled && S.rvMode !== "off";
 function rvState(m) {

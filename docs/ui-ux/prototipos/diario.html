@@ -1,0 +1,1061 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Protótipo do Diário, aprovado em 2026-11-30 (docs/ui-ux/09-tela-da-jornada.md, item 2.9). Só visual, dados de exemplo; não é código do app.
+     A casca (cabeçalho da Ficha e um trecho de chat) só simula as entradas do Diário; a tela inteira está em tela-da-jornada.html. -->
+<title>Diário (protótipo aprovado)</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;1,400&family=Pixelify+Sans:wght@400;600&display=swap">
+<style>
+/* Tokens de app/src/styles/tokens.css (ADR-069): primitivos espelhados aqui; raio zero, bordas de 2 a 4 px, sombra dura. */
+:root {
+  --blue-700: #1f4fa8;
+  color-scheme: dark;
+  --ink-950:#0e0911; --ink-900:#170f1a; --ink-800:#221a26; --ink-700:#2e2233; --ink-600:#432e4a; --ink-400:#8d7a93;
+  --purple-800:#45186a; --purple-600:#5a2380; --purple-500:#6e3197; --purple-300:#9a62c4; --purple-200:#c49be3;
+  --gold-700:#7a4e12; --gold-600:#a8701c; --gold-400:#f0c050; --gold-200:#f8d878;
+  --parch-100:#f8e4c8; --parch-200:#f5dbbb; --parch-300:#e8c69c; --parch-500:#a77d52;
+  --brown-900:#2a1b14; --brown-700:#5c4230; --ivory-100:#f4e8d4; --ivory-400:#c8b8ac;
+  --red-800:#8a1c12; --red-400:#e8604c; --green-300:#7fd88a; --cyan-300:#6ee7ff;
+  --bg: var(--ink-900); --surface: var(--ink-800); --raised: var(--ink-700);
+  --text: var(--ivory-100); --muted: var(--ivory-400); --accent: var(--gold-400); --frame: var(--gold-600); --focus: var(--cyan-300);
+  --font-pixel: "Pixelify Sans", "Segoe UI", system-ui, sans-serif;
+  --font-serif: "Crimson Pro", Georgia, "Times New Roman", serif;
+  --fs-xs: .875rem; --fs-sm: 1rem; --fs-md: 1.125rem; --fs-lg: 1.25rem; --fs-xl: 1.5rem;
+  --s1: 8px; --s2: 16px; --s3: 24px;
+  --shadow: 4px 4px 0 var(--ink-950);
+  --scenes-w: 256px; --sheet-w: 340px;
+  --pixel-circle: polygon(30% 0,70% 0,70% 5%,80% 5%,80% 10%,90% 10%,90% 20%,95% 20%,95% 30%,100% 30%,100% 70%,95% 70%,95% 80%,90% 80%,90% 90%,80% 90%,80% 95%,70% 95%,70% 100%,30% 100%,30% 95%,20% 95%,20% 90%,10% 90%,10% 80%,5% 80%,5% 70%,0 70%,0 30%,5% 30%,5% 20%,10% 20%,10% 10%,20% 10%,20% 5%,30% 5%);
+  --sb-track: var(--ink-950); --sb-thumb: var(--gold-600); --sb-hi: var(--gold-200); --sb-lo: var(--gold-700);
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font-pixel); font-size: var(--fs-sm); line-height: 1.45; display: flex; flex-direction: column; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+svg.px { shape-rendering: crispEdges; display: block; }
+
+/* barras de rolagem em pixel (WebView2/Chromium; Firefox recebe a versão simples) */
+::-webkit-scrollbar { width: 14px; height: 14px; }
+::-webkit-scrollbar-track { background: var(--sb-track); box-shadow: inset 2px 0 0 rgba(0,0,0,.35); }
+::-webkit-scrollbar-thumb { background: var(--sb-thumb); border: 3px solid var(--sb-track); box-shadow: inset 2px 2px 0 var(--sb-hi), inset -2px -2px 0 var(--sb-lo); }
+::-webkit-scrollbar-thumb:hover { background: var(--sb-hi); }
+::-webkit-scrollbar-button { display: none; }
+::-webkit-scrollbar-corner { background: var(--sb-track); }
+@supports not selector(::-webkit-scrollbar) { * { scrollbar-color: var(--sb-thumb) var(--sb-track); scrollbar-width: thin; } }
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font-pixel); font-size: var(--fs-sm); line-height: 1.45; display: flex; flex-direction: column; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+svg.px { shape-rendering: crispEdges; display: block; }
+[data-tip] { position: relative; }
+[data-tip]:hover::after, [data-tip]:focus-visible::after { content: attr(data-tip); position: absolute; z-index: 70; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); white-space: nowrap;
+  background: var(--ink-950); color: var(--ivory-100); border: 2px solid var(--gold-400); padding: 2px 8px; font: 400 12px/1.4 var(--font-pixel); pointer-events: none; }
+.tip-below[data-tip]:hover::after, .tip-below[data-tip]:focus-visible::after { bottom: auto; top: calc(100% + 6px); }
+.panel { background: var(--surface); border: 4px solid var(--frame); box-shadow: var(--shadow); min-height: 0; display: flex; flex-direction: column; position: relative; }
+.panel::before, .panel::after { content: ""; position: absolute; width: 8px; height: 8px; background: var(--gold-200); top: -6px; left: -6px; box-shadow: 0 0 0 2px var(--ink-950); z-index: 3; }
+.panel::after { left: auto; right: -6px; }
+.phead { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px 6px var(--s2); border-bottom: 2px solid var(--ink-950); background: var(--ink-800); min-height: 48px; }
+.phead h2 { margin: 0; font-size: var(--fs-xs); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+.scroll { overflow: auto; min-height: 0; flex: 1; }
+.mini { width: 32px; height: 32px; display: grid; place-items: center; background: transparent; border: 2px solid var(--ink-600); padding: 0; }
+.mini:hover { border-color: var(--frame); }
+.mini svg { width: 16px; height: 16px; }
+.btn { border: 3px solid var(--ink-950); background: var(--raised); padding: 8px 14px; min-height: 44px; box-shadow: inset -2px -2px 0 rgba(0,0,0,.35), inset 2px 2px 0 rgba(255,255,255,.08); }
+.btn:hover { background: var(--ink-600); }
+.btn.primary { background: var(--purple-600); color: var(--ivory-100); }
+.btn.primary:hover { background: var(--purple-500); }
+.btn.ghost { background: transparent; border-color: var(--frame); color: var(--gold-200); }
+.btn[disabled] { opacity: .45; cursor: not-allowed; }
+.linkish { background: none; border: 0; color: var(--gold-200); text-decoration: underline; text-underline-offset: 3px; padding: 4px 0; font-size: var(--fs-xs); justify-self: start; }
+.dlg-back { position: fixed; inset: 0; z-index: 50; background: rgba(14,9,17,.78); display: grid; place-items: center; padding: 16px; }
+.dlg { background: var(--surface); border: 4px solid var(--frame); box-shadow: var(--shadow); width: min(560px, 100%); max-height: 92%; overflow: auto; display: flex; flex-direction: column; }
+.dlg.wide { width: min(900px, 100%); height: min(640px, 92%); }
+.dlg h3 { margin: 0; padding: 12px var(--s2); color: var(--accent); font-size: var(--fs-sm); letter-spacing: .1em; text-transform: uppercase; border-bottom: 2px solid var(--ink-950); }
+.dlg .in { padding: var(--s2); display: grid; gap: 14px; }
+.dlg .row { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.toast { position: fixed; z-index: 60; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink-950); border: 2px solid var(--gold-400); padding: 8px 14px; font-size: var(--fs-xs); }
+
+/* controles do protótipo */
+.proto { position: fixed; z-index: 45; left: max(16px, env(safe-area-inset-left, 0px)); bottom: 16px; }
+.proto > button { background: repeating-linear-gradient(135deg, #000 0 8px, #15121a 8px 16px); border: 2px dashed var(--ink-400); color: var(--gold-200); padding: 6px 10px; font-size: var(--fs-xs); letter-spacing: .1em; text-transform: uppercase; }
+.proto .box { margin-bottom: 8px; background: var(--ink-950); border: 2px dashed var(--ink-400); padding: 10px; display: grid; gap: 8px; font-size: var(--fs-xs); color: var(--muted); max-width: min(560px, calc(100vw - 32px)); }
+.proto .box > span { display: grid; gap: 4px; }
+.seg { display: inline-flex; border: 2px solid var(--ink-600); flex-wrap: wrap; }
+.seg button { background: transparent; border: 0; padding: 4px 10px; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--purple-600); color: var(--ivory-100); }
+.proto .box[hidden] { display: none; }
+/* ============================================================ DIÁRIO (aprovado em 2026-11-30, item 2.9 do 09)
+   Só tokens de app/src/styles/tokens.css (primitivos espelhados abaixo), raio zero, bordas de 2 a 4 px, sombra dura, múltiplos de 8. */
+:root { --blue-700: #1f4fa8; }
+.pbtns { display: inline-flex; gap: 4px; align-items: center; } .stp-h .ficha { width: auto; margin-left: auto; padding: 0 8px; font-size: 11px; color: var(--gold-200); }
+.str.know { grid-template-columns: 5.2em minmax(0, 1fr); } .stv .linkish { background: none; border: 0; padding: 0; color: var(--gold-200); text-decoration: underline dotted; cursor: pointer; font: inherit; font-size: var(--fs-xs); }
+
+/* janela */
+.dj-back { place-items: start center; padding: 16px 16px 16px; }
+.dj { width: min(1184px, 100%); height: min(784px, calc(100vh - 32px)); max-height: none; overflow: hidden; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.dj-head { display: flex; align-items: center; gap: 16px; padding: 8px 8px 8px 16px; background: var(--ink-950); border-bottom: 4px solid var(--frame); min-height: 56px; }
+.dj-head h2 { margin: 0; font: 600 var(--fs-lg)/1.2 var(--font-pixel); color: var(--gold-200); white-space: nowrap; }
+.dj-ctx { flex: 1; min-width: 0; color: var(--ivory-400); font-size: var(--fs-xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dj-x { width: 40px; height: 40px; flex: none; display: grid; place-items: center; background: var(--raised); border: 3px solid var(--frame); color: var(--gold-200); padding: 0; box-shadow: 2px 2px 0 var(--ink-950); }
+.dj-x:hover { background: var(--ink-600); } .dj-x svg { width: 16px; height: 16px; }
+.dj-body { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 0; }
+
+/* trilho: busca + abas */
+.dj-rail { background: var(--ink-800); border-right: 4px solid var(--ink-950); padding: 16px 8px; display: flex; flex-direction: column; gap: 16px; overflow: auto; min-height: 0; }
+.dj-search { display: flex; align-items: center; gap: 8px; background: var(--ink-950); border: 3px solid var(--ink-400); padding: 0 8px; min-height: 40px; }
+.dj-search:focus-within { border-color: var(--gold-400); outline: 3px solid var(--focus); outline-offset: 2px; }
+.dj-search svg { width: 16px; height: 16px; color: var(--gold-200); flex: none; }
+.dj-search input { flex: 1; min-width: 0; background: none; border: 0; color: var(--ivory-100); font: 400 var(--fs-sm)/1.2 var(--font-pixel); padding: 8px 0; }
+.dj-search input::placeholder { color: var(--ivory-400); opacity: 1; } .dj-search input:focus { outline: none; }
+.dj-tabs { display: grid; gap: 4px; }
+.dj-tab { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 8px; align-items: center; text-align: left; background: var(--ink-900); border: 2px solid var(--ink-600); padding: 8px 8px 8px 12px; min-height: 44px; color: var(--ivory-100); }
+.dj-tab svg { width: 16px; height: 16px; color: var(--gold-200); } .dj-tab:hover { border-color: var(--frame); }
+.dj-tab[aria-selected="true"] { background: var(--parch-200); color: var(--brown-900); border-color: var(--gold-400); box-shadow: inset 4px 0 0 var(--red-800); }
+.dj-tab[aria-selected="true"] svg { color: var(--red-800); }
+.dj-n { font-size: 12px; min-width: 24px; text-align: center; padding: 2px 4px; background: var(--ink-950); color: var(--gold-200); }
+.dj-tab[aria-selected="true"] .dj-n { background: var(--brown-700); color: var(--parch-100); }
+.dj-searching .dj-tab[aria-selected="true"] { background: var(--ink-900); color: var(--ivory-100); box-shadow: inset 4px 0 0 var(--ink-600); }
+.dj-searching .dj-tab[aria-selected="true"] svg { color: var(--gold-200); }
+.dj-railnote { margin: auto 0 0; font: 400 12px/1.4 var(--font-pixel); color: var(--ivory-400); }
+
+/* área principal (pergaminho) */
+.dj-main { overflow: auto; min-height: 0; background: var(--parch-200); color: var(--brown-900); padding: 24px; display: grid; align-content: start; gap: 16px;
+  --sb-track: var(--parch-300); --sb-thumb: var(--brown-700); --sb-hi: var(--parch-500); --sb-lo: var(--brown-900); }
+.dj-main :focus-visible { outline-color: var(--blue-700); }
+.dj mark { background: var(--gold-400); color: var(--ink-950); text-decoration: underline 2px; }
+.dj h3 { text-transform: none; letter-spacing: normal; padding: 0; border-bottom: 0; color: inherit; } /* anula o estilo de título de .dlg h3 */
+.dj .dj-ttl { margin: 0; font: 600 var(--fs-xl)/1.2 var(--font-serif); border-bottom: 4px double var(--parch-500); padding-bottom: 4px; display: flex; gap: 8px 16px; align-items: baseline; flex-wrap: wrap; }
+.dj .dj-ttl.sm { font-size: var(--fs-lg); border-bottom-width: 3px; }
+.dj-cnt { font: 400 var(--fs-xs)/1 var(--font-pixel); color: var(--brown-700); }
+.dj-lead { margin: 0; font: 400 var(--fs-md)/1.4 var(--font-serif); color: var(--brown-700); max-width: 72ch; }
+.dj-lead b { color: var(--brown-900); }
+.dj-st { font: 600 12px/1.2 var(--font-pixel); letter-spacing: .12em; text-transform: uppercase; color: var(--red-800); display: flex; gap: 8px; align-items: center; margin: 0; }
+.dj-st::after { content: ""; flex: 1; min-width: 16px; height: 2px; background: repeating-linear-gradient(90deg, var(--parch-500) 0 4px, transparent 4px 8px); }
+.dj-none { margin: 0; font: italic 400 var(--fs-md)/1.4 var(--font-serif); color: var(--brown-700); }
+.dj-sec { display: grid; gap: 8px; align-content: start; min-width: 0; }
+.dj-new { font: 600 12px/1 var(--font-pixel); font-style: normal; padding: 4px 6px; background: var(--gold-400); color: var(--ink-950); white-space: nowrap; }
+.dj-foot { margin: 0; font: 400 var(--fs-xs)/1.45 var(--font-pixel); color: var(--brown-700); border-top: 2px dashed var(--parch-500); padding-top: 8px; }
+
+/* botões e controles no pergaminho */
+.dj-btn { min-height: 32px; padding: 4px 12px; background: var(--parch-300); border: 2px solid var(--brown-700); color: var(--brown-900); font: 400 var(--fs-xs)/1.2 var(--font-pixel); box-shadow: 2px 2px 0 var(--brown-700); display: inline-flex; gap: 8px; align-items: center; justify-self: start; }
+.dj-btn:hover { background: var(--parch-100); }
+.dj-btn svg { width: 16px; height: 16px; }
+.dj-btn.primary { background: var(--purple-600); color: var(--gold-200); border-color: var(--ink-950); box-shadow: 2px 2px 0 var(--ink-950); min-height: 40px; }
+.dj-btn.primary:hover { background: var(--purple-500); }
+.dj-btn.danger { background: var(--red-800); color: var(--ivory-100); border-color: var(--ink-950); box-shadow: 2px 2px 0 var(--ink-950); }
+.dj-btn.link { background: none; border-color: transparent; box-shadow: none; text-decoration: underline; text-underline-offset: 3px; color: var(--purple-800); padding: 4px; }
+.dj-seg { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.dj-seg .lab { font: 600 12px/1 var(--font-pixel); text-transform: uppercase; letter-spacing: .1em; color: var(--brown-700); margin-right: 4px; }
+.dj-seg button { min-height: 32px; padding: 4px 12px; background: var(--parch-300); border: 2px solid var(--parch-500); color: var(--brown-900); font: 400 var(--fs-xs)/1.2 var(--font-pixel); display: inline-flex; align-items: center; gap: 8px; }
+.dj-seg button:hover { border-color: var(--brown-700); }
+.dj-seg button[aria-pressed="true"] { background: var(--purple-600); color: var(--gold-200); border-color: var(--ink-950); }
+.dj-seg button[aria-pressed="true"]::before { content: ""; width: 8px; height: 8px; background: currentColor; flex: none; }
+.dj-c { font-size: 12px; color: inherit; opacity: 1; padding: 0 4px; border-left: 2px solid currentColor; }
+.dj-tools { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; }
+
+/* registros de "O que sei" (os mesmos na ficha do NPC) */
+.kn-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.kn { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 4px 12px; background: var(--parch-100); border: 2px solid var(--parch-500); border-left: 4px solid var(--purple-600); padding: 8px 12px; }
+.kn-ouviu { border-left: 4px dashed var(--brown-700); }
+.kn-suspeita { border-left: 4px dotted var(--brown-700); background: var(--parch-200); }
+.kn-suspeita .kn-t { font-style: italic; }
+.kn-src { display: flex; gap: 8px; align-items: flex-start; font: 600 var(--fs-xs)/1.3 var(--font-pixel); color: var(--brown-700); padding-top: 2px; }
+.kn-src svg { width: 16px; height: 16px; flex: none; color: var(--purple-800); }
+.kn-t { margin: 0; font: 400 var(--fs-md)/1.4 var(--font-serif); }
+.kn-m { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; margin: 4px 0 0; font: 400 var(--fs-xs)/1.4 var(--font-pixel); color: var(--brown-700); }
+.dj-who { display: inline-flex; gap: 8px; align-items: center; background: var(--parch-300); border: 2px solid var(--parch-500); padding: 0 8px; min-height: 32px; font: 400 var(--fs-xs)/1 var(--font-pixel); color: var(--brown-900); }
+.dj-who:hover { border-color: var(--brown-700); }
+
+
+/* NPCs: lista + dossiê */
+.dj-dos { background: var(--parch-100); border: 3px solid var(--parch-500); box-shadow: 4px 4px 0 var(--parch-500); padding: 16px 24px 24px; display: grid; gap: 24px; align-content: start; overflow: auto; min-height: 0; }
+.dj-dh { display: grid; gap: 8px; border-bottom: 4px double var(--parch-500); padding-bottom: 12px; }
+.dj .dj-dname { margin: 0; font: 600 var(--fs-xl)/1.2 var(--font-serif); display: flex; gap: 8px 12px; align-items: center; flex-wrap: wrap; }
+.dj-dname:focus-visible { outline-offset: 4px; }
+.dj-unkhint { font-style: italic; }
+.dj-drole { margin: 0; font: 400 var(--fs-xs)/1.4 var(--font-pixel); color: var(--brown-700); }
+.dj-chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 0; }
+.dj-chip { font: 400 var(--fs-xs)/1 var(--font-pixel); padding: 6px 8px; border: 2px solid var(--parch-500); background: var(--parch-200); color: var(--brown-900); }
+.dj-chip b { font-weight: 600; } .dj-chip.here { background: var(--purple-600); color: var(--gold-200); border-color: var(--ink-950); } .dj-chip.dash { border-style: dashed; border-color: var(--brown-700); }
+.dj-dl { display: grid; grid-template-columns: 9em minmax(0, 1fr); gap: 8px 16px; margin: 0; font: 400 var(--fs-md)/1.4 var(--font-serif); }
+.dj-dl dt { color: var(--brown-700); font-style: italic; } .dj-dl dd { margin: 0; }
+.dj-scn { font: 400 var(--fs-xs)/1 var(--font-pixel); color: var(--brown-700); white-space: nowrap; }
+.dj-bh { display: flex; gap: 8px; align-items: center; } .dj-bh .dj-st { flex: 1; }
+.dj-stamp { font: 400 12px/1 var(--font-pixel); color: var(--brown-700); border: 2px solid var(--brown-700); padding: 4px 6px; white-space: nowrap; }
+.dj-traits { display: flex; gap: 8px; flex-wrap: wrap; } .dj-traits span { background: var(--parch-300); border: 2px solid var(--parch-500); padding: 4px 8px; font: 400 var(--fs-xs)/1 var(--font-pixel); }
+.dj-quote { margin: 0; padding-left: 12px; border-left: 4px solid var(--purple-500); font: italic 400 var(--fs-md)/1.4 var(--font-serif); }
+.dj-pname { margin: 0; font: 600 var(--fs-lg)/1.2 var(--font-serif); }
+.dj-corr { font: 400 12px/1 var(--font-pixel); padding: 4px 6px; border: 2px solid var(--purple-600); color: var(--purple-800); margin-left: 8px; white-space: nowrap; }
+.dj-pen { width: 32px; height: 32px; display: inline-grid; place-items: center; vertical-align: middle; margin-left: 8px; background: var(--parch-300); border: 2px solid var(--parch-500); color: var(--brown-700); padding: 0; } .dj-pen svg { width: 16px; height: 16px; }
+.dj-inl { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; } .dj-inl input { flex: 1; min-width: 160px; min-height: 40px; background: var(--parch-100); border: 2px solid var(--brown-700); color: var(--brown-900); font: 400 var(--fs-md) var(--font-serif); padding: 4px 8px; }
+.dj-editnote { margin: 0; padding: 8px 12px; border: 2px dashed var(--purple-600); font: 400 var(--fs-xs)/1.4 var(--font-pixel); color: var(--purple-800); background: var(--parch-200); }
+
+/* páginas em branco: o que Ilsa ainda não descobriu, no fim da ficha */
+.dj-gaps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); gap: 8px; }
+.dj-gap { background: var(--parch-200); border: 2px dashed var(--brown-700); padding: 8px 8px 12px 12px; display: grid; gap: 4px; align-content: start; }
+.dj-gap-h { display: flex; align-items: center; gap: 8px; min-height: 32px; } .dj-gap-h b { font: 600 var(--fs-sm)/1.2 var(--font-pixel); flex: 1; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.dj-gap-t { margin: 0; font: 400 var(--fs-sm)/1.35 var(--font-serif); color: var(--brown-700); }
+.dj-gap.open { border: 2px solid var(--red-800); background: var(--parch-100); }
+.dj-spoil { display: grid; gap: 8px; } .dj-spoil > small { font: 600 12px/1.3 var(--font-pixel); color: var(--red-800); }
+.dj-eye { width: 32px; height: 32px; display: grid; place-items: center; background: var(--parch-300); border: 2px solid var(--brown-700); color: var(--brown-900); padding: 0; flex: none; }
+.dj-eye svg { width: 16px; height: 16px; } .dj-eye:hover { background: var(--parch-100); }
+
+/* anotações */
+.dj-nform { display: grid; gap: 8px; }
+.dj-nform textarea, .dj-qn textarea, .dj-note textarea { width: 100%; background: var(--parch-100); border: 2px solid var(--brown-700); padding: 8px 12px; font: 400 var(--fs-md)/1.4 var(--font-serif); color: var(--brown-900); resize: vertical; }
+.dj-nform textarea::placeholder, .dj-qn textarea::placeholder { color: var(--brown-700); opacity: 1; }
+.dj-nrow { display: flex; gap: 8px 16px; flex-wrap: wrap; align-items: center; }
+.dj-nrow label { display: inline-flex; gap: 8px; align-items: center; font: 400 var(--fs-xs)/1.2 var(--font-pixel); min-height: 32px; }
+.dj-nrow select { min-height: 32px; background: var(--parch-100); border: 2px solid var(--brown-700); color: var(--brown-900); font: 400 var(--fs-xs) var(--font-pixel); padding: 0 8px; max-width: 280px; }
+.dj-nrow input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--purple-600); }
+.dj-nrow .dj-btn.primary { margin-left: auto; }
+.dj-notes { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.dj-note { background: var(--parch-100); border: 2px solid var(--parch-500); padding: 8px 12px; display: grid; gap: 8px; }
+.dj-note > p { margin: 0; font: 400 var(--fs-md)/1.4 var(--font-serif); white-space: pre-wrap; }
+.dj-nm { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; font: 400 var(--fs-xs)/1.3 var(--font-pixel); color: var(--brown-700); }
+.dj-acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; } .dj-acts > span { font: 400 var(--fs-xs) var(--font-pixel); }
+.dj-qn { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+
+/* vazio */
+.dj-empty { display: grid; gap: 12px; justify-items: start; padding: 24px; border: 2px dashed var(--brown-700); background: var(--parch-100); max-width: 680px; }
+.dj-empty p { margin: 0; font: 400 var(--fs-md)/1.45 var(--font-serif); }
+.dj-empty .t { font: 600 var(--fs-lg)/1.2 var(--font-serif); }
+
+/* "Tem certeza?" do espiar */
+.dlg.c2 { width: min(480px, 100%); height: auto; } .confirm2 { z-index: 70; }
+.c2 .c2p { margin: 0; font: 400 var(--fs-md)/1.45 var(--font-serif); }
+.c2 .btn.danger { background: var(--red-800); color: var(--ivory-100); border-color: var(--ink-950); }
+
+
+/* Conhecidos: lista em largura total e ficha que a substitui */
+.npl.linhas { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.npr { width: 100%; text-align: left; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.2fr) minmax(0, 1fr); gap: 8px 24px; align-items: center; background: var(--parch-100); border: 2px solid var(--parch-500); padding: 12px 16px; color: var(--brown-900); min-height: 64px; }
+.npr:hover { border-color: var(--brown-700); box-shadow: inset 6px 0 0 var(--purple-600); }
+.npr-c { display: grid; gap: 4px; justify-items: start; min-width: 0; }
+.npr-n { font: 600 var(--fs-md)/1.25 var(--font-serif); }
+.npr-s { font: 400 var(--fs-xs)/1.35 var(--font-pixel); color: var(--brown-700); }
+.npr-s b { font-weight: 600; color: var(--brown-900); }
+.npr-s.here { color: var(--purple-800); font-weight: 600; }
+.dj-crumb { display: flex; gap: 8px 16px; align-items: center; flex-wrap: wrap; }
+.dj-dos.full { overflow: visible; max-width: 960px; }
+.dj-who { display: inline-block; padding: 4px 8px; line-height: 1.5; text-align: left; }
+/* janela estreita */
+.dj-tab .sm { display: none; }
+@media (max-width: 900px) {
+  .dj-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .dj-rail { border-right: 0; border-bottom: 4px solid var(--ink-950); padding: 8px; gap: 8px; overflow: visible; }
+  .dj-tabs { display: flex; overflow-x: auto; gap: 4px; padding-bottom: 4px; }
+  .dj-tab { flex: none; grid-template-columns: 16px auto auto; }
+  .dj-tab[aria-selected="true"] { box-shadow: inset 0 -4px 0 var(--red-800); }
+  .dj-railnote { display: none; }
+  .dj-main { padding: 16px; }
+  .dj-dos { padding: 16px; }
+}
+@media (max-width: 640px) {
+  .dj-back { padding: 0; }
+  .dj { width: 100%; height: 100vh; border-width: 0; box-shadow: none; }
+  .dj-ctx { display: none; } .dj-head { justify-content: space-between; }
+  .dj-tab .lg { display: none; } .dj-tab .sm { display: inline; }
+  .kn { grid-template-columns: minmax(0, 1fr); }
+  .npr { grid-template-columns: minmax(0, 1fr); }
+  .dj-dl { grid-template-columns: minmax(0, 1fr); gap: 0; } .dj-dl dd { margin-bottom: 8px; }
+  .dj-qn { grid-template-columns: minmax(0, 1fr); } .dj-qn .dj-btn { justify-self: start; }
+}
+
+/* ---------- nome desconhecido: só o identificador curto (sem marcador), rótulos de fala e linha de descoberta ---------- */
+.alias { font-weight: inherit; }
+.ntitle { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.spk.unk { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; text-transform: none; letter-spacing: .02em; }
+.msg .body p.dlgp .spk.unk { display: flex; width: fit-content; margin: 0 0 4px; }
+.spk .alias { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.nfline { margin: -8px 0 0; padding: 6px 12px; border: 3px dashed var(--purple-600); background: var(--parch-100); color: var(--brown-900); font: 400 var(--fs-xs)/1.4 var(--font-pixel); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.nfline b { font-family: var(--font-serif); font-size: var(--fs-md); color: var(--purple-800); }
+.nfline svg { width: 16px; height: 16px; color: var(--purple-600); flex: none; }
+.nfline .linkish { background: none; border: 0; padding: 0 4px; color: var(--purple-800); text-decoration: underline; font: inherit; cursor: pointer; }
+
+/* ---------- controles do protótipo (fora da tela do jogo) ---------- */
+.proto { z-index: 65; } /* acima das janelas (50) para os controles funcionarem com o Diário aberto; abaixo do "Tem certeza?" (70) */
+.proto .box { max-height: min(45vh, calc(100vh - 110px)); overflow: auto; }
+.propl { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; color: var(--ivory-100); white-space: normal; }
+.djrm, .djnote { white-space: normal; color: var(--ivory-100); border-left: 4px solid var(--gold-400); padding-left: 8px; }
+
+/* ---------------------------------------- formatação do texto do chat: fala e ação */
+.msg .body .fala { font-weight: 600; color: var(--purple-800); } .msg .body .acao { font-style: italic; color: var(--brown-700); } .msg .body .acao::before { content: "▸ "; font-style: normal; color: var(--red-800); }
+
+.msg.player .body .fala { color: var(--gold-200); } .msg.player .body .acao { color: var(--ivory-100); } .msg.player .body .acao::before { color: var(--gold-400); }
+[data-view="margem"] .msg .body .fala { color: var(--gold-200); } [data-view="margem"] .msg .body .acao { color: var(--ivory-400); }
+.spk { font: 600 11px/1 var(--font-pixel); letter-spacing: .06em; text-transform: uppercase; background: var(--purple-600); color: var(--gold-200); border: 2px solid var(--gold-600); padding: 3px 7px; margin-right: 6px; vertical-align: 2px; cursor: pointer; } .spk:hover { background: var(--purple-500); } .spk.me { background: var(--ink-700); border-color: var(--ink-400); cursor: default; }
+.fmthelp { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; } .fmthelp li { display: grid; grid-template-columns: 7em minmax(0, 1fr); gap: 10px; background: var(--ink-800); border: 2px solid var(--ink-600); padding: 8px 12px; font-family: var(--font-serif); font-size: var(--fs-md); } .fmthelp .k { font-family: var(--font-pixel); font-size: var(--fs-xs); color: var(--gold-200); text-transform: uppercase; letter-spacing: .08em; } .fmthelp code { font-family: var(--font-pixel); background: var(--ink-950); padding: 1px 6px; }
+.fmthelp .fala { color: var(--gold-200); font-weight: 600; } .fmthelp .acao { color: var(--ivory-400); font-style: italic; } .fmthelp .acao::before { content: "▸ "; font-style: normal; color: var(--gold-400); }
+
+/* ---------------------------------------- texto do chat: nome acima e recuado, fala e ação no mesmo estilo */
+.msg .body p.dlgp { margin-left: 0; } .msg .body p.dlgp .spk { display: table; margin: 0 0 4px; }
+.msg .body .fala, .msg .body .acao { font-style: italic; font-weight: 400; color: var(--brown-700); }
+.msg .body .acao::before { content: none; }
+.msg.player .body .fala, .msg.player .body .acao { color: var(--ivory-100); }
+[data-view="margem"] .msg .body .fala, [data-view="margem"] .msg .body .acao { color: var(--ivory-400); }
+.fmthelp .fala, .fmthelp .acao { color: var(--ivory-100); font-style: italic; font-weight: 400; } .fmthelp .acao::before { content: none; } .fmthelp .spk { display: table; margin-bottom: 4px; }
+
+
+.ptlead { margin: 0 0 10px; font-size: var(--fs-sm); } .pthint { margin: 6px 0 10px; font-size: var(--fs-xs); color: var(--muted); }
+.ptnew { display: flex; gap: 8px; } .ptnew input, .ptedit input { flex: 1; min-width: 0; background: var(--ink-950); color: var(--ivory-100); border: 3px solid var(--ink-600); padding: 8px 10px; font: inherit; } .ptnew input:focus, .ptedit input:focus { border-color: var(--gold-400); outline: none; }
+.ptlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ptrow { display: flex; gap: 10px; align-items: center; justify-content: space-between; background: var(--ink-900); border: 3px solid var(--ink-600); padding: 8px 10px; } .ptrow.man { border-left: 6px solid var(--purple-500); }
+.ptmain { display: grid; gap: 3px; min-width: 0; flex: 1; } .ptmain b { font-family: var(--font-serif); font-size: 1.15rem; color: var(--gold-200); font-weight: 600; } .ptmeta { font-size: var(--fs-xs); color: var(--muted); }
+.ptedit { display: flex; gap: 6px; } .ptacts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; flex: none; }
+.dtag2 { font: 600 10px/1 var(--font-pixel); font-style: normal; padding: 3px 6px; border: 2px solid var(--ink-600); background: var(--ink-950); color: var(--ivory-100); } .dtag2.man { background: var(--purple-600); color: var(--gold-200); border-color: var(--gold-600); }
+
+
+/* ---------------------------------------- casca mínima: cabeçalho da Ficha e um trecho de chat (só as entradas do Diário) */
+.shell { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 320px; grid-template-rows: auto minmax(0, 1fr); gap: 16px; padding: 16px; }
+.shtop { grid-column: 1 / -1; display: flex; gap: 8px 16px; align-items: baseline; flex-wrap: wrap; background: var(--ink-950); border-bottom: 4px solid var(--frame); padding: 8px 16px; }
+.shtop b { font: 600 var(--fs-xl)/1.2 var(--font-serif); color: var(--gold-200); } .shtop span { font-size: var(--fs-xs); color: var(--muted); }
+.panel { position: relative; }
+#stage .log { flex: 1; overflow: auto; background: var(--parch-200); color: var(--brown-900); padding: 16px 24px; font: 400 var(--fs-md)/1.5 var(--font-serif); --sb-track: var(--parch-300); --sb-thumb: var(--brown-700); --sb-hi: var(--parch-500); --sb-lo: var(--brown-900); }
+#stage .log :focus-visible { outline-color: var(--blue-700); }
+.msg { margin: 0 0 16px; } .msg .body p { margin: 0 0 8px; }
+.msg.player { display: flex; justify-content: flex-end; } .msg.player .body { background: var(--purple-600); color: var(--ivory-100); border: 3px solid var(--ink-950); padding: 8px 12px; max-width: 80%; }
+.shbody { padding: 16px; display: grid; gap: 8px; font: 400 var(--fs-md)/1.4 var(--font-serif); } .shbody small { font: 400 var(--fs-xs)/1.4 var(--font-pixel); color: var(--muted); }
+.shback { margin-left: auto; }
+@media (max-width: 820px) { .shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); } #sheet { grid-row: 2; } }
+body { height: 100vh; }
+</style>
+
+<div class="shell" id="game" data-side="centro">
+  <header class="shtop" id="top"><b>A Garça de Três Penas</b><span>Ilsa de Vel · Mundo de Aldovar</span><span>Casca mínima: só as entradas do Diário. A tela inteira está em <a class="linkish" href="./tela-da-jornada.html">tela-da-jornada.html</a>.</span></header>
+  <main class="panel" id="stage"><div class="phead"><h2 id="shtitle">Cena</h2><span id="shback"></span></div><div class="log" id="mainlog" role="log" aria-live="off" aria-labelledby="shtitle"></div></main>
+  <aside class="panel" id="sheet" aria-label="Ficha resumida"></aside>
+</div>
+<div id="layer"></div>
+<div id="nflive" class="sr" aria-live="polite" aria-atomic="true"></div>
+<div class="proto">
+  <div class="box" id="protobox" hidden><span>Dados de exemplo; nada é gravado.</span></div>
+  <button id="protobtn" aria-expanded="false">Protótipo ▴</button>
+</div>
+<script>
+/* ----------------------------------------------- ícones em pixel a partir de grades */
+function px(rows, pal, extra = "") {
+  const h = rows.length, w = rows[0].length; let r = "";
+  rows.forEach((row, y) => { for (let x = 0; x < w; x++) { const c = row[x]; if (c !== "." && pal[c]) r += `<rect x="${x}" y="${y}" width="1" height="1" fill="${pal[c]}"/>`; } });
+  return `<svg class="px" viewBox="0 0 ${w} ${h}" aria-hidden="true" ${extra}>${r}</svg>`;
+}
+const G = {
+  heart: [".XX...XX.", "XHHX.XHHX", "XHWHXHHHX", "XHHHHHHDX", ".XHHHHHDX", "..XHHHDX.", "...XHDX..", "....XX..."],
+  heartS: [".XX...XX.", "XHHX.XHHX", "XHWHXHKHX", "XHHHHKHDX", ".XHHKHHDX", "..XKHHDX.", "...XHDX..", "....XX..."],
+  heartA: [".XX...XX.", "XKHX.XHKX", "XHKHXHKHX", "XHHKHKHHX", ".XHHKHHX.", "..XKHKX..", "...KHXK..", "....XX..."],
+  flame: ["...X....", "..XHX...", "..XHX.X.", ".XHHHXHX", ".XHWHHHX", "XHHWHHHX", "XHWWWHHX", ".XHWHHX.", "..XXXX.."],
+  flameS: ["...X....", "..XHX...", "..XHX.X.", ".XHHHXHX", ".XHHHKHX", "XHHHKHHX", "XHHKHHHX", ".XKHHHX.", "..XXXX.."],
+  flameA: ["........", "...X....", "..XHX...", ".XHKHX..", ".XKHKHX.", "XHHKHHX.", "XHKHKHHX", ".XHHHHX.", "..XXXX.."],
+  crackOn: [".XXXXXX.", "XHHKHHHX", "XHHKKHHX", "XHHHKHHX", "XHHKKHHX", "XHKHHHHX", "XHKHHHHX", ".XXXXXX."],
+  crackOff: [".XXXXXX.", "XHHHHHHX", "XHHHHHHX", "XHHHHHHX", "XHHHHHHX", "XHHHHHHX", "XHHHHHHX", ".XXXXXX."],
+};
+const HP = { full: { X: "#0e0911", H: "#e8604c", W: "#ffd0c0", D: "#8a1c12" }, sup: { X: "#0e0911", H: "#b98a7e", D: "#6d4a44", K: "#2a1b14" }, agr: { X: "#0e0911", H: "#3a2630", K: "#c0392b" } };
+const WP = { full: { X: "#0e0911", H: "#9a62c4", W: "#f0d8ff", D: "#45186a" }, sup: { X: "#0e0911", H: "#6e5a80", K: "#170f1a" }, agr: { X: "#0e0911", H: "#2e2233", K: "#c49be3" } };
+const iconHeart = (s) => px(s === "full" ? G.heart : s === "sup" ? G.heartS : G.heartA, HP[s]);
+const iconWill = (s) => px(s === "full" ? G.flame : s === "sup" ? G.flameS : G.flameA, WP[s]);
+const iconCrack = (on) => px(on ? G.crackOn : G.crackOff, on ? { X: "#2a1b14", H: "#e8c69c", K: "#8a1c12" } : { X: "#a77d52", H: "#f8e4c8" });
+
+/* ícones de linha (cor = currentColor) */
+const L = (rows) => px(rows, { "#": "currentColor" });
+const IC = {
+  cog: px(["...##...", ".#.##.#.", "..####..", "###..###", "###..###", "..####..", ".#.##.#.", "...##..."], { "#": "#f8d878" }),
+  quill: L(["......##", ".....###", "....###.", "...###..", "..###...", ".###....", ".##.....", "#......."]),
+  scroll: L([".######.", "#......#", ".#.####.", ".#......", ".#.####.", ".#......", "#......#", ".######."]),
+  back: L(["..#.....", ".##.....", "######..", ".##...#.", "..#....#", ".......#", "......#.", "..####.."]),
+  close: L(["######..", "#....#..", "#....#.#", "#..#.###", "#...###.", "#..#.#..", "#....#..", "######.."]),
+  copy: L(["..######", "..#....#", "###....#", "#.#....#", "#.######", "#....#..", "#....#..", "######.."]),
+  regen: L(["..####..", ".#....#.", "#.....#.", "#....###", "#.....#.", "#.......", ".#....#.", "..####.."]),
+  cont: L(["#.......", "##......", "###..#..", "####.##.", "###..###", "##...##.", "#....#..", "........"]),
+  send: L(["##......", "####....", "######..", "########", "######..", "####....", "##......", "........"]),
+  stop: L(["........", ".######.", ".######.", ".######.", ".######.", ".######.", ".######.", "........"]),
+  door: L(["######..", "#....#..", "#....#..", "#..#.#..", "#....#..", "#....#..", "#....#..", "######.."]),
+  pin: L(["..####..", ".#....#.", ".#.##.#.", ".#....#.", "..#..#..", "..#..#..", "...##...", "...##..."]),
+  seal: L(["..####..", ".#....#.", "#.####.#", "#.#..#.#", "#.####.#", ".#....#.", "..####..", ".#....#."]),
+  chevL: L([".....#..", "....##..", "...##...", "..##....", "..##....", "...##...", "....##..", ".....#.."]),
+  chevR: L(["..#.....", "..##....", "...##...", "....##..", "....##..", "...##...", "..##....", "..#....."]),
+  expand: L(["####....", "##......", "#.#.....", "#..#....", "....#..#", ".....#.#", "......##", "....####"]),
+  pen: L(["......##", ".....#.#", "....#.#.", "...#.#..", "..#.#...", ".#.#....", "##......", "###....."]),
+  cam: px(["..###...", "########", "#..##..#", "#.#..#.#", "#.#..#.#", "#..##..#", "########", "........"], { "#": "#f8d878" }),
+  tabSheet: L(["######..", "#....#..", "#.##.#..", "#....#..", "#.##.#..", "#....#..", "######..", "........"]),
+  tabSkill: L(["#.######", "........", "#.######", "........", "#.######", "........", "#.######", "........"]),
+  tabGoal: L(["#.......", "#####...", "#....##.", "#.....#.", "#####...", "#.......", "#.......", "#......."]),
+  tabConv: L(["...##...", "..####..", ".#.##.#.", "#..##..#", "...##...", "...##...", "..####..", ".######."]),
+  tabDesc: L(["..####..", ".#....#.", ".#....#.", "..####..", "...##...", ".######.", "#......#", "#......#"]),
+};
+
+/* ---------------------------------------------------------- casca mínima: dados da Cena e funções que o Diário usa */
+const esc2 = (x) => String(x ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const $ = (q, r = document) => r.querySelector(q);
+function toast(t) { const d = document.createElement("div"); d.className = "toast"; d.setAttribute("role", "status"); d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 1900); }
+const S = {
+  state: "cena", center: "cena", viewing: null,
+  scenes: [
+    { n: 1, arc: 1, title: "Os portões de Norilunde", place: "Norilunde", period: "manha", motive: "Chegada à cidade depois de dias na estrada do pântano", status: "encerrada",
+      summary: "Ilsa chegou a Norilunde pela estrada do pântano, sem dinheiro, com a espada do irmão enrolada em pano.",
+      msgs: [ { r: "n", t: ["Os portões de Norilunde se abrem com o primeiro sino da manhã, e a lama da estrada do pântano ainda pesa nas suas botas.", "Entre as carroças, uma moça de cajado na mão passa correndo pelo portão, sem rebanho, olhando para trás a cada passo.", "Pastora: “Não diga a ninguém que me viu.” *Ela some entre as bancas do mercado.*"] } ] },
+    { n: 2, arc: 1, title: "Costas para o cais", place: "Cais de Norilunde", period: "entardecer", motive: "Ilsa procura trabalho entre os barqueiros", status: "encerrada",
+      summary: "Ilsa ajudou a descarregar uma barca em troca de abrigo e ouviu que alguém de capa cinzenta perguntou por ela no cais.",
+      msgs: [ { r: "n", t: ["O cais fede a sal e piche. Barqueiros gritam ordens enquanto a maré começa a virar."] }, { r: "p", t: ["Pergunto ao primeiro barqueiro se precisa de braços."] }, { r: "n", t: ["*Ele mede você de cima a baixo.*", "Maro: “Braços eu tenho. Preciso de costas.”", "Na ponta do cais, um sacerdote de túnica azul-acinzentada ergue a mão sobre as barcas que vão sair.", "Sacerdote: “Que Elden segure a maré para quem trabalha.”"] } ] },
+    { n: 3, arc: 1, title: "A carta da garça", place: "Taverna do Corvo Manco", period: "noite", motive: "Um mensageiro procura Ilsa com uma carta lacrada", status: "aberta",
+      msgs: [
+        { r: "n", t: ["A chuva bate nas janelas do Corvo Manco quando a porta se abre e deixa entrar o frio do cais. Um rapaz magro, encharcado até os ossos, varre o salão com os olhos e para em você.", "Tibo: “Ilsa de Vel?” *Ele aperta contra o peito um envelope selado com cera negra.* “Me pagaram para entregar isto só nas suas mãos.”"] },
+        { r: "p", t: ["Faço sinal para ele sentar e peço um caldo quente para o garoto antes de pegar a carta. “Senta, garoto. Come primeiro.” *Ele não parece mentir, mas está com medo.*"] },
+        { r: "n", t: ["O taberneiro resmunga, mas traz a tigela. O rapaz come como quem não vê comida há dias. Quando você vira o envelope, reconhece o selo: a garça de três penas, a mesma que seu irmão usava nas cartas da guarnição.", "Osvaldo: “Aqui ninguém come de graça, moça. Mas hoje eu deixo passar.” *Ele volta a limpar o mesmo copo.*", "Do outro lado do salão, dois homens de capa cinzenta param de conversar"], cut: true } ] },
+  ],
+  log: [],
+};
+const openScene = () => S.scenes.find((x) => x.status === "aberta");
+const sc3 = () => S.scenes.find((x) => x.n === 3);
+const nowLabel = () => "Dia 1 · Noite";
+const LOGICON = {};
+/* um rótulo de fala de NPC com nome desconhecido no trecho da Cena 3 (entrada para a ficha dele no Diário) */
+sc3().msgs.push({ r: "n", t: ["No pátio dos fundos, uma mulher de xale escuro para de esfregar o balde e olha para a carta nas suas mãos.", "Ouvinte: “Eu só lavo os copos, senhora.”"] });
+const SPEAKERS = { Tibo: "rapaz", Osvaldo: "tab", Maro: "maro", Ilsa: null, Pastora: "pastora", Sacerdote: "padre", Ouvinte: "ouvinte", Capa: "capa", Capa2: "capa2", Erveira: "erveira", Encapuzada: "semalias" };
+function fmt(text) {
+  let rest = String(text), spk = "";
+  const m = rest.match(/^([A-ZÀ-Ý][\wÀ-ÿ-]{1,24}):\s+(?=["“*])/);
+  if (m && m[1] in SPEAKERS) {
+    const id = SPEAKERS[m[1]], n = id && npcById(id);
+    /* o rótulo vem da ficha; nome desconhecido = identificador curto (dica com o texto completo) */
+    spk = id ? (n && !nameKnown(n) ? spkUnk(n) : `<button class="spk" data-d="npc" data-id="${id}" data-tip="Ver a ficha" aria-label="Ver a ficha de ${n ? esc2(n.short || n.name) : m[1]}">${n ? esc2(n.short || n.name) : m[1]}</button>`) : `<span class="spk me">${m[1]}</span>`;
+    rest = rest.slice(m[0].length);
+  }
+  const safe = rest.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const body = safe.replace(/"([^"]+)"|“([^”]+)”|\*([^*]+)\*/g, (all, a, b, c, off, str) => (a || b) ? `<span class="fala">— ${a || b}${str.slice(off + all.length).trim() ? " —" : ""}</span>` : `<em class="acao">${c}</em>`);
+  return spk ? spk + `<span class="dtxt">${body}</span>` : body;
+}
+
+function renderStage() {
+  const s = S.scenes.find((x) => x.n === (S.viewing || openScene().n));
+  $("#shtitle").textContent = `Cena ${s.n} · ${s.title}`;
+  $("#shback").innerHTML = S.viewing ? `<button class="linkish shback" data-shell="back">voltar à Cena 3</button>` : "";
+  $("#mainlog").innerHTML = s.msgs.map((m) => `<article class="msg ${m.r === "p" ? "player" : "narr"}"><div class="body">${m.t.map((p) => `<p class="${/^[A-ZÀ-Ý][\wÀ-ÿ-]{1,24}:\s+["“*]/.test(p) ? "dlgp" : ""}">${fmt(p)}</p>`).join("")}</div></article>`).join("");
+}
+function renderSheet() {
+  $("#sheet").innerHTML = `<div class="phead"><h2>Ficha</h2><span class="pbtns"><button class="mini" data-d="open" data-tip="Diário" aria-label="Abrir o diário" style="color:var(--gold-200)">${IC.diary}</button></span></div>
+    <div class="shbody"><b>Ilsa de Vel</b><span>Barqueira do pântano</span><small>Resumo da Ficha: ver tela-da-jornada.html. Aqui só o botão Diário, à esquerda de onde fica o de expandir a ficha.</small></div>`;
+}
+function render() { renderStage(); renderSheet(); }
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("#protobtn, [data-shell]"); if (!b) return;
+  if (b.id === "protobtn") { const box = $("#protobox"); box.hidden = !box.hidden; b.setAttribute("aria-expanded", String(!box.hidden)); b.textContent = box.hidden ? "Protótipo ▴" : "Protótipo ▾"; return; }
+  if (b.dataset.shell === "back") { S.viewing = null; render(); }
+});
+/* ====================================================== DIÁRIO (aprovado em 2026-11-30; 09-tela-da-jornada.md, item 2.9)
+   Três abas: O que sei, Conhecidos e Anotações.
+   1. "O que sei" é a ÚNICA lista de fatos da personagem; o dossiê de cada NPC lê os MESMOS registros (filtrados pela pessoa).
+   2. O dossiê do NPC é uma página só, sem sub-abas: o que Ilsa sabe vem primeiro; o que ela ainda não sabe vira
+      "páginas em branco" no fim, e não um formulário cheio de "Você ainda não sabe".
+   3. Sem nenhum valor de regra de NPC: a ficha de regras segue "ainda não definida" (fatia 3 do Astra).
+   Só visual: dados de exemplo, nada é gravado. */
+IC.eye = L(["........", "..####..", ".#....#.", "#..##..#", "#..##..#", ".#....#.", "..####..", "........"]);
+IC.eyeoff = L(["#.......", ".#.###..", "..#...#.", "#..#.#.#", "#.#.#..#", ".#..#..#", "..####.#", ".......#"]);
+IC.diary = L([".#######", "##.....#", "#.###..#", "#......#", "#.###..#", "#......#", "########", "........"]);
+IC.ear = L(["..####..", ".#....#.", "#..##..#", "#.#..#.#", "...#.#..", "...#.#..", "..#..#..", ".###...."]);
+IC.qmark = L(["..####..", ".#....#.", "......#.", "....##..", "...#....", "........", "...#....", "........"]);
+IC.search = L(["..###...", ".#...#..", "#.....#.", "#.....#.", "#.....#.", ".#...#..", "..####..", "......##"]);
+IC.x = L(["##....##", ".##..##.", "..####..", "...##...", "..####..", ".##..##.", "##....##", "........"]);
+
+const SRC = { viu: ["viu", "eye"], ouviu: ["ouviu dizer", "ear"], suspeita: ["suspeita", "qmark"] };
+const SCN = (n) => S.scenes.find((s) => s.n === n);
+const scnLabel = (n) => { const s = SCN(n); return s ? `Cena ${n}, ${s.title}` : `Cena ${n}`; };
+const BT = { pers: "Personalidade e voz", motiv: "Motivações", seg: "Segredo" };
+const BA = { pers: "a personalidade e a voz", motiv: "as motivações", seg: "o segredo" };
+const GAP_HINT = {
+  pers: "Aparece quando a Cena mostrar como fala e se comporta.",
+  motiv: "Aparece quando a Cena mostrar o que quer ou o que teme.",
+  seg: "Se houver um, aparece quando a história o revelar.",
+};
+
+/* ---------------- dados de exemplo (conjunto "muitos"; os outros conjuntos são recortes) ---------------- */
+const NPCS_ALL = [
+  { id: "tab", name: "Osvaldo Breu", short: "Osvaldo", art: "o", role: "Taberneiro do Corvo Manco", here: true, first: 3, last: 3,
+    nameFound: { scene: 3, src: "ouviu", how: "Tibo o chamou pelo nome ao pedir o caldo." }, descriptor: "um taberneiro corpulento de avental manchado", descScene: 3,
+    looks: "Corpulento, avental manchado, bigode grisalho.", where: "Atrás do balcão do Corvo Manco.", att: { label: "Neutra", note: "Tolera Ilsa enquanto ela pagar." },
+    st: { Postura: "de pé", Posição: "atrás do balcão", Humor: "resmungão", Carrega: "um pano úmido" },
+    traits: ["Rabugento", "Desconfiado"], voice: "Fala baixo e arrastado, sempre resmungando.", quirk: "Limpa o mesmo copo enquanto fala.", line: "Aqui ninguém come de graça, mas ninguém passa fome.", never: "Expulsar quem paga.",
+    wants: "Manter a taverna aberta e longe de confusão.", fears: "A guarda fechar o Corvo Manco.", secret: "Vende o que ouve no balcão aos homens de capa cinzenta.",
+    disc: { pers: 3, motiv: 3 }, fresh: ["motiv"], mem: [{ t: "Ilsa chegou ontem e dormiu no quarto dos fundos.", c: "viu", scene: 3 }, { t: "Ilsa pediu um caldo para o rapaz da carta, e ele deixou passar sem cobrar.", c: "viu", scene: 3 }] },
+  { id: "rapaz", name: "Tibo", art: "o", role: "Mensageiro", here: true, first: 3, last: 3,
+    nameFound: { scene: 3, src: "ouviu", how: "Ele disse o próprio nome ao entregar a carta." }, descriptor: "um rapaz magro e encharcado, com uma carta lacrada", descScene: 3,
+    looks: "Magro, encharcado, não deve ter mais de quinze anos.", where: "Entre o cais e as tavernas.", att: { label: "Cordial", note: "Está grato pelo caldo." },
+    st: { Postura: "sentado", Posição: "à mesa de Ilsa", Humor: "assustado", Carrega: "uma tigela de caldo" },
+    traits: ["Medroso", "Leal"], voice: "Fala depressa, engolindo o fim das frases.", quirk: "Come olhando para a porta.", line: "Eu só entrego, moça. Não pergunto de quem.", never: "Trair quem o alimentou.",
+    wants: "Ser pago e sumir da cidade.", fears: "Os homens que o mandaram.", secret: "Foi pago por um dos homens de capa cinzenta e sabe o nome dele.",
+    disc: { pers: 3 }, fresh: ["pers"], mem: [{ t: "Ilsa lhe deu um caldo quente antes de pegar a carta.", c: "viu", scene: 3 }] },
+  { id: "capa", name: "Corvin Dask", art: "o", alias: "homem de capa cinzenta", role: null, here: true, first: 2, last: 3, nameFound: null,
+    descriptor: "um homem de capa cinzenta, com o rosto escondido pelo capuz", descScene: 2,
+    looks: "Capa cinzenta, rosto escondido pelo capuz, luvas de couro.", where: "Visto no cais e no Corvo Manco.", att: { label: "Neutra", note: "" },
+    st: { Postura: "sentado", Posição: "mesa do canto, perto da lareira", Humor: "atento", Carrega: "uma caneca intocada" },
+    traits: ["Paciente", "Frio"], voice: "Fala pouco e baixo, sem pressa.", quirk: "Nunca tira as luvas.", line: "Então não temos pressa.", never: "Agir sem ordem.",
+    wants: "Recuperar a carta antes que Ilsa a leia.", fears: "Quem o mandou.", secret: "Serve à irmandade que matou o irmão de Ilsa.",
+    disc: {}, mem: [{ t: "Sabe que Ilsa recebeu a carta.", c: "viu", scene: 3 }] },
+  { id: "ouvinte", name: "Brena", art: "a", alias: "ouvinte do pátio", role: null, here: true, first: 3, last: 3, nameFound: null,
+    descriptor: "alguém de ouvidos pesados, rondando as discussões no pátio da taverna", descScene: 3,
+    looks: "Xale escuro sobre a cabeça; fica sempre perto da janela do pátio.", where: "Pátio dos fundos do Corvo Manco.", att: { label: "Neutra", note: "" },
+    st: { Postura: "encostada à parede", Posição: "no pátio, perto da janela", Humor: "atenta", Carrega: "um balde vazio" },
+    traits: ["Curiosa", "Dissimulada"], voice: "Quase não fala; responde com outra pergunta.", quirk: "Sempre ocupada com um balde vazio.", line: "Eu só lavo os copos, senhora.", never: "Falar alto no salão.",
+    wants: "Juntar moedas para sair de Norilunde.", fears: "Ser descoberta.", secret: "É irmã de Tibo e foi ela quem indicou Ilsa aos homens de capa cinzenta.",
+    disc: {}, mem: [] },
+  { id: "maro", name: "Maro", art: "o", role: "Barqueiro do cais", here: false, first: 2, last: 2,
+    nameFound: { scene: 2, src: "ouviu", how: "Ele se apresentou ao contratar Ilsa no cais." }, descriptor: "um barqueiro de braços fortes, cheirando a piche", descScene: 2,
+    looks: "Braços fortes, boné de lã, cheira a piche.", where: "No cais de Norilunde.", att: { label: "Cordial", note: "Gostou do trabalho de Ilsa." },
+    traits: ["Franco", "Orgulhoso"], voice: "Voz alta de quem grita ordens no cais.", quirk: "Cospe antes de fechar negócio.", line: "Braço bom eu pago em teto e sopa.", never: "Tirar proveito de quem está sem nada.",
+    wants: "Uma tripulação confiável.", fears: "A maré virar contra o negócio.", secret: "Já viu o homem de capa cinzenta que perguntou por Ilsa e sabe onde ele dorme.",
+    disc: { pers: 2, motiv: 2 }, mem: [{ t: "Ilsa ajudou a descarregar uma barca em troca de abrigo.", c: "viu", scene: 2 }, { t: "Um homem de capa cinzenta rondou o cais antes de Ilsa chegar.", c: "viu", scene: 2 }] },
+  { id: "padre", name: "Padre Aldric", art: "o", alias: "sacerdote de Elden", role: "Sacerdote de Elden", roleSrc: "viu", here: false, first: 2, last: 2, nameFound: null,
+    descriptor: "um sacerdote de Elden de túnica azul-acinzentada, abençoando as barcas no cais", descScene: 2,
+    looks: "Homem de idade, túnica azul-acinzentada, o símbolo de Elden bordado no peito.", where: "Na ponta do cais, na hora da maré.", att: { label: "Neutra", note: "Abençoou a barca em que Ilsa trabalhava." },
+    traits: ["Devoto", "Calmo"], voice: "Voz grave, de quem está acostumado a falar para muitos.", quirk: "Toca o símbolo de Elden antes de responder.", line: "Que Elden segure a maré para quem trabalha.", never: "Negar bênção a quem pede.",
+    wants: "Reerguer a capela do cais.", fears: "Que a guarnição feche a capela.", secret: "Ouviu o irmão de Ilsa em confissão na véspera da morte.",
+    disc: {}, mem: [] },
+  { id: "erveira", name: "Mãe Odrilha", art: "a", alias: "velha das ervas do cais", role: null, here: false, first: 2, last: 2, nameFound: null,
+    descriptor: "uma velha de mãos verdes de seiva, vendendo raízes no cais", descScene: 2,
+    looks: "Mãos verdes de seiva, cesto de vime às costas.", where: "Na escadaria do cais, de manhã.", att: { label: "Cordial", note: "Ofereceu raiz de junco para o frio." },
+    traits: ["Faladora", "Generosa"], voice: "Fala cantado, chamando todo mundo de filha.", quirk: "Cheira cada raiz antes de vender.", line: "Raiz de junco para o frio, moça? Duas moedas.", never: "Vender erva podre.",
+    wants: "Que a filha volte de Peraria.", fears: "O inverno no cais.", secret: "",
+    disc: {}, mem: [] },
+  { id: "pastora", name: "Nessa", art: "a", alias: "jovem pastora", role: "Pastora", roleSrc: "viu", here: false, first: 1, last: 1, nameFound: null,
+    descriptor: "uma jovem pastora com medo, escapando de algo", descScene: 1,
+    looks: "Moça magra, de cajado e capuz de lã crua, botas sujas de lama do pântano.", where: "Vista nos portões de Norilunde.", att: { label: "Desconfiada", note: "Fugiu antes de qualquer conversa." },
+    traits: ["Medrosa", "Discreta"], voice: "Fala aos sussurros, cortando as frases no meio.", quirk: "Olha para trás a cada passo.", line: "Não diga a ninguém que me viu.", never: "Voltar ao vale sem o rebanho.",
+    wants: "Chegar a Peraria antes que a encontrem.", fears: "Os homens que levaram o rebanho.", secret: "Viu homens de capa cinzenta enterrando alguém perto do vau do pântano.",
+    disc: {}, mem: [{ t: "Ilsa a viu passar correndo pelo portão.", c: "viu", scene: 1 }] },
+  { id: "guarda", name: "Hadrik", art: "o", role: "Guarda do portão", here: false, first: 1, last: 1,
+    nameFound: { scene: 1, src: "ouviu", how: "Outro guarda o chamou pelo nome na troca de turno." }, descriptor: "um guarda sonolento cobrando o pedágio do portão", descScene: 1,
+    looks: "Gibão remendado, lança encostada no ombro.", where: "No portão leste de Norilunde.", att: { label: "Neutra", note: "Cobrou o pedágio sem olhar para Ilsa." },
+    traits: ["Impaciente", "Leal"], voice: "Resmunga números e nomes de ruas.", quirk: "Bate a lança no chão para apressar a fila.", line: "Duas moedas por cabeça, e sem conversa.", never: "Abrir o portão depois do último sino.",
+    wants: "Terminar o turno sem problema.", fears: "O capitão da guarda.", secret: "Deixa contrabandistas passarem por um trago.",
+    disc: { pers: 1 }, mem: [] },
+];
+NPCS_ALL.forEach((n) => { n._disc0 = { ...n.disc }; n._name0 = n.nameFound; n.corr = {}; });
+const KNOW_ALL = [
+  { id: "k1", subj: "A carta", t: "O selo é a garça de três penas, a mesma que o irmão de Ilsa usava nas cartas da guarnição.", src: "viu", scene: 3, fresh: true },
+  { id: "k2", subj: "A carta", t: "Tibo, um rapaz magro e encharcado, trouxe a carta até a taverna e não quis dizer quem o mandou.", src: "viu", scene: 3, about: ["rapaz"], fresh: true },
+  { id: "k3", subj: "A carta", t: "A cera do lacre é negra, e não vermelha como a da guarnição.", src: "viu", scene: 3, fresh: true },
+  { id: "k4", subj: "Os homens de capa cinzenta", t: "Alguém de capa cinzenta perguntou por Ilsa no cais.", src: "ouviu", scene: 2, about: ["capa"] },
+  { id: "k5", subj: "Os homens de capa cinzenta", t: "Dois deles estão no Corvo Manco e pararam de conversar quando a carta chegou.", src: "viu", scene: 3, about: ["capa"], fresh: true },
+  { id: "k6", subj: "Os homens de capa cinzenta", t: "Podem ter ligação com a morte do irmão.", src: "suspeita", scene: 3, about: ["capa"] },
+  { id: "k7", subj: "Norilunde", t: "O Corvo Manco é uma taverna perto do cais; o taberneiro resmunga, mas não deixa ninguém com fome.", src: "viu", scene: 3, about: ["tab"] },
+  { id: "k8", subj: "Norilunde", t: "Os barqueiros do cais pagam em teto e sopa quando falta dinheiro.", src: "ouviu", scene: 2, about: ["maro"] },
+  { id: "k9", subj: "Norilunde", t: "A guarda fecha os portões ao último sino da noite.", src: "ouviu", scene: 1, about: ["guarda"] },
+  { id: "k10", subj: "Gente de Norilunde", t: "Uma moça de cajado entrou correndo pelos portões, sem rebanho.", src: "viu", scene: 1, about: ["pastora"] },
+  { id: "k11", subj: "Gente de Norilunde", t: "Ela olhava para trás a cada passo, como quem foge de alguém.", src: "viu", scene: 1, about: ["pastora"] },
+  { id: "k12", subj: "Gente de Norilunde", t: "Está escapando de algo, ou de alguém, que ficou fora da cidade.", src: "suspeita", scene: 1, about: ["pastora"] },
+  { id: "k13", subj: "Gente de Norilunde", t: "Um sacerdote de Elden abençoou as barcas no cais antes de a maré virar.", src: "viu", scene: 2, about: ["padre"] },
+  { id: "k14", subj: "Gente de Norilunde", t: "Os barqueiros dizem que o sacerdote veio de Peraria.", src: "ouviu", scene: 2, about: ["padre"] },
+  { id: "k15", subj: "Gente de Norilunde", t: "Maro, o barqueiro, contratou Ilsa para descarregar uma barca em troca de teto.", src: "viu", scene: 2, about: ["maro"] },
+  { id: "k16", subj: "Gente de Norilunde", t: "Uma mulher de xale escuro fica no pátio dos fundos, perto da janela, ouvindo as conversas do salão.", src: "viu", scene: 3, about: ["ouvinte"], fresh: true },
+  { id: "k17", subj: "Gente de Norilunde", t: "Os fregueses dizem que ela sabe de tudo o que se discute no Corvo Manco.", src: "ouviu", scene: 3, about: ["ouvinte"] },
+  { id: "k18", subj: "Gente de Norilunde", t: "Pode estar vendendo o que ouve a alguém.", src: "suspeita", scene: 3, about: ["ouvinte"] },
+];
+const NOTES_ALL = [
+  { id: 1, t: "Quem mandou a carta com o selo da garça? Só o irmão usava aquele selo.", at: "30/11, 21:14" },
+  { id: 2, t: "Os dois homens de capa cinzenta do canto: um deles perguntou por mim no cais. Seguir quando saírem?", at: "30/11, 21:20", npc: "capa" },
+  { id: 3, t: "Osvaldo parece saber mais do que diz.", at: "30/11, 21:31", ed: "30/11, 21:40", npc: "tab" },
+  { id: 4, t: "Maro pode saber onde o homem de capa cinzenta dorme.", at: "29/11, 22:02", npc: "maro" },
+  { id: 5, t: "Voltar ao cais na maré da manhã: Maro paga em teto e sopa.", at: "29/11, 22:05" },
+];
+const NOTES_FEW = [];
+S.dj = { tab: "sei", npc: "tab", filter: "todos", group: "assunto", origin: "todas", q: "", peek: {}, notes: NOTES_ALL, editNote: null, delNote: null, editField: null,
+  md: "list", qBack: null, listTop: 0, data: "muitos", edit: false, ret: null };
+S.freshName = null; S.npcs = []; S.know = [];
+function applyData() {
+  const d = S.dj.data, edges = S.npcs.filter((n) => n.edge);
+  if (d === "muitos") { S.npcs = NPCS_ALL.slice(); S.know = KNOW_ALL.slice(); S.dj.notes = NOTES_ALL; }
+  else if (d === "poucos") { S.npcs = NPCS_ALL.filter((n) => n.id === "pastora"); S.know = KNOW_ALL.filter((k) => k.scene === 1 && (k.about || []).includes("pastora")); S.dj.notes = NOTES_FEW; }
+  else { S.npcs = []; S.know = []; S.dj.notes = NOTES_FEW; }
+  if (d !== "vazio") S.npcs.push(...edges);
+}
+applyData();
+const npcById = (id) => S.npcs.find((n) => n.id === id);
+const inScene = (n) => (S.dj.data === "poucos" ? n.id === "pastora" : S.state === "cena" && !!n.here);
+const has = (n, b) => !!(n.disc && n.disc[b]);
+const peeked = (n, b) => !!(S.dj.peek[n.id] && S.dj.peek[n.id][b]);
+const isFresh = (n, b) => (n.fresh || []).includes(b);
+
+/* ---------------- nome desconhecido: só o identificador curto, em minúscula (como uma descrição, não um nome) ---------------- */
+const nameKnown = (n) => !!n.nameFound;
+const FALLBACK = "desconhecido"; /* texto de reserva quando não há identificador */
+const aliasKey = (n) => (n.alias || FALLBACK).toLowerCase();
+const isDup = (n) => !nameKnown(n) && S.npcs.some((o) => o !== n && !nameKnown(o) && aliasKey(o) === aliasKey(n));
+const aliasText = (n) => (n.alias || FALLBACK) + (isDup(n) ? ` · Cena ${n.descScene}` : "");
+const capF = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+const npcRef = (n) => (nameKnown(n) ? n.short || n.name : aliasText(n));
+const deRef = (n) => (nameKnown(n) ? `de ${n.short || n.name}` : `${n.art === "a" ? "da" : "do"} ${aliasText(n)}`);
+const npcRefS = (n) => (nameKnown(n) ? n.short || n.name : `${n.art || "o"} ${aliasText(n)}`);
+const refA11y = (n) => npcRef(n) + (nameKnown(n) ? "" : " (nome desconhecido)");
+function npcTitle(n, where) {
+  if (nameKnown(n)) return esc2(n.name);
+  return `<span class="alias">${esc2(aliasText(n))}</span>${where === "head" ? "" : '<span class="sr">, nome desconhecido</span>'}`;
+}
+function spkUnk(n) {
+  return `<button class="spk unk" data-d="npc" data-id="${n.id}" data-tip="${esc2(aliasText(n))} · ver a ficha" aria-label="Ver a ficha de ${esc2(aliasText(n))} (nome desconhecido)"><span class="alias">${esc2(aliasText(n))}</span></button>`;
+}
+const whoChip = (n) => `<button class="dj-who" data-j="npc" data-id="${n.id}" aria-label="Ver a ficha de ${esc2(refA11y(n))}">${nameKnown(n) ? esc2(n.short || n.name) : npcTitle(n, "chip")}</button>`;
+
+/* ---------------- busca: só o que a personagem sabe (nunca o nome escondido nem o que foi espiado) ---------------- */
+const fold = (s) => [...String(s)].map((ch) => ch.normalize("NFD")[0].toLowerCase()).join("");
+function hl(text) {
+  const q = S.dj.q.trim(), t = String(text ?? ""); if (!q) return esc2(t);
+  const ft = fold(t), fq = fold(q); let out = "", i = 0, j;
+  while ((j = ft.indexOf(fq, i)) !== -1) { out += esc2(t.slice(i, j)) + `<mark>${esc2(t.slice(j, j + q.length))}</mark>`; i = j + q.length; }
+  return out + esc2(t.slice(i));
+}
+function npcSearchText(n) {
+  const v = [npcRef(n), nameKnown(n) ? n.name : "", n.role && (nameKnown(n) || n.roleSrc) ? n.role : "", n.looks, n.where, n.descriptor, n.att.label, n.att.note];
+  if (has(n, "pers")) v.push(...n.traits, n.voice, n.quirk, n.line, n.never);
+  if (has(n, "motiv")) v.push(n.wants, n.fears);
+  if (has(n, "seg")) v.push(n.secret);
+  return v.filter(Boolean).join(" · ");
+}
+
+/* ---------------- peças comuns ---------------- */
+const srcTag = (src) => `<span class="kn-src">${IC[SRC[src][1]]}<span>${SRC[src][0]}</span></span>`;
+function knItem(k, o = {}) {
+  const who = (k.about || []).filter((id) => id !== o.skip).map(npcById).filter(Boolean);
+  return `<li class="kn kn-${k.src}">${srcTag(k.src)}<div><p class="kn-t">${hl(k.t)}</p><p class="kn-m"><span>${esc2(scnLabel(k.scene))}</span>${who.map(whoChip).join("")}${k.fresh ? `<i class="dj-new">novo</i>` : ""}</p></div></li>`;
+}
+const emptyBox = (t, p, extra = "") => `<div class="dj-empty"><p class="t">${t}</p><p>${p}</p>${extra}</div>`;
+/* ---------------- aba "O que sei" ---------------- */
+function groupKnow(list, by) {
+  const g = new Map(), add = (key, title, k) => { if (!g.has(key)) g.set(key, { title, items: [] }); g.get(key).items.push(k); };
+  if (by === "cena") [...list].sort((a, b) => b.scene - a.scene).forEach((k) => add("s" + k.scene, esc2(scnLabel(k.scene)), k));
+  else if (by === "pessoa") {
+    S.npcs.forEach((n) => list.filter((k) => (k.about || []).includes(n.id)).forEach((k) => add(n.id, `<span class="ntitle">${npcTitle(n, "list")}</span>`, k)));
+    list.filter((k) => !(k.about || []).length).forEach((k) => add("_", "Sem pessoa ligada", k));
+  } else list.forEach((k) => add(k.subj, esc2(k.subj), k));
+  return [...g.entries()];
+}
+function viewSei() {
+  const all = S.know, head = (cnt) => `<h3 class="dj-ttl">O que sei${cnt ? ` <span class="dj-cnt">${cnt}</span>` : ""}</h3>`;
+  if (!all.length) return head() + emptyBox("Ilsa ainda não descobriu nada.", "O que ela vir, ouvir dizer ou suspeitar nas Cenas aparece aqui, com a origem e a Cena. É o que a personagem sabe; o Narrador pode saber mais.");
+  const o = S.dj.origin, list = all.filter((k) => o === "todas" || k.src === o);
+  const seg = (label, key, opts) => `<div class="dj-seg" role="group" aria-label="${label}"><span class="lab" aria-hidden="true">${label}</span>${opts.map(([k, l]) => `<button type="button" aria-pressed="${S.dj[key] === k}" data-j="${key}" data-k="${k}">${l}</button>`).join("")}</div>`;
+  const tools = `<div class="dj-tools">${seg("Agrupar por", "group", [["assunto", "Assunto"], ["cena", "Cena"], ["pessoa", "Pessoa"]])}${seg("Origem", "origin", [["todas", "Todas"], ["viu", "Viu"], ["ouviu", "Ouviu dizer"], ["suspeita", "Suspeita"]])}</div>`;
+  const lead = `<p class="dj-lead">O que <b>Ilsa</b> descobriu, com a origem: <b>viu</b> (presenciou), <b>ouviu dizer</b> (alguém contou) ou <b>suspeita</b> (dedução dela, pode estar errada). O jogo registra a partir das Cenas; o Narrador pode saber mais.</p>`;
+  if (!list.length) return head() + lead + tools + `<div class="dj-empty"><p>Nenhum registro com a origem “${SRC[o][0]}”.</p><button class="dj-btn" data-j="origin" data-k="todas">Mostrar todas as origens</button></div>`;
+  return head(list.length === all.length ? `${all.length} registros` : `${list.length} de ${all.length} registros`) + lead + tools +
+    groupKnow(list, S.dj.group).map(([key, g]) => `<section class="dj-sec" data-gid="${key}"><h4 class="dj-st">${g.title}</h4><ul class="kn-list">${g.items.map((k) => knItem(k, S.dj.group === "pessoa" ? { skip: key } : {})).join("")}</ul></section>`).join("");
+}
+
+/* ---------------- aba "NPCs que conheço": lista + dossiê ---------------- */
+const sortNpcs = (l) => [...l].sort((a, b) => b.last - a.last || a.first - b.first);
+function npiSub(n) {
+  const role = n.role && (nameKnown(n) || n.roleSrc) ? n.role : null;
+  if (inScene(n)) return role && nameKnown(n) ? role : `aqui: ${n.st ? n.st.Posição : "nesta Cena"}`;
+  return [nameKnown(n) ? role : null, `${n.art === "a" ? "vista" : "visto"} na Cena ${n.last}`].filter(Boolean).join(" · ");
+}
+const FLABEL = { todos: "Todos", cena: "Nesta Cena", fora: "Fora da Cena" };
+function npcRow(n) {
+  const recs = S.know.filter((k) => (k.about || []).includes(n.id)).length + (nameKnown(n) ? 1 : 0);
+  const pages = ["pers", "motiv", "seg"].filter((b) => has(n, b)).length;
+  const role = n.role && (nameKnown(n) || n.roleSrc) ? n.role : null, here = inScene(n);
+  const pres = here ? `Nesta Cena${n.st ? `: ${n.st.Posição}` : ""}` : `Fora da Cena · ${n.art === "a" ? "vista" : "visto"} na Cena ${n.last}`;
+  const nw = S.freshName === n.id ? "nome novo" : (n.fresh || []).some((b) => has(n, b)) || S.know.some((k) => k.fresh && (k.about || []).includes(n.id)) ? "novo" : "";
+  return `<li><button class="npr" type="button" data-j="npc" data-id="${n.id}">
+    <span class="npr-c"><span class="npr-n">${npcTitle(n, "list")}</span>${role ? `<span class="npr-s">${esc2(role)}</span>` : ""}</span>
+    <span class="npr-c"><span class="npr-s${here ? " here" : ""}">${esc2(pres)}</span><span class="npr-s">Atitude com você: <b>${esc2(n.att.label)}</b></span></span>
+    <span class="npr-c"><span class="npr-s">Ilsa sabe ${recs} ${recs === 1 ? "coisa" : "coisas"}${pages ? ` · ${pages} de 3 páginas` : ""}</span>${nw ? `<i class="dj-new">${nw}</i>` : ""}</span></button></li>`;
+}
+function npcList(list) {
+  const f = S.dj.filter;
+  const groups = f === "todos" ? [["Nesta Cena", list.filter(inScene)], ["Fora da Cena", list.filter((n) => !inScene(n))]].filter((g) => g[1].length) : [[null, list]];
+  return groups.map(([t, l]) => `${t ? `<h4 class="dj-st">${t} <span class="dj-cnt">${l.length}</span></h4>` : ""}<ul class="npl linhas" aria-label="${t || FLABEL[f]}">${l.map(npcRow).join("")}</ul>`).join("");
+}
+function viewNpcs() {
+  if (!S.npcs.length) return `<h3 class="dj-ttl">Conhecidos</h3>` + emptyBox("Ilsa ainda não conhece ninguém.", "Quem ela encontrar nas Cenas aparece aqui, e a ficha de cada um se preenche conforme ela descobre.");
+  const cur = npcById(S.dj.npc);
+  if (S.dj.md === "detail" && cur) {
+    const back = S.dj.qBack ? `Voltar aos resultados de “${esc2(S.dj.qBack)}”` : "Voltar à lista";
+    return `<nav class="dj-crumb" aria-label="Navegação da ficha"><button class="dj-btn" type="button" data-j="mdlist">${IC.chevL}${back}</button><span class="dj-cnt">Conhecidos${S.dj.qBack ? "" : S.dj.filter !== "todos" ? ` · ${FLABEL[S.dj.filter]}` : ""}</span></nav>
+      <article class="dj-dos full" aria-labelledby="djdname">${dossier(cur, { main: true })}</article>`;
+  }
+  const f = S.dj.filter, cnt = { todos: S.npcs.length, cena: S.npcs.filter(inScene).length, fora: S.npcs.filter((n) => !inScene(n)).length };
+  const list = sortNpcs(S.npcs.filter((n) => f === "todos" || (f === "cena") === inScene(n)));
+  const none = f === "cena" ? (S.state === "cena" ? "Ninguém além de Ilsa nesta Cena." : "Ilsa está Fora de Cena: ninguém está com ela agora.") : "Todos os que Ilsa conhece estão nesta Cena.";
+  return `<h3 class="dj-ttl">Conhecidos</h3>
+    <div class="dj-seg" role="group" aria-label="Filtrar NPCs">${[["todos", "Todos"], ["cena", "Nesta Cena"], ["fora", "Fora da Cena"]].map(([k, l]) => `<button type="button" aria-pressed="${f === k}" data-j="filter" data-k="${k}">${l}<span class="dj-c">${cnt[k]}</span></button>`).join("")}</div>
+    ${list.length ? npcList(list) : `<p class="dj-none">${none}</p>`}`;
+}
+
+/* dossiê: uma página só. O que Ilsa sabe primeiro; o que não sabe, conforme a variação escolhida */
+function blockBody(n, b) {
+  if (b === "pers") return `<div class="dj-traits" aria-label="Traços">${n.traits.map((t) => `<span>${hl(t)}</span>`).join("")}</div>
+    <dl class="dj-dl"><dt>Voz</dt><dd>${hl(n.voice)}</dd><dt>Trejeito</dt><dd>${hl(n.quirk)}</dd><dt>Nunca faria</dt><dd>${hl(n.never)}</dd></dl>${n.line ? `<p class="dj-quote">${hl(n.line)}</p>` : ""}`;
+  if (b === "motiv") return `<dl class="dj-dl"><dt>Quer</dt><dd>${hl(n.wants)}</dd><dt>Teme</dt><dd>${hl(n.fears)}</dd></dl>`;
+  return n.secret ? `<p class="kn-t">${hl(n.secret)}</p>` : `<p class="dj-none">Nada escondido aqui.</p>`;
+}
+const eyeBtn = (n, b) => { const open = peeked(n, b), lab = open ? `Esconder ${BA[b]} de novo` : `Espiar ${BA[b]} (spoiler)`;
+  return `<button class="dj-eye" type="button" data-j="${open ? "unpeek" : "peek"}" data-id="${n.id}" data-b="${b}" data-tip="${lab}" aria-label="${lab}: ${esc2(refA11y(n))}">${open ? IC.eyeoff : IC.eye}</button>`; };
+const spoilNote = `<small>Espiado: spoiler. Ilsa não sabe disto, e nada muda na história.</small>`;
+function gapTile(n, b) {
+  const pk = peeked(n, b);
+  return `<li class="dj-gap${pk ? " open" : ""}"><div class="dj-gap-h"><b>${BT[b]}</b>${eyeBtn(n, b)}</div>${pk ? `<div class="dj-spoil">${spoilNote}${blockBody(n, b)}</div>` : `<p class="dj-gap-t">${GAP_HINT[b]}</p>`}</li>`;
+}
+function fieldVal(n, f) {
+  const k = `${n.id}|${f}`;
+  if (S.dj.editField === k) return `<form class="dj-inl" data-jform="field" data-id="${n.id}" data-f="${f}"><input id="djfield" value="${esc2(n[f])}" maxlength="120" aria-label="Corrigir: ${f === "looks" ? "aparência" : "onde costuma estar"}"><button class="dj-btn primary" type="submit">Salvar</button><button class="dj-btn" type="button" data-j="fieldcancel">Cancelar</button></form>`;
+  return `${hl(n[f])}${n.corr[f] ? `<span class="dj-corr">corrigido por você</span>` : ""}${S.dj.edit ? `<button class="dj-pen" type="button" data-j="editf" data-id="${n.id}" data-f="${f}" data-tip="Corrigir" aria-label="Corrigir ${f === "looks" ? "a aparência" : "onde costuma estar"}">${IC.pen}</button>` : ""}`;
+}
+function dossier(n, o = {}) {
+  const known = nameKnown(n), here = inScene(n);
+  const recs = S.know.filter((k) => (k.about || []).includes(n.id));
+  const missing = ["pers", "motiv", "seg"].filter((b) => !has(n, b));
+  const role = n.role && (known || n.roleSrc) ? n.role : null;
+  const inPlace = (b) => (has(n, b) ? found(n, b) : "");
+  const h3 = `<h3 class="dj-dname"${o.main ? ' id="djdname" tabindex="-1"' : ""}${!known ? ` aria-label="${esc2(aliasText(n))}, nome desconhecido"` : ""}>${npcTitle(n, "head")}</h3>`;
+  const chips = `<p class="dj-chips">${here ? `<span class="dj-chip here"><b>Nesta Cena</b></span>` : `<span class="dj-chip">Fora da Cena</span>`}<span class="dj-chip">Atitude com você: <b>${esc2(n.att.label)}</b></span>${known && S.freshName === n.id ? `<span class="dj-new">nome novo · Cena ${n.nameFound.scene}</span>` : ""}${missing.length === 3 ? `<span class="dj-chip dash">${n.art === "a" ? "Pouco conhecida" : "Pouco conhecido"}</span>` : ""}</p>`;
+  const now = here && n.st ? `${capF(n.st.Postura)}, ${n.st.Posição}; ${n.st.Humor}; segura ${n.st.Carrega}.` : here ? "Nesta Cena." : `${n.art === "a" ? "Vista" : "Visto"} por último na ${scnLabel(n.last)}.`;
+  return `<header class="dj-dh">${h3}<p class="dj-drole">${!known ? `<span class="dj-unkhint">nome ainda não conhecido</span> · ` : ""}${esc2([role, `${n.art === "a" ? "vista" : "visto"} pela primeira vez na ${scnLabel(n.first)}`].filter(Boolean).join(" · "))}</p>${chips}</header>
+    ${S.dj.edit && o.main ? `<p class="dj-editnote">PROPOSTA adiada, ainda não aprovada: você corrige o que a ficha narrativa diz, e a correção vence o extrator. Não dá para escrever o que a personagem descobriu, a origem dos registros nem um nome que ela não sabe.</p>` : ""}
+    <section class="dj-sec"><h4 class="dj-st">Em poucas linhas</h4><dl class="dj-dl">
+      ${n.descriptor ? `<dt>Primeira impressão</dt><dd>${hl(capF(n.descriptor))}. <span class="dj-scn">Cena ${n.descScene}</span></dd>` : ""}
+      <dt>Aparência</dt><dd>${fieldVal(n, "looks")}</dd><dt>Costuma estar</dt><dd>${fieldVal(n, "where")}</dd>
+      <dt>Agora</dt><dd>${esc2(now)}${here && n.st ? ` <span class="dj-scn">Estado da Cena</span>` : ""}</dd>
+      ${n.att.note ? `<dt>Com você</dt><dd>${hl(n.att.note)}</dd>` : ""}
+      ${known && n.alias ? `<dt>Antes do nome</dt><dd>${esc2(n.alias)}</dd>` : ""}</dl></section>
+    <section class="dj-sec"><h4 class="dj-st">O que Ilsa sabe ${esc2(deRef(n))}</h4>
+      ${known && n.nameFound ? `<ul class="kn-list"><li class="kn kn-${n.nameFound.src}">${srcTag(n.nameFound.src)}<div><p class="kn-t">O nome: <b>${esc2(n.name)}</b>. ${esc2(n.nameFound.how)}</p><p class="kn-m"><span>${esc2(scnLabel(n.nameFound.scene))}</span></p></div></li></ul>` : ""}
+      ${recs.length ? `<ul class="kn-list">${recs.filter((k) => k.nameOf !== n.id).map((k) => knItem(k, { skip: n.id })).join("")}</ul>` : `<p class="dj-none">Nada registrado além da primeira impressão.</p>`}
+      ${recs.length && o.main ? `<button class="dj-btn link" data-j="seeall" data-id="${n.id}">Ver em O que sei</button>` : ""}</section>
+    ${inPlace("pers")}${inPlace("motiv")}
+    <section class="dj-sec"><h4 class="dj-st">O que sabe e lembra</h4>${n.mem.length ? `<ul class="kn-list">${n.mem.map((m) => `<li class="kn kn-${m.c}">${srcTag(m.c)}<div><p class="kn-t">${hl(m.t)}</p><p class="kn-m"><span>${esc2(scnLabel(m.scene))}</span></p></div></li>`).join("")}</ul>` : `<p class="dj-none">Nada registrado ainda.</p>`}</section>
+    ${inPlace("seg")}
+    ${missing.length ? `<section class="dj-sec"><h4 class="dj-st">Páginas em branco</h4><p class="dj-gap-t">O que Ilsa ainda não descobriu. Cada página se preenche quando a história mostrar; espiar é spoiler e pede confirmação.</p><ul class="dj-gaps">${missing.map((b) => gapTile(n, b)).join("")}</ul></section>` : ""}
+    ${o.main ? notesAbout(n) : ""}
+    <p class="dj-foot">Ficha de regras: ainda não definida (vem da fatia 3 do Astra). O Aduran vê a ficha inteira; o Narrador da Cena recebe só as fichas de quem está presente.</p>`;
+}
+function found(n, b) {
+  return `<section class="dj-sec"><div class="dj-bh"><h4 class="dj-st">${BT[b]}</h4>${isFresh(n, b) ? `<i class="dj-new">novo</i>` : ""}<span class="dj-stamp">descoberto na Cena ${n.disc[b]}</span></div>${blockBody(n, b)}</section>`;
+}
+function notesAbout(n) {
+  const my = S.dj.notes.filter((x) => x.npc === n.id);
+  return `<section class="dj-sec"><h4 class="dj-st">Suas anotações</h4>${my.length ? `<ul class="dj-notes">${my.map(noteItem).join("")}</ul>` : ""}
+    <form class="dj-qn" data-jform="npcnote" data-id="${n.id}"><textarea rows="2" placeholder="Anotar sobre ${esc2(npcRefS(n))}…" aria-label="Nova anotação sobre ${esc2(refA11y(n))}"></textarea><button class="dj-btn" type="submit">Anotar</button></form></section>`;
+}
+
+/* ---------------- aba "Anotações" ---------------- */
+function noteItem(x) {
+  const n = x.npc && npcById(x.npc), ed = S.dj.editNote === x.id, del = S.dj.delNote === x.id;
+  return `<li class="dj-note">${ed ? `<form class="dj-nform" data-jform="editnote" data-id="${x.id}"><textarea id="djnoteedit" rows="3" aria-label="Editar a anotação">${esc2(x.t)}</textarea><div class="dj-acts"><button class="dj-btn primary" type="submit">Salvar</button><button class="dj-btn" type="button" data-j="editcancel">Cancelar</button></div></form>` : `<p>${hl(x.t)}</p>`}
+    <div class="dj-nm"><span>${x.at}${x.ed ? ` · editada ${x.ed}` : ""}</span>${n ? whoChip(n) : ""}</div>
+    ${ed ? "" : `<div class="dj-acts">${del ? `<span role="alert">Apagar esta anotação?</span><button class="dj-btn danger" type="button" data-j="delyes" data-id="${x.id}">Apagar</button><button class="dj-btn" type="button" data-j="delno" data-id="${x.id}">Cancelar</button>`
+      : `<button class="dj-btn" type="button" data-j="editnote" data-id="${x.id}" aria-label="Editar a anotação de ${x.at}">Editar</button><button class="dj-btn link" type="button" data-j="delnote" data-id="${x.id}" aria-label="Apagar a anotação de ${x.at}">Apagar</button>`}</div>`}</li>`;
+}
+function viewNotas() {
+  const ns = [...S.dj.notes].sort((a, b) => b.id - a.id);
+  return `<h3 class="dj-ttl">Anotações${ns.length ? ` <span class="dj-cnt">${ns.length}</span>` : ""}</h3>
+    <p class="dj-lead">Só você escreve aqui. O Narrador não lê suas anotações, a menos que você as comente no chat.</p>
+    <form class="dj-nform" data-jform="note"><label class="dj-st" for="djnote">Nova anotação</label><textarea id="djnote" rows="3" placeholder="Uma pista, uma dúvida, um plano…"></textarea>
+      <div class="dj-nrow"><label>Sobre <select id="djnabout"><option value="">ninguém em especial</option>${S.npcs.map((n) => `<option value="${n.id}">${esc2(refA11y(n))}</option>`).join("")}</select></label>
+      <button class="dj-btn primary" type="submit">Salvar anotação</button></div></form>
+    ${ns.length ? `<ul class="dj-notes" aria-label="Suas anotações">${ns.map(noteItem).join("")}</ul>` : emptyBox("Nenhuma anotação ainda.", "Anote pistas, dúvidas e planos. Só você lê: o Narrador não vê o que está aqui.")}`;
+}
+
+/* ---------------- busca ---------------- */
+function viewSearch() {
+  const q = S.dj.q.trim(), fq = fold(q);
+  const ns = S.npcs.filter((n) => fold(npcSearchText(n)).includes(fq)), ks = S.know.filter((k) => fold(k.t + " " + k.subj).includes(fq)), ts = S.dj.notes.filter((x) => fold(x.t).includes(fq));
+  const total = ns.length + ks.length + ts.length;
+  const head = `<h3 class="dj-ttl">Busca: “${esc2(q)}” <span class="dj-cnt">${total ? `${total} ${total > 1 ? "resultados" : "resultado"}` : "nenhum resultado"}</span></h3>`;
+  if (!total) return head + `<div class="dj-empty"><p class="t">Nada encontrado.</p><p>Confira a grafia ou tente outra palavra, como um lugar, um objeto ou o jeito de alguém.</p><p>A busca olha o que Ilsa sabe, os NPCs que ela conhece e as suas anotações. Nomes que ela ainda não descobriu não entram.</p><button class="dj-btn" type="button" data-j="clearq">Limpar a busca</button></div>`;
+  return head + `<button class="dj-btn" type="button" data-j="clearq">Limpar a busca</button>
+    ${ns.length ? `<section class="dj-sec"><h4 class="dj-st">NPCs (${ns.length})</h4><ul class="npl linhas">${ns.map((n) => `<li><button class="npr" type="button" data-j="npc" data-id="${n.id}"><span class="npr-c"><span class="npr-n">${npcTitle(n, "list")}</span><span class="npr-s">${hl(npcSearchText(n).split(" · ").find((x) => fold(x).includes(fq)) || npiSub(n))}</span></span></button></li>`).join("")}</ul></section>` : ""}
+    ${ks.length ? `<section class="dj-sec"><h4 class="dj-st">O que sei (${ks.length})</h4><ul class="kn-list">${ks.map((k) => knItem(k)).join("")}</ul></section>` : ""}
+    ${ts.length ? `<section class="dj-sec"><h4 class="dj-st">Anotações (${ts.length})</h4><ul class="dj-notes">${ts.map((x) => `<li class="dj-note"><p>${hl(x.t)}</p><div class="dj-nm"><span>${x.at}</span></div></li>`).join("")}</ul></section>` : ""}`;
+}
+
+/* ---------------- janela: casca fixa (a região viva sobrevive às trocas de conteúdo) ---------------- */
+const djOpen = () => !!$("#layer .dj");
+const askOpen = () => !!($("#layer2") && $("#layer2").innerHTML.trim());
+function syncInert() {
+  const dj = djOpen(), ask = askOpen();
+  const set = (sel, on) => { const e = $(sel); if (e) { if (on) e.setAttribute("inert", ""); else e.removeAttribute("inert"); } };
+  set("#top", dj); set("#game", dj); set("#cogmenu", dj); set("#layer", ask);
+}
+new MutationObserver(syncInert).observe($("#layer"), { childList: true });
+function djTabs() {
+  return [["sei", "O que sei", "O que sei", IC.scroll], ["npcs", "Conhecidos", "Conhecidos", IC.tabDesc], ["notas", "Anotações", "Anotações", IC.quill]];
+}
+function shell() {
+  return `<div class="dlg-back dj-back" data-j="back"><div class="dlg dj" role="dialog" aria-modal="true" aria-labelledby="djt">
+    <div class="dj-head"><h2 id="djt">Diário de Ilsa</h2><span class="dj-ctx"></span><button class="dj-x tip-below" type="button" data-j="close" aria-label="Fechar o diário" data-tip="Fechar (Esc)">${IC.x}</button></div>
+    <div class="dj-body"><div class="dj-rail" id="djrail">
+      <div class="dj-search"><span aria-hidden="true">${IC.search}</span><input id="djq" type="search" placeholder="Buscar no diário" aria-label="Buscar no diário" aria-describedby="djqh" autocomplete="off" spellcheck="false"></div>
+      <span id="djqh" class="sr">Busca no que Ilsa sabe, nos NPCs que ela conhece e nas suas anotações. Nomes que ela não descobriu não entram.</span>
+      <div class="dj-tabs" role="tablist" aria-label="Seções do diário" id="djtabs"></div>
+    </div><div class="dj-main" id="djmain"></div></div>
+    <div id="djlive" class="sr" aria-live="polite" aria-atomic="true"></div></div></div>`;
+}
+function djRender(focusSel) {
+  if (!djOpen()) return;
+  const tabs = djTabs(); if (!tabs.some((t) => t[0] === S.dj.tab)) S.dj.tab = tabs[0][0];
+  const c = { sei: S.know.length, npcs: S.npcs.length, notas: S.dj.notes.length }, q = S.dj.q.trim();
+  const tl = $("#djtabs"); tl.setAttribute("aria-orientation", matchMedia("(max-width: 900px)").matches ? "horizontal" : "vertical");
+  $("#djrail").classList.toggle("dj-searching", !!q);
+  tl.innerHTML = tabs.map(([k, l, sh, ic]) => `<button role="tab" class="dj-tab" id="djtab-${k}" type="button" aria-selected="${S.dj.tab === k}" aria-controls="djmain" tabindex="${S.dj.tab === k ? 0 : -1}" data-j="tab" data-k="${k}"${c[k] != null ? ` aria-label="${l}, ${c[k]}"` : ""}>${ic}<span class="lg">${l}</span><span class="sm">${sh}</span>${c[k] != null ? `<span class="dj-n" aria-hidden="true">${c[k]}</span>` : ""}</button>`).join("");
+  const m = $("#djmain"), key = q ? "q" : S.dj.tab + (S.dj.tab === "npcs" ? ":" + S.dj.md + (S.dj.md === "detail" ? S.dj.npc : "") : ""), top = m.dataset.key === key ? m.scrollTop : 0;
+  const dos = $("#djmain .dj-dos"), dosTop = dos && m.dataset.npc === S.dj.npc ? dos.scrollTop : 0;
+  if (q) { m.setAttribute("role", "region"); m.setAttribute("aria-label", "Resultados da busca"); m.removeAttribute("aria-labelledby"); }
+  else { m.setAttribute("role", "tabpanel"); m.removeAttribute("aria-label"); m.setAttribute("aria-labelledby", `djtab-${S.dj.tab}`); }
+  const view = q ? viewSearch() : { sei: viewSei, npcs: viewNpcs, notas: viewNotas }[S.dj.tab]();
+  const split = false;
+  m.classList.toggle("split", split);
+  m.innerHTML = view;
+  m.dataset.key = key; m.dataset.npc = S.dj.npc; m.scrollTop = top;
+  const d2 = $("#djmain .dj-dos"); if (d2) d2.scrollTop = dosTop;
+  if (focusSel) { const el = typeof focusSel === "string" ? $(focusSel) : focusSel; if (el) { el.focus(); if (el.scrollIntoView) el.scrollIntoView({ block: "nearest" }); } }
+}
+function retSelector(el) {
+  if (!el || el === document.body) return null;
+  if (el.id) return `#${el.id}`;
+  if (el.dataset && el.dataset.d) return `[data-d="${el.dataset.d}"]${el.dataset.id ? `[data-id="${el.dataset.id}"]` : ""}`;
+  return null;
+}
+function openDiary(tab, npc) {
+  if (tab) S.dj.tab = tab;
+  if (npc) { S.dj.tab = "npcs"; S.dj.npc = npc; S.dj.filter = "todos"; S.dj.md = "detail"; S.dj.q = ""; S.dj.qBack = null; S.dj.listTop = 0; }
+  if (djOpen()) { djRender(); return; }
+  const a = document.activeElement; S.dj.ret = { el: a, sel: retSelector(a) };
+  S.dj.q = ""; $("#layer").innerHTML = shell(); syncInert(); djRender();
+  if (npc) $("#djdname")?.focus(); else $('#djtabs [aria-selected="true"]')?.focus();
+}
+function closeDiary() {
+  $("#layer").innerHTML = ""; S.dj.editNote = S.dj.delNote = S.dj.editField = null; syncInert();
+  const r = S.dj.ret || {}; S.dj.ret = null;
+  const el = r.el && r.el.isConnected ? r.el : (r.sel && $(`#game ${r.sel}`)) || $('#sheet [data-d="open"]');
+  el?.focus();
+}
+function djAnnounce(t) { const r = djOpen() ? $("#djlive") : $("#nflive"); if (!r) return; r.textContent = ""; setTimeout(() => { r.textContent = t; }, 150); }
+const announce = djAnnounce;
+
+/* ---------------- espiar: "Tem certeza?" (Cancelar com o foco inicial; Esc e o fundo fecham só o popup) ---------------- */
+function askPeek(id, b) {
+  const n = npcById(id); S._ask = { id, b };
+  let l2 = $("#layer2"); if (!l2) { l2 = document.createElement("div"); l2.id = "layer2"; document.body.appendChild(l2); }
+  l2.innerHTML = `<div class="dlg-back confirm2" data-c2="back"><div class="dlg c2" role="alertdialog" aria-modal="true" aria-labelledby="c2t" aria-describedby="c2d"><h3 id="c2t">Tem certeza?</h3>
+    <div class="in"><p class="c2p" id="c2d">Espiar ${BA[b]} ${esc2(deRef(n))} é <b>spoiler</b>: Ilsa não sabe disso, e depois de ler não dá para desler, mesmo escondendo de novo. Espiar não muda a história: a personagem continua sem saber, e o Narrador recebe o mesmo.</p>
+    <div class="row"><button class="btn" id="c2no" type="button" data-c2="no">Cancelar</button><button class="btn danger" type="button" data-c2="yes">Revelar mesmo assim</button></div></div></div></div>`;
+  syncInert(); $("#c2no").focus();
+}
+function closeAsk(done) {
+  const l = $("#layer2"); if (l) l.innerHTML = ""; syncInert();
+  const a = S._ask; S._ask = null; if (!a) return;
+  if (done) { (S.dj.peek[a.id] = S.dj.peek[a.id] || {})[a.b] = true; djRender(`[data-j="unpeek"][data-id="${a.id}"][data-b="${a.b}"]`); djAnnounce(`${capF(BA[a.b])} aparece agora, marcado como spoiler.`); }
+  else $(`#djmain [data-j="peek"][data-id="${a.id}"][data-b="${a.b}"]`)?.focus();
+}
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-c2]"); if (!t) return;
+  if (t.dataset.c2 === "back" && e.target !== t) return;
+  e.stopPropagation(); e.preventDefault(); closeAsk(t.dataset.c2 === "yes");
+}, true);
+
+/* ---------------- ações dentro do Diário ---------------- */
+const narrowList = () => matchMedia("(max-width: 640px)").matches;
+/* volta da ficha para a lista (ou para os resultados da busca) com o mesmo filtro, a mesma rolagem e o foco no item clicado */
+function backToList() {
+  const id = S.dj.npc, m = $("#djmain"); S.dj.md = "list";
+  if (S.dj.qBack) { S.dj.q = S.dj.qBack; $("#djq").value = S.dj.q; S.dj.qBack = null; djRender(); m.scrollTop = S.dj.qTop || 0; }
+  else { djRender(); m.scrollTop = S.dj.listTop || 0; }
+  const el = $(`#djmain [data-j="npc"][data-id="${id}"]`); if (el) { el.focus({ preventScroll: true }); el.scrollIntoView({ block: "nearest" }); }
+  djAnnounce("Lista de NPCs");
+}
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-j]"); if (!t) return;
+  const a = t.dataset.j, id = t.dataset.id, k = t.dataset.k;
+  if (a === "back" && e.target !== t) return;
+  e.stopPropagation(); if (t.tagName !== "SUMMARY") e.preventDefault();
+  const clearQ = () => { S.dj.q = ""; const i = $("#djq"); if (i) i.value = ""; };
+  if (a === "back" || a === "close") return closeDiary();
+  if (a === "tab") { clearQ(); S.dj.qBack = null; S.dj.tab = k; S.dj.md = "list"; S.dj.editNote = S.dj.delNote = null; djRender(t.dataset.focus || `#djtab-${k}`); return; }
+  if (a === "npc") {
+    if (!djOpen()) { openDiary("npcs", id); return; }
+    const m = $("#djmain"), inList = S.dj.tab === "npcs" && S.dj.md === "list" && !S.dj.q;
+    if (S.dj.q && t.closest("#djmain")) { S.dj.qBack = S.dj.q; S.dj.qTop = m.scrollTop; } else S.dj.qBack = null;
+    S.dj.listTop = inList ? m.scrollTop : 0; clearQ();
+    S.dj.tab = "npcs"; S.dj.npc = id; S.dj.md = "detail";
+    if (S.dj.filter !== "todos" && !S.npcs.filter((n) => (S.dj.filter === "cena") === inScene(n)).some((n) => n.id === id)) S.dj.filter = "todos";
+    if (S.freshName && S.freshName !== id) S.freshName = null;
+    djRender("#djdname"); $("#djmain").scrollTop = 0; return;
+  }
+  if (a === "filter") { S.dj.filter = k; S.dj.md = "list"; djRender(`[data-j="filter"][data-k="${k}"]`); const n = $$("#djmain .npr").length; djAnnounce(n ? `${n} ${n === 1 ? "NPC" : "NPCs"}` : "Ninguém neste filtro"); return; }
+  if (a === "group" || a === "origin") { S.dj[a] = k; djRender(`[data-j="${a}"][data-k="${k}"]`); if (a === "origin") djAnnounce(`${S.know.filter((x) => k === "todas" || x.src === k).length} registros`); return; }
+  if (a === "mdlist") return backToList();
+  if (a === "seeall") { S.dj.tab = "sei"; S.dj.group = "pessoa"; S.dj.origin = "todas"; djRender(); const g = $(`#djmain [data-gid="${id}"]`); if (g) g.scrollIntoView({ block: "start" }); $("#djtab-sei").focus(); djAnnounce(`O que sei, agrupado por pessoa, em ${refA11y(npcById(id))}`); return; }
+  if (a === "clearq") { clearQ(); djRender("#djq"); djAnnounce("Busca limpa"); return; }
+  if (a === "peek") return askPeek(id, t.dataset.b);
+  if (a === "unpeek") { delete S.dj.peek[id][t.dataset.b]; djRender(`[data-j="peek"][data-id="${id}"][data-b="${t.dataset.b}"]`); djAnnounce("Escondido de novo"); return; }
+  if (a === "editnote") { S.dj.editNote = Number(id); S.dj.delNote = null; djRender("#djnoteedit"); return; }
+  if (a === "editcancel") { const x = S.dj.editNote; S.dj.editNote = null; djRender(`[data-j="editnote"][data-id="${x}"]`); return; }
+  if (a === "delnote") { S.dj.delNote = Number(id); djRender(`[data-j="delno"][data-id="${id}"]`); return; }
+  if (a === "delno") { S.dj.delNote = null; djRender(`[data-j="delnote"][data-id="${id}"]`); return; }
+  if (a === "delyes") { const i = S.dj.notes.findIndex((x) => x.id === Number(id)); if (i >= 0) S.dj.notes.splice(i, 1); S.dj.delNote = null; djRender($("#djnote") ? "#djnote" : "#djdname"); djAnnounce("Anotação apagada"); return; }
+  if (a === "editf") { S.dj.editField = `${id}|${t.dataset.f}`; djRender("#djfield"); return; }
+  if (a === "fieldcancel") { const [i2, f] = S.dj.editField.split("|"); S.dj.editField = null; djRender(`[data-j="editf"][data-id="${i2}"][data-f="${f}"]`); return; }
+}, true);
+const $$ = (s) => [...document.querySelectorAll(s)];
+document.addEventListener("submit", (e) => {
+  const f = e.target.closest("[data-jform]"); if (!f) return; e.preventDefault(); e.stopPropagation();
+  const kind = f.dataset.jform, ta = f.querySelector("textarea, input"), v = (ta.value || "").trim();
+  if (kind === "note") { if (!v) { ta.focus(); djAnnounce("Escreva algo antes de salvar"); return; } S.dj.notes.push({ id: Date.now(), t: v, at: "30/11, 22:10", npc: $("#djnabout").value || undefined }); djRender("#djnote"); djAnnounce("Anotação salva"); }
+  else if (kind === "npcnote") { if (!v) { ta.focus(); return; } S.dj.notes.push({ id: Date.now(), t: v, at: "30/11, 22:10", npc: f.dataset.id }); djRender(`form[data-jform="npcnote"] textarea`); djAnnounce("Anotação salva"); }
+  else if (kind === "editnote") { const x = S.dj.notes.find((y) => y.id === Number(f.dataset.id)); if (v) { x.t = v; x.ed = "30/11, 22:12"; } S.dj.editNote = null; djRender(`[data-j="editnote"][data-id="${x.id}"]`); djAnnounce("Anotação salva"); }
+  else if (kind === "field") { const n = npcById(f.dataset.id); if (v) { n[f.dataset.f] = v; n.corr[f.dataset.f] = true; } S.dj.editField = null; djRender(`[data-j="editf"][data-id="${n.id}"][data-f="${f.dataset.f}"]`); djAnnounce("Corrigido. O Narrador segue a sua correção."); }
+}, true);
+let djT;
+document.addEventListener("input", (e) => {
+  if (e.target.id !== "djq") return;
+  S.dj.q = e.target.value; djRender();
+  clearTimeout(djT); djT = setTimeout(() => { if (!S.dj.q.trim()) return; const n = $$("#djmain .npr, #djmain .kn, #djmain .dj-note").length; djAnnounce(n ? `${n} ${n === 1 ? "resultado" : "resultados"}` : "Nenhum resultado"); }, 450);
+});
+/* entradas de fora do Diário: botão da Ficha, rótulos de fala do chat, "ver ficha" e "ver no diário" do Estado da Cena */
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-d]"); if (!t) return;
+  e.stopPropagation(); e.preventDefault(); const a = t.dataset.d;
+  if (a === "open") openDiary();
+  else if (a === "sei") openDiary("sei");
+  else if (a === "npc") { if (S.freshName && S.freshName !== t.dataset.id) S.freshName = null; openDiary("npcs", t.dataset.id); }
+}, true);
+
+/* ---------------------------------------------------------- DIÁRIO: teclado, descoberta e controles do protótipo */
+/* abas do Diário (padrão APG, ativação automática, tabindex móvel): setas nos dois sentidos, Home e End */
+document.addEventListener("keydown", (e) => {
+  const t = e.target.closest && e.target.closest('#djtabs [data-j="tab"]');
+  if (t && ["ArrowDown", "ArrowUp", "ArrowRight", "ArrowLeft", "Home", "End"].includes(e.key)) {
+    e.preventDefault(); const ks = djTabs().map((x) => x[0]); let i = ks.indexOf(t.dataset.k);
+    i = e.key === "Home" ? 0 : e.key === "End" ? ks.length - 1 : (i + (["ArrowDown", "ArrowRight"].includes(e.key) ? 1 : -1) + ks.length) % ks.length;
+    S.dj.q = ""; S.dj.qBack = null; $("#djq").value = ""; S.dj.tab = ks[i]; S.dj.md = "list"; djRender(`#djtab-${ks[i]}`); return;
+  }
+  /* lista de NPCs: setas para cima e para baixo andam entre os nomes; Enter abre a ficha */
+  const li = e.target.closest && e.target.closest("#djmain .npl .npr");
+  if (li && ["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) {
+    e.preventDefault(); const all = $$("#djmain .npl .npr"); let i = all.indexOf(li);
+    i = e.key === "Home" ? 0 : e.key === "End" ? all.length - 1 : Math.max(0, Math.min(all.length - 1, i + (e.key === "ArrowDown" ? 1 : -1))); all[i].focus();
+  }
+});
+/* Esc em camadas e foco preso: "Tem certeza?" > edição aberta > busca com texto > ficha aberta na janela estreita > fecha o Diário */
+const FOCUSABLE = 'button, [href], input, select, textarea, summary, [tabindex]';
+function trapIn(box, e) {
+  const els = [...box.querySelectorAll(FOCUSABLE)].filter((el) => el.tabIndex >= 0 && !el.disabled && !el.closest("[inert]") && el.getClientRects().length);
+  if (!els.length) return; const first = els[0], last = els[els.length - 1];
+  if (!box.contains(document.activeElement)) { e.preventDefault(); first.focus(); return; }
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+}
+document.addEventListener("keydown", (e) => {
+  if (!djOpen()) return;
+  const box = askOpen() ? $("#layer2 .dlg") : $("#layer .dj");
+  if (e.key === "Tab") { trapIn(box, e); return; }
+  if (e.key !== "Escape") return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (askOpen()) return closeAsk(false);
+  if (S.dj.editNote != null) { const x = S.dj.editNote; S.dj.editNote = null; return djRender(`[data-j="editnote"][data-id="${x}"]`); }
+  if (S.dj.delNote != null) { const x = S.dj.delNote; S.dj.delNote = null; return djRender(`[data-j="delnote"][data-id="${x}"]`); }
+  if (S.dj.editField) { const [i2, f] = S.dj.editField.split("|"); S.dj.editField = null; return djRender(`[data-j="editf"][data-id="${i2}"][data-f="${f}"]`); }
+  if (document.activeElement && document.activeElement.id === "djq" && S.dj.q) { S.dj.q = ""; $("#djq").value = ""; djRender("#djq"); return djAnnounce("Busca limpa"); }
+  if (S.dj.tab === "npcs" && S.dj.md === "detail" && !S.dj.q && S.npcs.length) return backToList();
+  closeDiary();
+}, true);
+addEventListener("resize", () => { if (djOpen()) djRender(); });
+
+/* ---------------- descoberta (simulação do protótipo; na história, o extrator do Quadro detecta e o motor grava) ---------------- */
+LOGICON["Nome"] = IC.diary;
+const HOW = { pastora: { src: "ouviu", how: "Osvaldo contou que a moça do cajado que passou pelos portões se chama Nessa.", line: "Osvaldo: “A moça do cajado que passou correndo pelo portão hoje cedo? Chama-se Nessa.”" } };
+function discover(n, inDiary) {
+  if (nameKnown(n)) { announce(`Ilsa já sabe o nome: ${n.name}.`); return; }
+  const h = HOW[n.id] || { src: "viu", how: `A Cena mostrou o nome: ${n.name} (simulação do protótipo).` };
+  const was = `${n.art || "o"} ${aliasText(n)}`, text = `Ilsa descobriu um nome: ${n.name} (${was})`;
+  n.nameFound = { scene: 3, src: h.src, how: h.how };
+  KNOW_ALL.push({ id: "kn-" + n.id, subj: "Gente de Norilunde", t: h.how, src: h.src, scene: 3, about: [n.id], nameOf: n.id, fresh: true }); applyData();
+  sc3().msgs.push({ r: "n", t: [h.line || `*Alguém chama ${was} pelo nome: ${n.name}.*`], nameOf: n.id, found: { name: n.name, was, id: n.id } });
+  S.log.push({ scene: 3, at: nowLabel(), k: "Nome", t: text, nameOf: n.id });
+  S.freshName = n.id;
+  if (inDiary) { render(); if (!djOpen()) openDiary("npcs", n.id); else { S.dj.tab = "npcs"; S.dj.npc = n.id; S.dj.md = "detail"; djRender(); } }
+  else { if (djOpen()) closeDiary(); S.viewing = null; S.state = "cena"; S.center = "cena"; $("#game").dataset.side = "centro"; render(); const ls = document.querySelectorAll(".nfline"); if (ls.length) ls[ls.length - 1].scrollIntoView({ block: "center" }); }
+  announce(text + ".");
+}
+function discoverBlock(n, b) {
+  if (has(n, b)) { announce(`Ilsa já conhece ${BA[b]} ${deRef(n)}.`); return; }
+  n.disc[b] = 3; n.fresh = [...(n.fresh || []), b]; if (S.dj.peek[n.id]) delete S.dj.peek[n.id][b];
+  if (djOpen()) djRender(); announce(`Ilsa descobriu ${BA[b]} ${deRef(n)}.`);
+}
+function forget(n) {
+  n.nameFound = n._name0 || null; n.disc = { ...(n._disc0 || {}) }; n.fresh = n.id === "tab" ? ["motiv"] : n.id === "rapaz" ? ["pers"] : [];
+  if (S.freshName === n.id) S.freshName = null; $("#nflive").textContent = "";
+  for (let i = KNOW_ALL.length - 1; i >= 0; i--) if (KNOW_ALL[i].nameOf === n.id) KNOW_ALL.splice(i, 1); applyData();
+  S.scenes.forEach((s) => { s.msgs = s.msgs.filter((m) => m.nameOf !== n.id); });
+  S.log = S.log.filter((x) => x.nameOf !== n.id);
+}
+/* casos-limite: identificador repetido, sem identificador e identificador longo */
+const EDGE_NPCS = [
+  { id: "capa2", name: "Hask", alias: "homem de capa cinzenta", art: "o", descriptor: "outro homem de capa igual, mais baixo", descScene: 3, here: true },
+  { id: "erveira2", name: "Mãe Tirsa", alias: "velha que vende ervas na escadaria do templo de Elden", art: "a", descriptor: "uma velha com um cesto de ervas, de mesa em mesa", descScene: 3, here: true },
+  { id: "semalias", name: "Irmã Valdrena", art: "a", descriptor: "uma figura encapuzada no fundo do salão", descScene: 3, here: true },
+].map((o) => Object.assign({ edge: true, nameFound: null, role: null, first: 3, last: 3, looks: "Não deu para ver direito.", where: "No Corvo Manco.", att: { label: "Neutra", note: "" }, st: null,
+  traits: ["Calado", "Desconfiado"], voice: "Quase não fala.", quirk: "Evita olhar nos olhos.", line: "", never: "Falar com estranhos.", wants: "Não ser notado.", fears: "Ser reconhecido.", secret: "", disc: {}, _disc0: {}, mem: [], corr: {} }, o));
+const EDGE_MSG = { r: "n", edge: true, t: ["Perto da lareira, outro homem de capa cinzenta se junta ao primeiro, e uma velha com um cesto de ervas oferece raízes de mesa em mesa. No fundo do salão, uma figura encapuzada não tira os olhos de você.",
+  "Capa: “Ela já viu a carta.”", "Capa2: “Então não temos pressa.”", "Erveira: “Raiz de junco para o frio, moça? Duas moedas.”", "Encapuzada: “Não compre nada dela.”"] };
+SPEAKERS.Erveira = "erveira2";
+function setEdges(on) {
+  if (on && !S.npcs.some((n) => n.edge)) { S.npcs.push(...EDGE_NPCS); sc3().msgs.push(EDGE_MSG); }
+  if (!on) { S.npcs = S.npcs.filter((n) => !n.edge); sc3().msgs = sc3().msgs.filter((m) => m !== EDGE_MSG); }
+}
+/* linha de descoberta abaixo do trecho que mostrou o nome (também nas Cenas encerradas); o link abre a ficha no Diário */
+{
+  const base = renderStage;
+  renderStage = function () {
+    base();
+    const lg = $("#stage .log"); if (!lg) return;
+    const s = S.viewing != null ? S.scenes.find((x) => x.n === S.viewing) : S.state === "cena" && S.center === "cena" ? openScene() : null; if (!s) return;
+    const arts = lg.querySelectorAll(":scope > article.msg");
+    s.msgs.forEach((m, i) => { if (m.found && arts[i]) arts[i].insertAdjacentHTML("afterend", `<p class="nfline">${IC.diary}<span>Ilsa descobriu um nome: <b>${esc2(m.found.name)}</b> (${esc2(m.found.was)})</span><button class="linkish" data-d="npc" data-id="${m.found.id}">ver no diário</button></p>`); });
+  };
+}
+
+/* ---------------- painel Protótipo: estados do Diário para quem testa ---------------- */
+function protoDJ() {
+  const pr = (k, v) => `aria-pressed="${String(S.dj[k] === v)}"`;
+  $("#djsec").innerHTML = `<b style="color:var(--gold-200)">Diário</b>
+    <span>Abrir <span class="seg">${[["sei", "O que sei"], ["npcs", "Conhecidos"], ["notas", "Anotações"]].map(([k, l]) => `<button data-nn="tab" data-v="${k}">${l}</button>`).join("")}</span></span>
+    <span>Dados <span class="seg">${[["vazio", "Diário vazio"], ["poucos", "Poucos dados"], ["muitos", "Muitos dados"]].map(([k, l]) => `<button data-nn="data" data-v="${k}" ${pr("data", k)}>${l}</button>`).join("")}</span></span>
+    <span>NPC <span class="seg"><button data-nn="npc" data-v="pastora">Nome desconhecido</button><button data-nn="npc" data-v="tab">Nome conhecido</button><button data-nn="npc" data-v="maro">Fora da Cena</button><button data-nn="nores">Busca sem resultado</button></span></span>
+    <span>Descoberta <span class="seg"><button data-nn="disc" data-v="nome">Descobrir o nome</button><button data-nn="disc" data-v="chat">Descobrir o nome (no chat)</button><button data-nn="disc" data-v="pers">Descobrir a personalidade</button><button data-nn="forget">Voltar a não saber</button></span></span>
+    <span>Mais <span class="seg"><button data-nn="state" data-v="fora">Fora de Cena</button><button data-nn="state" data-v="cena">Em Cena</button><button data-nn="chat1">Chat Cena 1</button><button data-nn="edges" aria-pressed="${S.npcs.some((n) => n.edge)}">Casos-limite do identificador</button></span></span>
+    <span>Edição da ficha pelo jogador <span class="seg"><button data-nn="edit" aria-pressed="${S.dj.edit}">Mostrar (PROPOSTA adiada)</button></span></span>
+    <span class="djnote">Ainda não aprovado: a edição da ficha pelo jogador (adiada) e os dados de exemplo (NPCs, registros, segredos e anotações são inventados para o protótipo). Casos-limite: identificador repetido (ganha “· Cena N”), longo e ausente (reserva “desconhecido”).</span>`;
+}
+{ const sec = document.createElement("span"); sec.id = "djsec"; $("#protobox").prepend(sec); }
+const nnRefresh = protoDJ;
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-nn]"); if (!b) return;
+  e.stopPropagation(); e.preventDefault();
+  const a = b.dataset.nn, v = b.dataset.v, open = djOpen();
+  const cur = open && S.dj.tab === "npcs" ? npcById(S.dj.npc) : null;
+  if (a === "tab") { S.dj.q = ""; if (open) { $("#djq").value = ""; S.dj.tab = v; S.dj.md = "list"; djRender(); } else openDiary(v); }
+  else if (a === "data") { S.dj.data = v; S.dj.peek = {}; applyData(); if (v === "poucos") S.dj.npc = "pastora"; render(); if (!open) openDiary(); else djRender(); }
+  else if (a === "npc") { if (S.dj.data !== "muitos") { S.dj.data = "muitos"; applyData(); render(); } if (v === "maro" && S.dj.filter === "cena") S.dj.filter = "todos"; openDiary("npcs", v); if (open) djRender("#djdname"); }
+  else if (a === "nores") { if (S.dj.data === "vazio") { S.dj.data = "muitos"; applyData(); } if (!open) openDiary(); S.dj.q = "moeda de prata"; $("#djq").value = S.dj.q; djRender(); djAnnounce("Nenhum resultado"); }
+  else if (a === "disc") {
+    if (S.dj.data === "vazio") { S.dj.data = "muitos"; applyData(); }
+    const target = cur && (!nameKnown(cur) || v === "pers") ? cur : npcById("pastora");
+    if (v === "pers") { if (!open) openDiary("npcs", target.id); discoverBlock(target, "pers"); }
+    else discover(target, v !== "chat");
+  }
+  else if (a === "forget") { const target = cur || npcById("pastora"); forget(target); render(); if (djOpen()) djRender(); announce(`Voltou ao início: ${npcRef(target)}.`); }
+  else if (a === "edit") { S.dj.edit = !S.dj.edit; if (!open) openDiary("npcs", "tab"); else djRender(); }
+  else if (a === "state") { S.state = v; S.center = v === "fora" ? "fora" : "cena"; S.viewing = null; render(); if (djOpen()) djRender(); }
+  else if (a === "edges") { const on = !S.npcs.some((n) => n.edge); setEdges(on); render(); if (on) { S.dj.filter = "todos"; openDiary("npcs", "capa2"); } else if (djOpen()) djRender(); }
+  else if (a === "chat1") { if (djOpen()) closeDiary(); S.viewing = 1; S.center = "cena"; render(); }
+  protoDJ();
+}, true);
+protoDJ();
+render();
+</script>
