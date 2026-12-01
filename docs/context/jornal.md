@@ -2,6 +2,15 @@
 
 Registro cronológico, cumulativo e conciso da execução do projeto. Este arquivo documenta o que aconteceu; `docs/backlog.md` continua sendo a lista autoritativa e ordenada de pendências.
 
+## 2026-12-01 — `restaurar-diario`, correção da integração dos PRs #69 a #72 (claude)
+
+- **Incidente.** A intenção era integrar os 3 PRs abertos (#69, #70 e #71). O #69 (rodada 3, backend) foi integrado às 12:43:35 UTC e revertido às 12:44:08 pelo #72, criado por engano pelo botão Revert. O #71 (rodada 4, frontend), empilhado com base `feat/diario-redesenho`, foi integrado nessa branch às 12:45:30, não na main. Resultado: a main ficou idêntica à de antes do #69, sem as rodadas 3 e 4; o #70 seguiu aberto.
+- **Correção.** Branch `fix/restaurar-diario` a partir da main: `git revert` do revert (`4bea41a`) e merge de `origin/feat/diario-redesenho`. Um PR `feat/diario-redesenho → main` sozinho não bastaria: o git considera o #69 já integrado e traria só o frontend. Código final idêntico a `aa32af6` (diff vazio).
+- Arquivos: só o histórico do git, mais handoff e jornal.
+- Validação: backend 904 passando e 1 pulado; `npm run typecheck` limpo; frontend 442 de 443 (falha só o teste instável da Nova Jornada, que passou 7/7 duas vezes isolado nesta branch e na main).
+- Entrega: PR de restauração a partir de `fix/restaurar-diario` (sem merge). Pendente: integrar esse PR e o #70; apagar as branches antigas do Diário e do revert.
+- Executor: Claude (planejador)
+
 ## 2026-12-01 — `diario-frontend-redesenho` rodada 4 (claude, com o dev)
 
 - **Frontend do redesenho do Diário** conforme `prototipos/diario.html` e o item 2.9 do `09`: Diário reescrito em `screens/journey/DiaryDialog.tsx` e `screens/journey/diary/` (trilho com busca e 3 abas, O que sei, Conhecidos em lista que a ficha substitui, ficha numa página com páginas em branco, Anotações, busca no cliente, popup "Tem certeza?", Esc em camadas, região viva); linha "Ilsa descobriu um nome" com "ver no diário" e entrada **Nome** no Log; `useJourneySession` relê `names_found` em 2,5, 7 e 15 s.
