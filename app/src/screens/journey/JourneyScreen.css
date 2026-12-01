@@ -872,6 +872,47 @@
   color: var(--px-purple-600);
 }
 
+/* Linha de descoberta de nome (09, item 2.9): abaixo do trecho, marcação fixa, sem animação. */
+.nfline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  align-items: center;
+  margin: 0;
+  padding: 6px 12px;
+  font: 400 var(--font-size-xs) / 1.4 var(--font-pixel);
+  color: var(--color-text-on-parchment);
+  background: var(--color-parchment-light);
+  border: 3px dashed var(--color-primary);
+}
+
+.nfline b {
+  font-family: var(--font-serif);
+  font-size: var(--font-size-md);
+  color: var(--px-purple-800);
+}
+
+.nfline .pixel-icon {
+  color: var(--color-primary);
+}
+
+.nfline__link {
+  min-height: var(--target-min);
+  padding: 0 4px;
+  font: inherit;
+  color: var(--px-purple-800);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.nfline__link:focus-visible {
+  outline: 3px solid var(--color-focus-on-parchment);
+  outline-offset: 2px;
+}
+
 .reading__cursor {
   display: inline-block;
   margin-left: 1px;

@@ -27,6 +27,7 @@ from henduran.services import narration
 from henduran.services import npcs as npc_service
 from henduran.services import scene_board as board_service
 from henduran.services.fill import run_fill
+from henduran.storage import npcs as npc_store
 from henduran.storage import scene_board as board_store
 from henduran.storage import scenes as store
 
@@ -39,7 +40,8 @@ PLAYER = "Ilsa Corvalho"  # tests/drafts.py
 def update(**changes) -> str:
     """Resposta do extrator: nada muda, exceto ``changes``."""
     data = {"place": "", "moment": "", "weather": "", "present": [], "left": [], "new_threads": [],
-            "resolved_threads": [], "new_npcs": [], "npc_memories": [], "knowledge": [], "discoveries": []}
+            "resolved_threads": [], "new_npcs": [], "npc_memories": [], "knowledge": [], "discoveries": [],
+            "names_found": []}
     data.update(changes)
     return json.dumps(data, ensure_ascii=False)
 
@@ -117,7 +119,7 @@ def test_quadro_inicial_ao_abrir_a_cena(env):  # noqa: F811
         assert board["place"] == "Estalagem do Corvo" and board["moment"] == "Tarde" and board["weather"] == ""
         assert board["message_id"] is None and board["revision"] == 0 and board["threads"] == []
         assert [(p["name"], p["is_player"]) for p in board["present"]] == [
-            (PLAYER, True), ("Bruna", False), ("Um guarda", False)
+            (PLAYER, True), ("Bruna", False), ("guarda", False)  # texto descritivo: o identificador
         ]
         assert all(p[f] == "" and not p["corrected"] for p in board["present"] for f in board_store.STATE_FIELDS)
         public = board_store.public_board(board)
@@ -542,7 +544,7 @@ async def test_continuidade_de_pe_por_15_turnos(env):  # noqa: F811
 
 
 # ------------------------------------------------------------------ abertura da Cena
-FIGURE = "Uma figura de teste"  # participante da proposta padrão do provedor falso
+FIGURE = "figura de teste"  # identificador do participante (sem nome) da proposta padrão do provedor falso
 
 
 async def opening(provider, journey) -> list:
@@ -565,7 +567,9 @@ async def test_abertura_atualiza_o_quadro(env):  # noqa: F811
         assert "(nenhuma)" in call_[1]["content"] and "Você está sentada" in call_[1]["content"]
         board = board_store.load_board(journey.db, sid)
         assert board["message_id"] == message["id"]
-        assert by_name(board)[PLAYER]["posture"] == "sentada" and by_name(board)[FIGURE]["posture"] == "de pé"
+        figure = npc_store.find_by_alias(journey.db, FIGURE)["name"]  # o extrator usou o identificador
+        assert by_name(board)[PLAYER]["posture"] == "sentada" and by_name(board)[figure]["posture"] == "de pé"
+        assert FIGURE not in by_name(board)  # sem pessoa repetida
         assert board_store.load_undo(journey.db, sid)["data"]["message_id"] is None  # o Quadro inicial
         await reply(provider, journey, "Levanto.")
         assert f"- {PLAYER} (personagem do jogador): postura: sentada" in system_of(provider.stream_calls[-1])
@@ -635,19 +639,20 @@ async def test_regenerar_e_continuar_a_abertura(env):  # noqa: F811
 # ------------------------------------------------------------------ API (só leitura)
 def test_api_quadro_da_cena_aberta(make):  # noqa: F811
     provider = FakeNarratorProvider(delay=0, board_completions=[
-        update(present=[person("Uma figura de teste", posture="encostada na parede")]),
+        update(present=[person(FIGURE, posture="encostada na parede")]),
     ])
     srv = make(provider)
     open_new_journey(srv)
     r = call(srv, "GET", "/journeys/current/scene/board")
     assert r.status_code == 200 and r.json() == {"scene_id": None, "board": None}
-    provider.reply = "Uma figura de teste observa você."
+    provider.reply = "A figura de teste observa você."
     stream(srv, "/journeys/current/opening")
     scene = history(srv)["scene"]
     body = call(srv, "GET", "/journeys/current/scene/board").json()
     assert body["scene_id"] == scene["id"] and body["board"]["provenance"] == "narrada"
     present = [p["name"] for p in body["board"]["present"]]
-    assert present[:2] == [PLAYER, "Uma figura de teste"] and len(present) == 3  # + um NPC sorteado (elenco)
+    assert present[:2] == [PLAYER, FIGURE] and len(present) == 3  # + um NPC sorteado (elenco)
+    # Nome não descoberto: o Quadro da API mostra o identificador, nunca o nome sorteado.
     # A abertura atualiza o Quadro em segundo plano (a figura aparece no texto dela).
     opening_id = history(srv)["messages"][0]["id"]
     deadline = time.monotonic() + 10

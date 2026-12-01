@@ -1534,6 +1534,11 @@ def create_app(
         body = await read_json(request, ("block", "peeked"))
         return await diary_write(npc_service.set_peek, number, body.get("block"), body.get("peeked"))
 
+    @app.post("/journeys/current/diary/open", dependencies=auth)
+    async def journeys_diary_open() -> dict:
+        """Registra a abertura do Diário (marca "novo") → ``{opened_at, since}``."""
+        return await diary_write(npc_service.open_diary)
+
     @app.get("/journeys/current/knowledge", dependencies=auth)
     async def journeys_knowledge() -> dict:
         """"O que sei": o que a personagem descobriu, agrupado por assunto."""

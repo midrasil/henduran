@@ -10,6 +10,11 @@ Só a parte **narrativa** da ficha (ADR-078, item 6; os Stats aguardam a fatia 3
 **Correções do jogador.** A coluna ``corrected`` guarda a lista (JSON) dos campos que o jogador
 editou; :func:`apply_sheet` (Criador) nunca sobrescreve esses campos. Memórias e fatos têm a coluna
 ``corrected`` por linha; o extrator só acrescenta linhas novas, nunca altera nem apaga as existentes.
+
+**Nome** (``journey/0011``): ``name`` é o nome real (a chave do NPC no Quadro e no texto do motor);
+``alias``, o identificador curto, único na Jornada; ``descriptor``, a frase da Cena. Se a personagem
+sabe o nome vem **só** da descoberta do bloco :data:`NAME_BLOCK` em ``npc_discoveries``
+(:func:`name_found`), nunca da existência do identificador. ``unnamed``: NPC antigo sem nome real.
 """
 
 from __future__ import annotations
@@ -60,13 +65,20 @@ BLOCKS: dict[str, tuple[str, ...]] = {
     "segredo": ("secret",),
 }
 BLOCK_NAMES = tuple(BLOCKS)
+# Descoberta do nome (journey/0011): mais um bloco em npc_discoveries, que não pode ser espiado.
+NAME_BLOCK = "nome"
+NAME_SOURCES = ("extrator", "elenco", "improviso", "migracao")
+NAME_BY_EXTRACTOR = "extrator"
+NAME_HOWS = ("se apresentou", "alguém disse", "leu")
+DESCRIPTOR_MAX = 200
 
 _NPC_COLUMNS = (
-    "id, name, name_key, role, gender, age, traits, attitude, home_place_id, "
+    "id, name, name_key, alias, descriptor, unnamed, role, gender, age, traits, attitude, home_place_id, "
     + ", ".join(SHEET_FIELDS)
     + ", sheet_source, sheet_pending, corrected, origin, origin_scene_id, origin_message_id, "
     "last_seen_scene_id, last_seen_at, created_at, updated_at"
 )
+_KNOWLEDGE_COLUMNS = "id, subject, text, origin, scene_id, message_id, corrected, created_at"
 
 
 class _Reader(Protocol):
@@ -83,6 +95,7 @@ def _npc(row: Any) -> dict[str, Any]:
     out["traits"] = json.loads(out["traits"])
     out["corrected"] = json.loads(out["corrected"])
     out["sheet_pending"] = bool(out["sheet_pending"])
+    out["unnamed"] = bool(out["unnamed"])
     return out
 
 
@@ -103,6 +116,20 @@ def get_npc(db: _Reader, npc_id: int) -> dict[str, Any] | None:
 def find_by_name(db: _Reader, name: str) -> dict[str, Any] | None:
     row = db.query_one(f"SELECT {_NPC_COLUMNS} FROM npcs WHERE name_key = ?", (name_key(name),))
     return None if row is None else _npc(row)
+
+
+def find_by_alias(db: _Reader, alias: str) -> dict[str, Any] | None:
+    row = db.query_one(f"SELECT {_NPC_COLUMNS} FROM npcs WHERE alias = ?", (" ".join(alias.split()).lower(),))
+    return None if row is None else _npc(row)
+
+
+def find_person(db: _Reader, text: str) -> dict[str, Any] | None:
+    """O NPC pelo nome ou, se não houver, pelo identificador."""
+    return find_by_name(db, text) or find_by_alias(db, text)
+
+
+def aliases(db: _Reader) -> set[str]:
+    return {r[0] for r in db.query_all("SELECT alias FROM npcs")}
 
 
 def by_names(db: _Reader, names: list[str]) -> list[dict[str, Any]]:
@@ -129,8 +156,30 @@ def memories(db: _Reader, npc_id: int, limit: int | None = None) -> list[dict[st
 
 
 def knowledge(db: _Reader) -> list[dict[str, Any]]:
+    rows = db.query_all(f"SELECT {_KNOWLEDGE_COLUMNS} FROM player_knowledge ORDER BY id")
+    return [{**dict(r), "corrected": bool(r["corrected"])} for r in rows]
+
+
+def knowledge_people(db: _Reader) -> dict[int, list[int]]:
+    """``{id do registro: [ids dos NPCs ligados]}`` (vínculo registro–NPC, journey/0011)."""
+    out: dict[int, list[int]] = {}
+    for r in db.query_all("SELECT knowledge_id, npc_id FROM player_knowledge_npcs ORDER BY knowledge_id, npc_id"):
+        out.setdefault(int(r["knowledge_id"]), []).append(int(r["npc_id"]))
+    return out
+
+
+def knowledge_counts(db: _Reader) -> dict[int, int]:
+    """``{id do NPC: quantos registros do "O que sei" estão ligados a ele}``."""
+    rows = db.query_all("SELECT npc_id, COUNT(*) AS n FROM player_knowledge_npcs GROUP BY npc_id")
+    return {int(r["npc_id"]): int(r["n"]) for r in rows}
+
+
+def knowledge_of(db: _Reader, npc_id: int) -> list[dict[str, Any]]:
+    """Os registros do "O que sei" ligados ao NPC, do mais antigo ao mais novo."""
     rows = db.query_all(
-        "SELECT id, subject, text, origin, scene_id, message_id, corrected, created_at FROM player_knowledge ORDER BY id"
+        f"SELECT {', '.join('k.' + c for c in _KNOWLEDGE_COLUMNS.split(', '))} FROM player_knowledge k "
+        "JOIN player_knowledge_npcs l ON l.knowledge_id = k.id WHERE l.npc_id = ? ORDER BY k.id",
+        (npc_id,),
     )
     return [{**dict(r), "corrected": bool(r["corrected"])} for r in rows]
 
@@ -161,20 +210,37 @@ def insert_npc(
     message_id: int | None,
     pending: bool,
     now: str,
+    alias: str | None = None,
+    descriptor: str = "",
+    name_known: bool = True,
 ) -> int:
-    """Grava um NPC novo com a ficha da reserva por tabela (quer, teme, trejeito) e devolve o id."""
+    """Grava um NPC novo com a ficha da reserva por tabela (quer, teme, trejeito) e devolve o id.
+
+    ``alias``: o identificador proposto (normalizado e tornado único aqui; sem ele, o papel).
+    ``name_known``: a personagem já sabe o nome (participante com nome ou improvisado apresentado pelo
+    nome) → grava a descoberta do nome com a origem ``elenco`` ou ``improviso`` (e ``message_id``: regenerar
+    a resposta a desfaz); senão, o nome fica não descoberto até o extrator marcar a descoberta."""
+    from henduran.narrative.cast import normalize_alias, unique_alias
+
+    final_alias = unique_alias(normalize_alias(alias or ingredients.role), aliases(tx))
     tx.execute(
-        "INSERT INTO npcs (name, name_key, role, gender, age, traits, attitude, home_place_id, mannerisms, wants, "
-        "fears, sheet_source, sheet_pending, origin, origin_scene_id, origin_message_id, last_seen_scene_id, "
-        "last_seen_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO npcs (name, name_key, alias, descriptor, role, gender, age, traits, attitude, home_place_id, "
+        "mannerisms, wants, fears, sheet_source, sheet_pending, origin, origin_scene_id, origin_message_id, "
+        "last_seen_scene_id, last_seen_at, created_at, updated_at) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (
-            ingredients.name, name_key(ingredients.name), ingredients.role, ingredients.gender, ingredients.age,
+            ingredients.name, name_key(ingredients.name), final_alias, " ".join(descriptor.split())[:DESCRIPTOR_MAX],
+            ingredients.role, ingredients.gender, ingredients.age,
             json.dumps(list(ingredients.traits), ensure_ascii=False), ingredients.attitude, home_place_id,
             ingredients.mannerism, ingredients.wants, ingredients.fears, SOURCE_TABLE, int(pending), origin,
             scene_id, message_id, scene_id, now if scene_id is not None else None, now, now,
         ),
     )
-    return int(tx.query_one("SELECT last_insert_rowid()")[0])
+    npc_id = int(tx.query_one("SELECT last_insert_rowid()")[0])
+    if name_known:
+        add_name_found(tx, npc_id, source=ORIGIN_IMPROVISED if origin == ORIGIN_IMPROVISED else ORIGIN_CAST,
+                       how="", scene_id=scene_id, message_id=message_id, now=now)
+    return npc_id
 
 
 def touch_seen(tx: _Writer, npc_id: int, scene_id: int, now: str) -> None:
@@ -220,11 +286,44 @@ def update_fields(tx: _Writer, npc_id: int, changes: dict[str, Any], now: str) -
 
 # ------------------------------------------------------------------ descobertas e espiados (journey/0010)
 def discoveries(db: _Reader, npc_id: int) -> dict[str, dict[str, Any]]:
-    """``{bloco: {scene_id, message_id, created_at}}``: os blocos que a personagem já descobriu."""
+    """``{bloco: {scene_id, message_id, created_at}}``: os blocos da ficha que a personagem já descobriu
+    (sem o nome: :func:`name_found`)."""
     rows = db.query_all(
-        "SELECT block, scene_id, message_id, created_at FROM npc_discoveries WHERE npc_id = ? ORDER BY id", (npc_id,)
+        "SELECT block, scene_id, message_id, created_at FROM npc_discoveries WHERE npc_id = ? AND block <> ? "
+        "ORDER BY id", (npc_id, NAME_BLOCK)
     )
     return {r["block"]: {k: r[k] for k in ("scene_id", "message_id", "created_at")} for r in rows}
+
+
+_NAME_COLUMNS = "npc_id, scene_id, message_id, source, how, created_at"
+
+
+def name_found(db: _Reader, npc_id: int) -> dict[str, Any] | None:
+    """A descoberta do nome (``{npc_id, scene_id, message_id, source, how, created_at}``), ou ``None``: a
+    personagem ainda não sabe o nome."""
+    row = db.query_one(f"SELECT {_NAME_COLUMNS} FROM npc_discoveries WHERE npc_id = ? AND block = ?",
+                       (npc_id, NAME_BLOCK))
+    return None if row is None else dict(row)
+
+
+def names_found(db: _Reader) -> dict[int, dict[str, Any]]:
+    """``{id do NPC: descoberta do nome}`` de todos os NPCs cujo nome a personagem sabe."""
+    rows = db.query_all(f"SELECT {_NAME_COLUMNS} FROM npc_discoveries WHERE block = ? ORDER BY id", (NAME_BLOCK,))
+    return {int(r["npc_id"]): dict(r) for r in rows}
+
+
+def add_name_found(
+    tx: _Writer, npc_id: int, *, source: str, how: str, scene_id: int | None, message_id: int | None, now: str
+) -> bool:
+    """Marca o nome como descoberto (já descoberto: nada muda). ``True`` se gravou."""
+    if tx.query_one("SELECT 1 FROM npc_discoveries WHERE npc_id = ? AND block = ?", (npc_id, NAME_BLOCK)):
+        return False
+    tx.execute(
+        "INSERT INTO npc_discoveries (npc_id, block, scene_id, message_id, source, how, created_at) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?)",
+        (npc_id, NAME_BLOCK, scene_id, message_id, source, how, now),
+    )
+    return True
 
 
 def add_discovery(
@@ -272,20 +371,41 @@ def add_memory(
 
 def add_knowledge(
     tx: _Writer, subject: str, text: str, origin: str, *, scene_id: int | None, message_id: int | None, now: str,
-) -> bool:
-    """Acrescenta um fato ao "O que sei"; o mesmo assunto e texto (normalizados) não entram duas vezes."""
+    npc_ids: list[int] | tuple[int, ...] = (),
+) -> int | None:
+    """Acrescenta um fato ao "O que sei", ligado aos NPCs ``npc_ids`` (já validados pelo motor); o mesmo
+    assunto e texto (normalizados) não entram duas vezes. Devolve o id do registro novo (``None``: repetido)."""
     pair = (name_key(subject), name_key(text))
     if any((name_key(k["subject"]), name_key(k["text"])) == pair for k in knowledge(tx)):
-        return False
+        return None
     tx.execute(
         "INSERT INTO player_knowledge (subject, text, origin, scene_id, message_id, created_at) VALUES (?, ?, ?, ?, ?, ?)",
         (subject, text, origin, scene_id, message_id, now),
     )
-    return True
+    knowledge_id = int(tx.query_one("SELECT last_insert_rowid()")[0])
+    for npc_id in dict.fromkeys(npc_ids):
+        tx.execute("INSERT OR IGNORE INTO player_knowledge_npcs (knowledge_id, npc_id) VALUES (?, ?)",
+                   (knowledge_id, npc_id))
+    return knowledge_id
+
+
+# ------------------------------------------------------------------ marca "novo" do Diário (journey/0011)
+def diary_marks(db: _Reader) -> dict[str, str | None]:
+    """``{opened_at, since}``: a última abertura do Diário e a anterior a ela (o que entrou depois de
+    ``since`` é "novo"; nulo = nunca aberto, tudo é novo)."""
+    row = db.query_one("SELECT diary_opened_at, diary_since FROM journey_meta")
+    return {"opened_at": None if row is None else row[0], "since": None if row is None else row[1]}
+
+
+def open_diary(tx: _Writer, now: str) -> dict[str, str | None]:
+    """Registra a abertura do Diário: a abertura anterior vira a referência do "novo"."""
+    tx.execute("UPDATE journey_meta SET diary_since = diary_opened_at, diary_opened_at = ?", (now,))
+    return diary_marks(tx)
 
 
 def undo_message(tx: _Writer, message_id: int) -> dict[str, int]:
-    """Desfaz o que a resposta ``message_id`` registrou (regenerar): descobertas, memórias, fatos e NPCs improvisados.
+    """Desfaz o que a resposta ``message_id`` registrou (regenerar): descobertas (inclusive a do nome),
+    memórias, fatos (e os vínculos deles) e NPCs improvisados.
 
     Um improvisado só é apagado se o jogador não o corrigiu, não o anotou e ele não tem memórias de
     outras respostas; senão, fica (sem a resposta de origem). Devolve as contagens apagadas.
@@ -343,19 +463,34 @@ __all__ = [
     "SHEET_FIELDS",
     "SHEET_LIMITS",
     "SUBJECT_MAX",
+    "NAME_BLOCK",
+    "NAME_BY_EXTRACTOR",
+    "NAME_HOWS",
+    "NAME_SOURCES",
     "add_knowledge",
     "add_memory",
+    "add_name_found",
+    "aliases",
     "apply_sheet",
     "by_names",
     "delete_note",
+    "diary_marks",
+    "find_by_alias",
     "find_by_name",
+    "find_person",
     "finish_with_table",
     "get_note",
     "get_npc",
     "insert_note",
     "insert_npc",
     "knowledge",
+    "knowledge_counts",
+    "knowledge_of",
+    "knowledge_people",
     "list_npcs",
+    "name_found",
+    "names_found",
+    "open_diary",
     "memories",
     "notes",
     "pending_sheets",

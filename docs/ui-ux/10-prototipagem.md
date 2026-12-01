@@ -31,7 +31,8 @@ Ajustes pequenos numa tela já aprovada (um botão, um texto, um espaçamento) n
 
 | Tela | Documento | Protótipo | Estado |
 |---|---|---|---|
-| Jornada (Cena, Aduran, Log, Arcos, Ficha) | `09-tela-da-jornada.md` | `prototipos/tela-da-jornada.html` | Aprovado em 2026-11-23; acréscimos em 2026-11-30: **leitura da resposta da Cena por trechos** (item 2.12; aprovado) e, em 2026-11-24: aba **Estado da Cena** e dúvida de continuidade (item 2.8), **Diário** e ficha do NPC (item 2.9), **formatação do texto do chat** (item 2.10); ADR-078 |
+| Jornada (Cena, Aduran, Log, Arcos, Ficha) | `09-tela-da-jornada.md` | `prototipos/tela-da-jornada.html` | Aprovado em 2026-11-23; acréscimos aprovados em 2026-11-24: aba **Estado da Cena** e dúvida de continuidade (item 2.8), **formatação do texto do chat** (item 2.10); em 2026-11-30: **leitura da resposta da Cena por trechos** (item 2.12); ADR-078. O Diário saiu deste protótipo: aqui ficam só as entradas (botão Diário, rótulos de fala, linha de descoberta do nome), que abrem um aviso com o link para `diario.html` |
+| Diário (O que sei, Conhecidos, Anotações e ficha do NPC) | `09-tela-da-jornada.md`, item 2.9 | `prototipos/diario.html` | **Aprovado em 2026-11-30** (redesenho do Diário); implementação no backlog |
 | Menu inicial (redesenho) | `11-menu-inicial.md` | `prototipos/menu-inicial.html` | Aprovado e implementado em 2026-11-23 |
 | Nova Jornada (assistente) | `12-nova-jornada.md` | `prototipos/nova-jornada.html` | Aprovado em 2026-11-23; implementação no backlog |
 | Jornadas (lista) e Pontos de retorno | `prototipos/jornadas.html` e menu de opções de `tela-da-jornada.html` | `15-jornadas.md` | Aprovado em 2026-11-24 |
@@ -39,4 +40,4 @@ Ajustes pequenos numa tela já aprovada (um botão, um texto, um espaçamento) n
 | Modelos e Skills (no nível do Caliope) | `14-modelos.md` | `prototipos/modelos.html` | Aprovado em 2026-11-24; rodadas 1 e 2 implementadas (PRs #42 e #57); **proposta de alinhamento a Mundos em revisão** (14, seção 11) |
 | Mundo e registro de lugares | `09`, item 2.1 | — | **A prototipar** quando passar de diálogo simples |
 | Configurações | — | — | **A prototipar** |
-| Mapa, Inventário, Diário | fora do MVP | — | **A prototipar** quando entrarem |
+| Mapa, Inventário | fora do MVP | — | **A prototipar** quando entrarem |

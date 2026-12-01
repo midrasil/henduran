@@ -12,6 +12,51 @@ Registro cronológico, cumulativo e conciso da execução do projeto. Este arqui
 - Entrega: [PR #74](https://github.com/midrasil/henduran/pull/74), branch `feat/provedores-cli`.
 - Executor: Claude (planejador) e dev
 
+## 2026-12-01 — `restaurar-diario`, correção da integração dos PRs #69 a #72 (claude)
+
+- **Incidente.** A intenção era integrar os 3 PRs abertos (#69, #70 e #71). O #69 (rodada 3, backend) foi integrado às 12:43:35 UTC e revertido às 12:44:08 pelo #72, criado por engano pelo botão Revert. O #71 (rodada 4, frontend), empilhado com base `feat/diario-redesenho`, foi integrado nessa branch às 12:45:30, não na main. Resultado: a main ficou idêntica à de antes do #69, sem as rodadas 3 e 4; o #70 seguiu aberto.
+- **Correção.** Branch `fix/restaurar-diario` a partir da main: `git revert` do revert (`4bea41a`) e merge de `origin/feat/diario-redesenho`. Um PR `feat/diario-redesenho → main` sozinho não bastaria: o git considera o #69 já integrado e traria só o frontend. Código final idêntico a `aa32af6` (diff vazio).
+- Arquivos: só o histórico do git, mais handoff e jornal.
+- Validação: backend 904 passando e 1 pulado; `npm run typecheck` limpo; frontend 442 de 443 (falha só o teste instável da Nova Jornada, que passou 7/7 duas vezes isolado nesta branch e na main).
+- Entrega: [PR #73](https://github.com/midrasil/henduran/pull/73), a partir de `fix/restaurar-diario` (sem merge). Pendente: integrar esse PR e o #70; apagar as branches antigas do Diário e do revert.
+- Executor: Claude (planejador)
+
+## 2026-12-01 — `diario-frontend-redesenho` rodada 4 (claude, com o dev)
+
+- **Frontend do redesenho do Diário** conforme `prototipos/diario.html` e o item 2.9 do `09`: Diário reescrito em `screens/journey/DiaryDialog.tsx` e `screens/journey/diary/` (trilho com busca e 3 abas, O que sei, Conhecidos em lista que a ficha substitui, ficha numa página com páginas em branco, Anotações, busca no cliente, popup "Tem certeza?", Esc em camadas, região viva); linha "Ilsa descobriu um nome" com "ver no diário" e entrada **Nome** no Log; `useJourneySession` relê `names_found` em 2,5, 7 e 15 s.
+- **Decisão do responsável:** a primeira versão do dev não correspondia ao protótipo do designer; a fidelidade visual e estrutural ao `diario.html` virou o critério de aceite, com comparação lado a lado por região. Autorizou abrir o PR sem pedir permissão ao fim da rodada (sem merge).
+- **Diferenças do protótipo** (no item 2.9): lacunas do backend (nota da atitude, frase de como o nome foi descoberto, nome curto, `roleSrc`), leitura de fichas uma a uma, releitura de `/messages` por não haver aviso do serviço; chip "quem fala" e Estado da Cena não existem no app.
+- Arquivos: `app/src/api/diary.ts`, `api/journeyScreen.ts`, `screens/journey/` (`DiaryDialog.tsx/.css/.test.tsx`, `diary/`, `NameFoundLine.tsx`, `JourneyScreen`, `MessageList`, `EventLog`, `journeyText`), `hooks/useJourneySession.ts`, `ui/Tabs`, `ui/Dialog`, `ui/icons.tsx`, `09` item 2.9, backlog.
+- Validação: `npm run typecheck` limpo; frontend 443 passando (um teste instável da Nova Jornada falhou uma vez e passou isolado; 23 testes do Diário e das abas conferidos pelo planejador); capturas lado a lado protótipo x app em 1280, 820 e 420 px (conferida uma pelo planejador). Não verificado: Tauri, leitor de tela, DPI alto, modelo real. O dev apagou por engano 15 capturas antigas do scratchpad (sem efeito no repositório).
+- Entrega: [PR #71](https://github.com/midrasil/henduran/pull/71) (base `feat/diario-redesenho`), branch `feat/diario-frontend-redesenho`. Também aberto: [PR #70](https://github.com/midrasil/henduran/pull/70), instalador da esteira com o designer.
+- Executor: Claude (planejador) e dev
+
+## 2026-12-01 — `diario-redesenho` rodada 3, backend do nome desconhecido (claude, com o dev)
+
+- **Backend do redesenho do Diário** (item 2.9 do `09`): migração `0011_npc_names.sql`; participante da proposta como `{name, alias, descriptor}` com sorteio do nome real quando só há descrição; alias minúsculo, único por Jornada e de até 24 caracteres, com artigo derivado do gênero; descoberta do nome pelo extrator (`names_found`, `people`), com registro no "O que sei", entrada **Nome** no Log e desfeita ao regenerar; `Masker` e testes de varredura para o nome não descoberto nunca sair pela API; vínculo registro–NPC; marca "novo" e `POST /journeys/current/diary/open`.
+- **Decisões do responsável:** artigo a/o pelo gênero sorteado; alias único e limitado pelo motor; marca "novo" no banco da Jornada; busca no cliente; vínculo registro–NPC pelo extrator, validado pelo motor. **Decisões do dev a confirmar:** regra de migração dos NPCs antigos, improvisados com nome descoberto, origem do registro do nome, nome não espiável (segue o item 2.9).
+- Arquivos: `backend/henduran/db/migrations/journey/0011_npc_names.sql`, `narrative/` (`cast.py`, `scene.py`, `context.py`, `board.py`), `services/` (`npcs.py`, `scene_board.py`, `narration.py`), `storage/`, `api/app.py`, `providers/fake.py`, testes (`test_npc_names.py` novo), `backend/README.md`, `09`, `modelo-de-dados-jogo.md`, backlog.
+- Validação: suíte do backend 904 passando e 1 pulado; 18 testes novos passando (conferidos pelo planejador). Sem lint (`ruff` ausente no venv). **Sem modelo real.** O contrato da API mudou (`name: null` até a rodada 4).
+- Entrega: [PR #69](https://github.com/midrasil/henduran/pull/69), branch `feat/diario-redesenho`.
+- Executor: Claude (planejador) e dev
+
+## 2026-11-30 — `proto-npc-nome-desconhecido`, redesenho do Diário (claude, com o dev e o designer)
+
+- **Origem.** Primeiro teste com modelo real: o elenco montou 3 NPCs, mas os nomes eram descrições longas ("Ouvidos pesados rumoreando em discussões no pátio"). Causa: `cast.py` grava o texto cru dos `participants` da proposta da Cena como `name`, e o prompt (`context.py`) pede "nomes ou descrições curtas".
+- **Decisões do responsável.** Nome desconhecido não mostra nome (primeiro glifos ou `???`; depois **só o identificador curto em minúscula**, sem glifos); o campo Nome tem só o nome e o resto vai para o "O que sei" do NPC. Criado o agente **designer** (global) e as skills locais dos agentes. Redesenho completo do Diário aprovado: 3 abas (O que sei, Conhecidos, Anotações), busca, Conhecidos em lista que a ficha substitui, ficha numa página com páginas em branco. **Removidos:** aba Onde parei (sobrepunha o Estado da Cena), promessas e pedidos, novidades, fixar anotação, glifos, card Nome, sub-abas da ficha. Protótipos separados por tela: `diario.html` e `tela-da-jornada.html` (só a Jornada).
+- **Processo.** Dev fez o protótipo do nome desconhecido; o designer revisou (achou vazamento de nome sem alias, itálico insuficiente, abas "O que sei" duplicadas, escala de pixel) e fez o redesenho; a aba Quem é foi absorvida pela ficha numa página.
+- Arquivos: `docs/ui-ux/prototipos/diario.html` (novo), `prototipos/tela-da-jornada.html`, `docs/ui-ux/09-tela-da-jornada.md` (item 2.9), `10-prototipagem.md`, `docs/backlog.md`, handoff e jornal. Skills em PR separado: `.claude/skills/` (`henduran-ui`, `accessibility-inclusive-design`, `frontend-ui-engineering`, `game-ui-design`, `ORIGEM.md`).
+- Validação: Edge headless 1280/820/420 px, sem erros de console, teclado, foco, Esc em camadas, nenhum nome escondido no DOM em 13 estados, contraste mínimo 6,98:1. Não verificado: leitor de tela, Tauri, DPI alto, movimento reduzido ligado.
+- Pendências para a implementação: artigo a/o, unicidade e tamanho do identificador, vínculo registro–NPC, marca "novo", busca no cliente ou no serviço, campos `alias`, `descriptor` e `nameFound` (item 2.9 do `09` e backlog).
+- Executor: Claude (planejador), dev e designer
+
+## 2026-11-30 — `handoff-pos-prs-64-65` (claude)
+
+- **Handoff atualizado:** os PRs #64 (rodada 1 dos NPCs) e #65 (rodada 2, Diário) constam como integrados à main; removida a pendência de integrar o #64 antes do #65 e renumerado o próximo passo.
+- Arquivos: `docs/context/handoff.md`, `docs/context/jornal.md`.
+- Validação: só documentação; integração dos PRs conferida no `git log` da main.
+- Executor: Claude (planejador)
+
 ## 2026-11-30 — `diario-frontend`, rodada 2 dos NPCs (claude, com o dev)
 
 - **Descoberta por blocos e Diário.** Backend: migração `0010` (descobertas por NPC e bloco, com Cena e mensagem; "espiados" separados, com o antigo `secret_revealed` migrado), extrator do Quadro com `discoveries` (até 3 por turno, desfeitas ao regenerar), linha "a personagem ainda não conhece: …" nas fichas do Narrador da Cena, rota `POST /npcs/{id}/peek` no lugar de `/secret`. Frontend: botão Diário no cabeçalho da Ficha e `DiaryDialog` (Anotações, O que sei, NPCs que conheço com Narrativa e Stats "ainda não definido"), blocos escondido, espiado e descoberto, popup "Tem certeza?".

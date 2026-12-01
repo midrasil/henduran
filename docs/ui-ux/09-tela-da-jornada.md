@@ -2,7 +2,7 @@
 
 **Data:** 2026-11-23
 **Estado:** **aprovado pelo responsável em 2026-11-23**, depois de seis rodadas de protótipo. Ajustes e adições virão depois, mas este é o desenho a implementar.
-**Protótipo de referência:** [`prototipos/tela-da-jornada.html`](prototipos/tela-da-jornada.html) (abrir no navegador; o botão **Protótipo**, no canto inferior esquerdo, troca estado, período, dano e modelo). Processo em [`10-prototipagem.md`](10-prototipagem.md).
+**Protótipo de referência:** [`prototipos/tela-da-jornada.html`](prototipos/tela-da-jornada.html) (abrir no navegador; o botão **Protótipo**, no canto inferior esquerdo, troca estado, período, dano e modelo). O **Diário** tem protótipo próprio, [`prototipos/diario.html`](prototipos/diario.html) (item 2.9); na tela da Jornada, as entradas do Diário abrem um aviso com o link para ele. Processo em [`10-prototipagem.md`](10-prototipagem.md).
 **Substitui:** a seção 2.3 e os itens 1, 2 e 4 da seção 3 de `esbocos/ANALISE-ESBOCOS.md`.
 **Relacionados:** ADR-076 (Cena inicial e ciclo de Cena), `ESCOPO-MVP.md` (item 6), `07-ambiente-dia-noite.md`, `08-guia-de-componentes.md`, `rules/04-vida.md`, `rules/05-vontade.md`.
 
@@ -107,31 +107,90 @@ O jogador escolhe uma imagem do computador, **recorta** num enquadramento de per
 - **Menu ⚙ > Continuidade**: **Sempre perguntar**, **Só em contradição clara** (padrão) e **Nunca** (o Narrador escolhe e segue); no máximo uma pergunta a cada 6 turnos.
 - **A decidir**: enquanto a dúvida está aberta, a mensagem seguinte sempre a responde; falta definir se haverá um jeito de **adiar** a resposta e agir na Cena antes (por exemplo, "Responder depois").
 
-### 2.9 Diário (anotações, o que sei e NPCs)
+### 2.9 Diário (O que sei, Conhecidos e Anotações)
 
-**Estado:** protótipo aprovado em 2026-11-24 (acréscimo ao protótipo da tela; ADR-078).
+**Estado:** **aprovado pelo responsável em 2026-11-30** (redesenho do Diário). **Protótipo próprio:** [`prototipos/diario.html`](prototipos/diario.html), com uma casca mínima (cabeçalho da Ficha e um trecho de chat) só para simular as entradas; o painel **Protótipo** troca os estados (Diário vazio, poucos dados, muitos dados, nome desconhecido, nome conhecido, fora da Cena, busca sem resultado, descobrir o nome e voltar a não saber, Chat Cena 1, casos-limite do identificador e a edição da ficha, que **não** está aprovada). Os dados do protótipo (NPCs, registros, segredos, anotações) são de exemplo. ADR-078 e ADR-080; dados do NPC em `docs/main/design/elenco-da-cena.md`.
 
-- **Entrada**: botão **Diário** no cabeçalho da Ficha, **à esquerda do botão de expandir a ficha**. Abre uma janela larga, no formato da Ficha completa, com três abas na lateral. No Estado da Cena, o botão **ver ficha** de cada NPC abre o Diário já na ficha dele.
-- **Anotações**: só do jogador; salvar, editar e apagar, cada uma com o momento. O Narrador não as lê, a menos que o jogador as comente no chat.
-- **O que sei**: o que a **personagem** descobriu, agrupado por assunto, com a **origem** de cada informação (viu pessoalmente, ouviu dizer, suspeita) e a Cena. O Narrador pode saber mais.
-- **NPCs que conheço**: lista com filtros **Todos**, **Nesta Cena** e **Fora da Cena** e a ficha ao lado. Os NPCs são **criados pelo Narrador** conforme a história (a IA propõe, o motor valida); o jogador pode corrigir e anotar. O **Aduran**, o narrador geral, tem acesso a todas as fichas, inclusive aos segredos e aos stats; o Narrador da Cena recebe só as fichas de quem está presente.
-- **Ficha do NPC, duas abas**:
-  - **Narrativa**: identidade (aparência, onde costuma estar); personalidade e voz (traços: 2 sorteados pelo motor, e o jogador pode editar até 3, decisão de 2026-11-30, `docs/main/design/elenco-da-cena.md`; trejeitos, fala de exemplo, o que nunca faria); motivações (quer, teme) e **segredos**; o que sabe e lembra (conhecimentos com origem e confiança; lembranças do jogador com a Cena); relações e atitude com o jogador; estado atual (onde, humor, o que carrega, situação); **anotações do jogador** sobre o NPC.
-  - **Stats**: patamar, atributos, perícias e trilhas (Vida e Vontade). **Escondidos do jogador até ele descobrir**: o que foi descoberto aparece com o valor e a origem; o resto, como "?". Um texto diz quantas informações foram descobertas. **Os valores do protótipo são de exemplo**: a ficha de regras (sem Capacidades) vem da fatia 3 do Astra.
-  - Um NPC pouco conhecido mostra "Você ainda não sabe" nos campos que o jogador não descobriu.
-- **Segredos e stats escondidos**: cada bloco tem um botão **só de ícone** (olho) com dica; revelar abre um popup **"Tem certeza?"** (revelar é spoiler e não dá para desler) com **Cancelar** (foco inicial) e **Revelar mesmo assim**. O olho riscado esconde de novo, sem confirmação. Esc e o fundo fecham só o popup.
-- **Estado da implementação (rodada 2, 2026-11-30):** implementado em `app/src/screens/journey/DiaryDialog.tsx` (cliente `app/src/api/diary.ts`; rotas em `backend/README.md`). Botão **Diário** (só ícone, dica "Diário", nome acessível "Abrir o diário") no cabeçalho da Ficha, à esquerda do de expandir; janela "Diário de {personagem}" no molde da Ficha completa, com as três abas verticais. Cada aba recarrega os dados ao ser aberta, e a ficha do NPC ao trocar de NPC ou de filtro; erros aparecem com **Tentar de novo**. O Diário lê o banco pelo serviço e funciona sem modelo. **Descoberta por blocos** (decisão do responsável em 2026-11-30, no estilo do Hidden Door): sempre visíveis o nome, o papel, a aparência, onde costuma estar, a atitude com você, as memórias e o estado atual; **escondidos até descobertos**, por bloco, a **personalidade e voz** (traços, voz, trejeitos, fala de exemplo, o que nunca faria), as **motivações** (quer, teme) e o **segredo**. Um bloco descoberto aparece normal, com "Descoberto na Cena N"; um não descoberto mostra "Você ainda não sabe." e o olho; espiado, o conteúdo com a nota de spoiler e o olho riscado. "Pouco conhecido" = nenhum bloco descoberto. "Cena N" é o número da Cena na ordem da Jornada (o mesmo do título "Cena N" das Cenas sem título); sem número, o id. Diferenças do protótipo:
-  - **sem relações com outros NPCs**: em Relações, só "Com você" (a atitude);
-  - **um segredo só** (não uma lista), e ele é um dos blocos a descobrir, não um quadro dentro de Motivações;
-  - **memórias numa lista só** ("O que sabe e lembra", com a confiança e a Cena), sem separar conhecimentos de lembranças do jogador;
-  - **data e hora reais** nas anotações (criada e, se for o caso, editada), não "Dia 1 · Noite";
-  - **várias anotações por NPC** (lista + nova), não um campo único; as anotações sobre um NPC também aparecem na aba Anotações;
-  - **sem edição da ficha** nesta rodada (vem depois, com acréscimo ao protótipo); só anotar e espiar;
-  - **sem o "ver ficha" do Estado da Cena** (o painel Estado da Cena ainda não existe na interface);
-  - a **descoberta é detectada pelo extrator do Quadro** (estado narrativo, com a Cena e a resposta de origem; regenerar a desfaz), e **espiar é separado de descobrir** (só da interface; não muda o que a personagem sabe nem o que o Narrador recebe);
-  - **Stats**: só o texto "Ainda não definido: a ficha de regras do NPC vem da fatia 3 do Astra.", sem os valores de exemplo nem o olho dos stats;
-  - a **voz** entrou no bloco de personalidade (o protótipo não a mostrava);
-  - a nota do rodapé diz que o Narrador da Cena recebe as fichas de quem está presente (sem citar stats).
+**Integração com a tela da Jornada** (descrita aqui porque o protótipo do Diário é separado; em `tela-da-jornada.html` esses pontos abrem um aviso com o link para `diario.html`):
+
+- O botão **Diário** (só ícone, dica "Diário") no cabeçalho da Ficha, à esquerda do de expandir, abre o Diário **na aba em que estava** ("O que sei" na primeira vez).
+- O **rótulo de fala** de um NPC no chat (nome, ou identificador quando o nome é desconhecido; item 2.10) abre o Diário em **Conhecidos, já na ficha** dele.
+- **"ver no diário"** da linha de descoberta do nome abre a ficha daquele NPC.
+- No **Estado da Cena** (item 2.8), "ver ficha" e "ver na ficha" abrem o Diário na ficha do NPC; "ver no diário" do cartão do jogador abre "O que sei".
+- Ao fechar o Diário, o foco **volta ao ponto de origem** (o botão, o rótulo ou o link que o abriu).
+
+**Janela e abas.** Diálogo largo ("Diário de Ilsa"), com um trilho escuro à esquerda: **busca** e as três abas verticais com a contagem (**O que sei**, **Conhecidos**, antes "NPCs que conheço", e **Anotações**). O conteúdo fica em pergaminho. Em janela estreita (até 900 px) o trilho vira uma faixa no topo, com as abas na horizontal (roláveis); até 640 px, o diálogo ocupa a tela inteira. O Diário lê o banco pelo serviço e funciona sem modelo; só as anotações são escritas pelo jogador.
+
+**Busca.** Um campo "Buscar no diário" procura no que a personagem sabe (registros do "O que sei" e o que é visível nas fichas: nome ou identificador, papel, aparência, onde costuma estar, atitude e os blocos já descobertos) e nas anotações, com o termo destacado e resultados agrupados (NPCs, O que sei, Anotações). **Nunca** acha um nome não descoberto nem o que foi espiado. Sem resultado, diz "Nada encontrado", sugere outra palavra, explica o alcance da busca e oferece **Limpar a busca**. Esc no campo limpa a busca sem fechar o Diário.
+
+**O que sei.** O que a **personagem** descobriu, com a origem e a Cena; é a **única lista de fatos** do Diário (a ficha do NPC lê os mesmos registros). Só leitura.
+
+- **Agrupar por** Assunto (padrão), Cena ou Pessoa, e **filtrar pela origem** (Todas, Viu, Ouviu dizer, Suspeita), com a contagem ("4 de 18 registros").
+- A **origem** aparece por ícone, texto e borda, não só por cor: *viu* (olho, borda cheia), *ouviu dizer* (orelha, borda tracejada), *suspeita* (interrogação, borda pontilhada e texto em itálico).
+- Cada registro mostra a Cena ("Cena 3, A carta da garça") e **chips das pessoas** ligadas, que abrem a ficha; a marca **novo** indica o que entrou desde a última abertura do Diário.
+- Vazio: "Ilsa ainda não descobriu nada." com a explicação; filtro sem resultado oferece "Mostrar todas as origens".
+
+**Conhecidos.** Lista em **largura total**, uma coluna em qualquer largura, agrupada em **Nesta Cena** e **Fora da Cena** (com a contagem), com os filtros **Todos**, **Nesta Cena** e **Fora da Cena** (botões com estado pressionado e a contagem). Cada linha mostra o nome (ou o identificador), o papel quando conhecido, a presença ("Nesta Cena: atrás do balcão" ou "Fora da Cena · visto na Cena 2"), a atitude com você, quanto Ilsa sabe ("Ilsa sabe 3 coisas · 2 de 3 páginas") e a marca **novo** ou **nome novo**. Ordem: visto por último primeiro.
+
+- **Clicar troca a lista pela ficha** daquele NPC, com **Voltar à lista** no topo (ou "Voltar aos resultados de “…”" quando veio da busca). Ao voltar, o foco vai ao item clicado e o filtro, a rolagem e a busca são preservados. Setas para cima e para baixo andam entre os itens.
+- Vazio: "Ilsa ainda não conhece ninguém."; filtro vazio: "Ninguém além de Ilsa nesta Cena." (ou "Ilsa está Fora de Cena: ninguém está com ela agora.").
+
+**Ficha do NPC, numa página só** (sem sub-abas):
+
+1. **Cabeçalho:** o nome (ou o identificador), a linha "papel · visto pela primeira vez na Cena N" e as etiquetas **Nesta Cena** ou **Fora da Cena**, **Atitude com você: …**, **Pouco conhecido(a)** (nenhum bloco descoberto) e **nome novo · Cena N** logo depois da descoberta.
+2. **Em poucas linhas:** primeira impressão (a frase da Cena em que apareceu), aparência, onde costuma estar, agora (do Estado da Cena, se estiver presente; senão "Visto por último na Cena N"), a nota da atitude e, depois de descoberto o nome, **Antes do nome** (o identificador antigo).
+3. **O que Ilsa sabe de…:** os registros do "O que sei" ligados ao NPC (com o nome, quando descoberto, e como foi descoberto), com **Ver em O que sei** (agrupado por pessoa).
+4. **Blocos descobertos**, cada um com o selo "descoberto na Cena N": **Personalidade e voz** (traços, voz, trejeito, o que nunca faria, fala de exemplo) e **Motivações** (quer, teme); o **Segredo**, se descoberto.
+5. **O que sabe e lembra:** as memórias do NPC, com a confiança e a Cena.
+6. **Páginas em branco:** o que Ilsa ainda não descobriu, junto, no fim: **Personalidade e voz**, **Motivações** e **Segredo**, cada um com uma dica de como se descobre ("Aparece quando a Cena mostrar…"; o segredo: "Se houver um, aparece quando a história o revelar.") e o **olho de espiar**. Espiar abre o popup **"Tem certeza?"** (espiar é spoiler, não dá para desler e não muda a história nem o que o Narrador recebe), com **Cancelar** (foco inicial) e **Revelar mesmo assim**; o conteúdo aparece marcado como spoiler, e o olho riscado esconde de novo, sem confirmação.
+7. **Suas anotações** sobre o NPC (lista e "Anotar").
+8. Rodapé: **"Ficha de regras: ainda não definida (vem da fatia 3 do Astra)."** e a nota de que o Aduran vê a ficha inteira e o Narrador da Cena recebe só as fichas de quem está presente.
+
+**Anotações.** Só do jogador; o Narrador não as lê, a menos que o jogador as comente no chat. Nova anotação com **Sobre** (opcional: um NPC, pelo vínculo que já existe), lista da mais recente para a mais antiga, com o momento e "editada …", e **Editar** e **Apagar** (com confirmação na própria anotação). Vazio: "Nenhuma anotação ainda."
+
+**Nome desconhecido.**
+
+- A personagem não sabe o nome de quem acabou de ver. Enquanto o nome não é descoberto, a lista, o cabeçalho da ficha, os chips de pessoas, a busca, a opção "Sobre" e os rótulos de fala do chat mostram **só o identificador curto, em minúscula**, como uma descrição ("ouvinte do pátio", "jovem pastora"), e não como um nome. Só o **cabeçalho da ficha** acrescenta, discreto, **"nome ainda não conhecido"**. Não há glifos nem marcador gráfico.
+- Identificador **repetido** ganha " · Cena N" (a Cena em que cada um apareceu); sem identificador, o texto de reserva é **"desconhecido"**.
+- O estado do nome vem **só do registro da descoberta** (`nameFound`: Cena, origem e como); sem ele, o nome nunca aparece, nem no DOM. O nome não é um bloco das páginas em branco e não pode ser espiado.
+- **Descobrir o nome** só acontece quando a Cena o mostra (alguém diz o nome, a pessoa se apresenta ou Ilsa o lê). Então: o cabeçalho e os demais lugares passam a mostrar o nome; **Antes do nome** guarda o identificador; o chat ganha, abaixo do trecho, a linha **"Ilsa descobriu um nome: Nessa (a jovem pastora)"** com **ver no diário**; o **Log** registra a entrada **Nome**; o registro entra no "O que sei"; e uma região `aria-live` anuncia a descoberta. Regenerar a resposta desfaz a descoberta (como as demais, ADR-078).
+- Leitor de tela: o cabeçalho é "<identificador>, nome desconhecido" (`aria-label`); na lista e nos chips, o texto oculto ", nome desconhecido"; os rótulos de fala, "Ver a ficha de jovem pastora (nome desconhecido)".
+
+**Teclado e acessibilidade.** Abas com `role="tab"`, ativação automática, setas (nos dois sentidos), Home e End e tabulação só na ativa; filtros com `aria-pressed`; foco preso no Diário e no popup; o resto da tela fica inerte; **Esc em camadas** (fecha o popup; cancela a edição aberta ou a confirmação de apagar; limpa a busca, se o foco estiver nela; volta da ficha para a lista ou para os resultados; só então fecha o Diário e devolve o foco ao ponto de origem). Região `aria-live` própria do Diário para contagens, resultados da busca, anotação salva e descobertas. Foco visível azul no pergaminho e ciano no escuro; contraste medido no protótipo acima de 6,9:1. Sem animação.
+
+**Removido por decisão do responsável (2026-11-30):** a aba de reorientação "Onde parei" (e a variante em faixa), promessas e pedidos, "novidades desde a última vez" como seção, fixar anotação, os glifos do nome desconhecido, o card "Nome" das páginas em branco (com o espiar do nome) e as sub-abas Narrativa, Stats e O que sei da ficha do NPC.
+
+**Adiado:**
+
+- **Edição da ficha pelo jogador** (no protótipo, só como proposta não aprovada: corrigir aparência e onde costuma estar, com "corrigido por você"; o jogador não escreve o que a personagem descobriu, a origem dos registros nem um nome não descoberto).
+- **Ficha de regras (Stats) do NPC** e como descobri-la: fatia 3 do Astra.
+- **Fios em aberto** e **"Voltar à Cena"** ficam para o **Estado da Cena** (item 2.8).
+
+**Estado da implementação (rodada 4, 2026-12-01; frontend sobre o backend da rodada 3).** `app/src/screens/journey/DiaryDialog.tsx`, com as partes em `app/src/screens/journey/diary/` (O que sei, Conhecidos, ficha, Anotações, busca e textos), cliente `app/src/api/diary.ts` e rotas em `backend/README.md`. Implementado conforme o protótipo: diálogo largo "Diário de <personagem>" com o trilho escuro (busca e as abas O que sei, Conhecidos e Anotações, com ícone e contagem; primeira abertura em O que sei; a última aba é lembrada enquanto a Jornada está aberta), conteúdo em pergaminho, faixa no topo até 900 px e tela inteira até 640 px; O que sei agrupado (Assunto, Cena, Pessoa) e filtrado pela origem (ícone, texto e borda), com a Cena por extenso, chips de pessoas e "novo"; Conhecidos em lista (Nesta Cena e Fora da Cena, filtros com contagem e `aria-pressed`, setas entre os itens) que a ficha substitui, com "Voltar à lista" ou "Voltar aos resultados de “…”" e o foco devolvido ao item; ficha numa página (cabeçalho, Em poucas linhas, O que <personagem> sabe de…, blocos descobertos com "descoberto na Cena N", O que sabe e lembra, páginas em branco com dica e o olho de espiar com "Tem certeza?", Suas anotações, linha da ficha de regras); Anotações com "Sobre", Editar e Apagar com confirmação na própria anotação; busca no cliente com o termo destacado; nome desconhecido só pelo identificador (minúscula, "desconhecido" de reserva, " · Cena N" quando ainda repete; `aria-label` "<identificador>, nome desconhecido" no cabeçalho e texto oculto ", nome desconhecido" na lista e nos chips); Esc em camadas; região viva própria. Na Jornada: o botão Diário da Ficha abre na última aba; a linha "<personagem> descobriu um nome: **Nessa** (a jovem pastora)" com "ver no diário" aparece abaixo da resposta (de `names_found`), com região viva própria e marcação fixa; a entrada **Nome** aparece no Log. Testes em `DiaryDialog.test.tsx`, `diary/diaryText.test.ts` e `JourneyScreen.test.tsx`; capturas lado a lado com o protótipo a 1280, 820 e 420 px.
+
+Diferenças do protótipo e lacunas (reportadas, não decididas):
+
+- **"Com você" (nota da atitude) não aparece** em Em poucas linhas: o serviço só devolve o rótulo da atitude (`attitude`), sem a nota. Lacuna do backend.
+- **O registro do nome** em "O que <personagem> sabe de…" é o que o motor grava ("O nome do taberneiro é Osvaldo Breu."), e não a linha montada do protótipo ("O nome: **Osvaldo Breu**. Tibo o chamou pelo nome…"): o serviço guarda só `how` (`se apresentou`, `alguém disse`, `leu`), sem a frase de como foi.
+- **Nome curto**: o protótipo usa um nome curto nos chips e títulos ("Osvaldo"); o serviço tem só o nome inteiro ("Osvaldo Breu"), que é o usado.
+- **Papel**: aparece sempre que o serviço o envia; o protótipo escondia o papel de quem tem o nome desconhecido quando ele não tinha sido visto (`roleSrc`), dado que o serviço não tem.
+- **"Nesta Cena: <posição>"** na lista vem da linha do Quadro na ficha (`presence`): o Diário lê, ao abrir, as fichas de quem está na Cena; sem Quadro, a linha fica só "Nesta Cena".
+- **Busca nas fichas**: o "que é visível nas fichas" (aparência e blocos descobertos) só existe na ficha completa; na primeira busca de cada abertura o Diário lê as fichas que faltam (uma chamada por NPC). Um registro também é achado pelo **assunto**, como no protótipo (o assunto não aparece no resultado).
+- **Data das anotações** no formato do protótipo ("30/11, 21:14"), sem "Hoje" e "Ontem".
+- **Ao reabrir**, o Diário volta à aba em que estava (e à ficha, se estava numa); a busca é limpa.
+- **"Tem certeza?"** usa o `Dialog` do app (moldura dourada, título em versalete, 480 px), com Cancelar com o foco inicial; Esc e o fundo fecham só o popup.
+- **Linha de descoberta no chat**: o extrator roda em segundo plano depois da resposta e o serviço não avisa quando termina; a tela relê `GET /messages` três vezes (2,5 s, 7 s e 15 s) depois de cada resposta da Cena. Enquanto a resposta ainda está sendo lida por trechos (item 2.12), a linha não aparece, para não antecipar o nome.
+- **Rótulo "quem fala"** (item 2.10): ainda não existe como chip no app (só o texto do rótulo na leitura por trechos), por isso não abre o Diário; continua no backlog. O **Estado da Cena** (item 2.8) também não existe na interface, então "ver ficha", "ver na ficha" e "ver no diário" dele ficam para quando ele for feito.
+- Componentes compartilhados ganharam o mínimo: `Tabs` aceita as setas dos dois eixos (`bothAxes`), `Dialog` aceita controles na barra de título (`titleExtra`) e há três ícones novos (`ear`, `question`, `close-x`).
+- **Não verificado:** Tauri real, leitor de tela, DPI alto e modelo real.
+
+- **Decidido pelo planejador (rodada 3, 2026-11-30):**
+  - **artigo a/o:** derivado do gênero que o elenco já sorteia (sem campo novo); a API o devolve em `article`;
+  - **identificador:** único por Jornada, garantido pelo motor (em colisão, " 2", " 3"... de forma determinística), sempre em minúscula, com até 24 caracteres (palavras inteiras) e "desconhecido" quando falta; o " · Cena N" da tela só vale se ainda sobrar repetição;
+  - **vínculo registro–NPC:** o extrator grava a lista de pessoas de cada registro; o motor valida contra os NPCs registrados e descarta o que não bater;
+  - **marca "novo":** guardada no banco da Jornada (última abertura do Diário, `POST /journeys/current/diary/open`);
+  - **busca:** no cliente, sobre o que o Diário já carregou; nenhuma rota devolve um nome não descoberto.
+- **Backend da rodada 3 implementado** (rotas e campos em `backend/README.md`); a interface é a rodada 4, acima.
 
 ### 2.10 Formatação do texto do chat (narração, fala e ação) e campo de escrita
 
@@ -141,7 +200,7 @@ O jogador escolhe uma imagem do computador, **recorta** num enquadramento de per
   - **Narração**: sem marca, serifa normal.
   - **Fala**: entre aspas, `"assim"`. Aparece **com travessão (—)**, em **itálico**, no mesmo estilo da ação, e **sem aspas**. O travessão **abre** a fala e a **fecha só quando ainda há texto depois dela** no mesmo parágrafo: `Eu pego a maçã e digo — Tu é feio macho.` e `Eu pego a maçã e digo — Tu é feio macho — Em seguida jogo a maçã nele.`
   - **Ação**: entre asteriscos, `*assim*`. Aparece em **itálico**, na mesma cor e estilo da fala, sem marcador.
-- **Quem fala**: quando o texto começa com um nome conhecido seguido de dois pontos e uma fala (`Osvaldo: "…"`), a interface mostra um **chip roxo com o nome** (pixel, borda dourada) **acima da fala, sem recuo**, e o chip **abre a ficha do NPC no Diário**. Sem esse prefixo (ou para um nome desconhecido), a fala aparece só com o travessão.
+- **Quem fala**: quando o texto começa com um nome conhecido seguido de dois pontos e uma fala (`Osvaldo: "…"`), a interface mostra um **chip roxo com o nome** (pixel, borda dourada) **acima da fala, sem recuo**, e o chip **abre a ficha do NPC no Diário** (em Conhecidos, já na ficha; item 2.9). Para um NPC de **nome desconhecido**, o chip mostra o **identificador curto em minúscula** ("jovem pastora"), com o nome acessível "Ver a ficha de jovem pastora (nome desconhecido)" (item 2.9). Sem esse prefixo, a fala aparece só com o travessão.
 - **Pensamento do personagem não é um tipo de texto do chat**: nem o do jogador nem o dos NPCs é expresso no chat (decisão do responsável, 2026-11-24); não há marca nem estilo para ele.
 - **No campo de escrita**: não há barra de botões. Digitar **/** abre um menu com **fala**, **ação** e **ajuda** (a legenda com exemplos): setas escolhem, Enter ou Tab inserem, Esc fecha, e a lista filtra conforme se digita. Fala e ação inserem o par de marcas com o cursor no meio. **Texto sem marca que o jogador escreve conta como ação.** A dica sob o campo diz "Enter envia · Shift+Enter pula linha · / para formatar". (O `@` fica para o `@Aduran`, backlog.)
 - **Melhorar texto**: botão com ícone, **à esquerda do botão de enviar**. O modelo analisa o que o jogador escreveu e **reescreve para melhorar a redação**, **sem mudar o que o personagem faz ou diz e sem inventar fatos**; o resultado substitui o texto do campo, com o aviso "Texto melhorado: revise antes de enviar" e **Desfazer**; **não envia sozinho**. Fica desabilitado com o campo vazio, sem modelo ou durante a resposta, e a dica diz o motivo. No protótipo o texto melhorado é um exemplo fixo. É uma chamada extra ao modelo (`NarratorProvider`), sem entrar no histórico.
@@ -184,4 +243,4 @@ No menu de opções (engrenagem do topo direito), o item **Pontos de retorno** a
 
 - Reflow a 320 px e DPI de 125% a 200% (ADR-068), a verificar na implementação.
 - `@Aduran` dentro do chat da Cena (entrega 3b).
-- Como o jogador **descobre** os stats de um NPC na história (observação, testes, informações): não definido; a ficha de regras do NPC só será definida na fatia 3 do Astra (os valores do protótipo são de exemplo).
+- Como o jogador **descobre** os stats de um NPC na história (observação, testes, informações): não definido; a ficha de regras do NPC só será definida na fatia 3 do Astra (o protótipo do Diário mostra só "Ficha de regras: ainda não definida").

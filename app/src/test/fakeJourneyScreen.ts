@@ -3,7 +3,8 @@
  * histórico, abertura, mensagens, proposta, encerramento, arcos, Log, lugares e
  * retrato. Comportamento simplificado, só o necessário para os testes.
  */
-import type { JourneyEvent, JourneyMessage } from "../api/journeyScreen";
+import type { NpcSheet } from "../api/diary";
+import type { JourneyEvent, JourneyMessage, NameFound } from "../api/journeyScreen";
 import type { JourneySnapshot, PortraitInfo, SceneProposal, SceneView } from "../api/journeys";
 import { jsonResponse, sse, sseResponse } from "./fakeFetch";
 import { WORLD } from "./gameData";
@@ -42,6 +43,10 @@ export interface FakeScreen {
   events: JourneyEvent[];
   portrait: PortraitInfo | null;
   nextId: number;
+  /** Descobertas de nome do extrator (`names_found` de `GET /messages`). */
+  namesFound: NameFound[];
+  /** NPCs do Diário (fichas completas; a lista devolve as mesmas). */
+  npcs: NpcSheet[];
 }
 
 export function sceneOf(id: number, patch: Partial<SceneView> = {}): SceneView {
@@ -81,7 +86,7 @@ const T0 = "2026-11-23T10:00:00+00:00";
 
 export function initialScreen(options: FakeScreenOptions = {}): FakeScreen {
   const kind = options.history ?? "em_cena";
-  const screen: FakeScreen = { messages: [], scenes: [], proposal: null, events: [], portrait: null, nextId: 10 };
+  const screen: FakeScreen = { messages: [], scenes: [], proposal: null, events: [], portrait: null, nextId: 10, namesFound: [], npcs: [] };
   if (kind === "vazia") return screen;
   const closed = kind === "fora_de_cena";
   screen.scenes.push(sceneOf(1, closed ? { status: "encerrada", summary: "O estranho entregou uma carta.", closed_at: T0 } : {}));
@@ -141,7 +146,17 @@ export function createScreenHandler(state: { screen: FakeScreen; open: JourneySn
     const b = (body ?? {}) as { content?: string; channel?: "cena" | "fora_de_cena"; title?: string; x?: number; y?: number; zoom?: number };
 
     if (method === "GET" && path === "/journeys/current/messages") {
-      return jsonResponse({ mode: mode(), scene: openScene(), proposal: sc().proposal, messages: sc().messages });
+      return jsonResponse({ mode: mode(), scene: openScene(), proposal: sc().proposal, messages: sc().messages, names_found: sc().namesFound });
+    }
+    // Diário (só leitura, o necessário para abrir a janela e a ficha).
+    if (method === "POST" && path === "/journeys/current/diary/open") return jsonResponse({ opened_at: now, since: null });
+    if (method === "GET" && path === "/journeys/current/knowledge") return jsonResponse({ subjects: [] });
+    if (method === "GET" && path === "/journeys/current/notes") return jsonResponse({ notes: [] });
+    if (method === "GET" && path === "/journeys/current/npcs") return jsonResponse({ filter: "todos", npcs: sc().npcs });
+    const npcMatch = /^\/journeys\/current\/npcs\/(\d+)$/.exec(path);
+    if (method === "GET" && npcMatch) {
+      const found = sc().npcs.find((n) => n.id === Number(npcMatch[1]));
+      return found ? jsonResponse({ npc: found }) : fail(404, "npc_nao_encontrado", "NPC não encontrado.");
     }
     if (method === "POST" && path === "/journeys/current/opening") {
       if (sc().messages.length) return fail(409, "abertura_existente", "Esta Jornada já tem abertura.");
