@@ -9,7 +9,7 @@ Registro cronológico, cumulativo e conciso da execução do projeto. Este arqui
 - **Decisões do dev, registradas:** `--safe-mode` no lugar de `--bare` (que só aceita chave de API e ignora a assinatura); ferramenta interna `StructuredOutput` liberada só com esquema JSON; histórico serializado com papéis marcados; bloco próprio do OpenCode no sistema (não configurável).
 - Arquivos: `backend/henduran/providers/cli_common.py`, `claude_cli.py`, `opencode.py`, `__main__.py`, `api/app.py`, testes (`test_cli_providers.py`, `fake_cli.py`, `fixtures/cli/`, `test_main.py`); `app/src/api/engine.ts`, `ServiceIndicator.tsx`, `JourneyTopBar.tsx`, `StartStep.tsx`, `MainMenu.test.tsx`; docs (ADR-081, `14-modelos.md` seção 13, `prototipos/modelos.html`, `backend/README.md`, backlog).
 - Validação: backend 907 passando e 1 pulado (depois dos últimos ajustes, 39 dos provedores e do `__main__` passando, conferidos pelo planejador); typecheck limpo; frontend 429 passando; chamada real do Narrador por API com cada CLI; fixtures conferidas sem dados pessoais; capturas do protótipo no Edge headless. Sem Cena completa por CLI.
-- Entrega: PR_LINK, branch `feat/provedores-cli`.
+- Entrega: [PR #74](https://github.com/midrasil/henduran/pull/74), branch `feat/provedores-cli`.
 - Executor: Claude (planejador) e dev
 
 ## 2026-11-30 — `diario-frontend`, rodada 2 dos NPCs (claude, com o dev)
