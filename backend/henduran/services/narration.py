@@ -169,8 +169,10 @@ def chat_view(journey: OpenJourney) -> dict[str, Any]:
 
 
 def history_view(journey: OpenJourney) -> dict[str, Any]:
-    """``{mode, scene, proposal, messages}``: todas as mensagens, inclusive as canceladas, com o estado de cada uma."""
-    return {**chat_view(journey), "messages": store.all_messages(journey.db)}
+    """``{mode, scene, proposal, messages, names_found}``: todas as mensagens, inclusive as canceladas, com o
+    estado de cada uma, e as descobertas de nome de cada resposta (a linha "descobriu um nome" do chat)."""
+    return {**chat_view(journey), "messages": store.all_messages(journey.db),
+            "names_found": npc_service.names_found_view(journey.db)}
 
 
 def journey_view(journey: OpenJourney) -> dict[str, Any]:
@@ -266,6 +268,8 @@ async def _propose(
         return await provider.complete(msgs, json_schema=engine.ADURAN_PROPOSAL_SCHEMA)
 
     proposal = await until_cancelled(engine.request_valid(complete, messages, parse), cancel)
+    # O Aduran conhece os nomes; a proposta é mostrada ao jogador: sem os nomes que a personagem não sabe.
+    proposal = await asyncio.to_thread(npc_service.hide_unknown_names, journey, proposal)
     saved = await asyncio.to_thread(engine.save_pending_proposal, journey.db, proposal)
     return engine.public_proposal(saved, state.world, state.places) or {}
 

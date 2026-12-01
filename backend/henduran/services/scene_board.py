@@ -29,6 +29,11 @@ nem depende disso:
   memórias, os fatos e os NPCs improvisados que ela registrou, e o extrator roda de novo sobre a
   resposta nova.
 
+- **Nome descoberto** (rodada 3): quando o extrator aponta que a resposta mostrou o nome de um NPC
+  que a personagem só conhecia pelo identificador, o motor grava a descoberta (``npc_discoveries``,
+  bloco ``nome``), um registro no "O que sei" ligado ao NPC e a entrada "Nome" no Log, todos com a
+  resposta de origem (regenerar desfaz). Nenhuma chamada extra: é a mesma do extrator.
+
 :data:`BOARD_EVERY_N_TURNS` permite atualizar a cada N respostas (hoje, a cada uma). Cada chamada do
 extrator vai para o log com tempo, tentativas e tokens (:func:`henduran.services.fill.log_metrics`).
 """
@@ -45,6 +50,7 @@ from henduran.db.connection import DatabaseError, utc_now_iso
 from henduran.narrative import scene as engine
 from henduran.narrative.periods import PERIOD_LABELS
 from henduran.providers.base import NarratorProvider, ProviderUnavailable
+from henduran.storage import events as event_store
 from henduran.storage import npcs as npc_store
 from henduran.storage import places as place_store
 from henduran.storage import scene_board as board_store
@@ -76,10 +82,12 @@ def current_board(journey: OpenJourney, scene: dict[str, Any] | None) -> dict[st
     if board is not None:
         return board
     names = engine.place_names(journey.world_content(), place_store.journey_places(journey.db))
+    from henduran.narrative.cast import participant_labels
+
     return board_store.initial_board(
         scene_id=int(scene["id"]),
         player_name=board_store.player_name(journey.db),
-        participants=scene.get("participants") or [],
+        participants=participant_labels(scene.get("participants")),
         place=names.get(scene.get("place_id") or ""),
         moment=PERIOD_LABELS.get(scene.get("day_period") or "", scene.get("day_period")),
     )
@@ -97,10 +105,23 @@ def board_before(journey: OpenJourney, scene: dict[str, Any] | None, message_id:
 
 
 def board_view(journey: OpenJourney) -> dict[str, Any]:
-    """``{scene_id, board}`` da Cena aberta (``None`` e ``None`` Fora de Cena)."""
+    """``{scene_id, board}`` da Cena aberta (``None`` e ``None`` Fora de Cena). Os NPCs cujo nome a
+    personagem ainda não sabe aparecem pelo identificador, também nos textos do Quadro (rodada 3)."""
+    from henduran.services.npcs import Masker
+
     scene = store.open_scene(journey.db)
-    board = current_board(journey, scene)
-    return {"scene_id": None if scene is None else scene["id"], "board": board_store.public_board(board)}
+    public = board_store.public_board(current_board(journey, scene))
+    if public is not None:
+        masker = Masker.load(journey.db)
+        for key in ("place", "moment", "weather"):
+            public[key] = masker.text(public[key])
+        public["present"] = [
+            p if p["is_player"] else {**p, "name": masker.label(p["name"]),
+                                      **{f: masker.text(p[f]) for f in board_store.STATE_FIELDS}}
+            for p in public["present"]
+        ]
+        public["threads"] = [{**t, "text": masker.text(t["text"])} for t in public["threads"]]
+    return {"scene_id": None if scene is None else scene["id"], "board": public}
 
 
 # ------------------------------------------------------------------ versões e desfazer
@@ -115,6 +136,7 @@ def restore_for(journey: OpenJourney, scene_id: int, message_id: int) -> bool:
     improvisados) e volta o Quadro ao estado anterior a ela, se ela foi a última a atualizá-lo."""
     with journey.db.transaction() as tx:
         undone = npc_store.undo_message(tx, message_id)
+        undone["log"] = event_store.delete_names_found(tx, message_id)
         if any(undone.values()):
             log.info("registros da resposta %s desfeitos: %s", message_id, undone)
         board = board_store.load_board(tx, scene_id)
@@ -322,6 +344,8 @@ class _Inputs:
     participants: list[str]
     npc_names: list[str]
     place_id: str | None
+    aliases: dict[str, str] = field(default_factory=dict)  # identificador → nome
+    unknown_names: dict[str, str] = field(default_factory=dict)  # nome → identificador (nome não descoberto)
 
 
 def _read_inputs(journey: OpenJourney, job: _Job) -> _Inputs | None:
@@ -367,17 +391,23 @@ def _read_inputs_locked(journey: OpenJourney, job: _Job) -> _Inputs | None:
     scene = store.get_scene(journey.db, job.scene_id)
     if scene is None or scene.get("status") != "aberta":
         return None
+    from henduran.narrative.cast import participant_labels
+
     board = current_board(journey, scene)
     assert board is not None
     player_text, reply_text = _span(journey, job, board)
+    npcs = npc_store.list_npcs(journey.db)
+    known = npc_store.names_found(journey.db)
     return _Inputs(
         board=board,
         player_text=player_text,
         reply_text=reply_text,
         player_name=board_store.player_name(journey.db),
-        participants=list(scene.get("participants") or []),
-        npc_names=[n["name"] for n in npc_store.list_npcs(journey.db)],
+        participants=participant_labels(scene.get("participants")),
+        npc_names=[n["name"] for n in npcs],
         place_id=scene.get("place_id"),
+        aliases={n["alias"]: n["name"] for n in npcs if n["alias"]},
+        unknown_names={n["name"]: n["alias"] for n in npcs if not n["unnamed"] and int(n["id"]) not in known},
     )
 
 
@@ -397,8 +427,8 @@ def _apply_records(
     tx: Any, journey: OpenJourney, job: _Job, records: dict[str, list[dict[str, str]]], place_id: str | None,
     present: list[dict[str, Any]], player_name: str | None, now: str,
 ) -> None:
-    """Grava os registros validados: NPCs improvisados (com o sorteio), memórias e fatos; e o
-    "visto por último" de quem está presente."""
+    """Grava os registros validados: NPCs improvisados (com o sorteio), memórias, fatos (com as pessoas
+    ligadas, só NPCs registrados), descobertas e nomes descobertos; e o "visto por último" de quem está presente."""
     from henduran.narrative import cast as cast_engine
 
     used = {n["name_key"] for n in npc_store.list_npcs(tx)}
@@ -410,9 +440,9 @@ def _apply_records(
         rng = cast_engine.scene_rng(journey.id, job.scene_id, cast_engine.name_key(item["name"]))
         ingredients = cast_engine.draw_npc(rng, used_names=used, place_type=None, name=item["name"],
                                            role=item["role"], gender=item.get("gender") or None)
-        npc_store.insert_npc(
+        npc_store.insert_npc(  # apresentado pelo nome na resposta: o nome já é conhecido
             tx, ingredients, origin=npc_store.ORIGIN_IMPROVISED, home_place_id=place_id, scene_id=job.scene_id,
-            message_id=job.message_id, pending=job.profile != PROFILE_LIGHT, now=now,
+            message_id=job.message_id, pending=job.profile != PROFILE_LIGHT, now=now, name_known=True,
         )
     for item in records.get("npc_memories", []):
         npc = npc_store.find_by_name(tx, item["npc"])
@@ -421,17 +451,45 @@ def _apply_records(
                                  source=npc_store.MEMORY_BY_EXTRACTOR, scene_id=job.scene_id,
                                  message_id=job.message_id, now=now)
     for item in records.get("knowledge", []):
+        people = [npc_store.find_by_name(tx, name) for name in item.get("people", [])]
         npc_store.add_knowledge(tx, item["subject"], item["text"], item["origin"], scene_id=job.scene_id,
-                                message_id=job.message_id, now=now)
+                                message_id=job.message_id, now=now, npc_ids=[int(n["id"]) for n in people if n])
     for item in records.get("discoveries", []):
         npc = npc_store.find_by_name(tx, item["name"])
         if npc is not None:  # já descoberto: add_discovery não muda nada
             npc_store.add_discovery(tx, int(npc["id"]), item["block"], scene_id=job.scene_id,
                                     message_id=job.message_id, now=now)
+    for item in records.get("names_found", []):
+        _name_found(tx, job, item, now)
     for person in present:
         npc = None if person.get("is_player") else npc_store.find_by_name(tx, person["name"])
         if npc is not None:
             npc_store.touch_seen(tx, int(npc["id"]), job.scene_id, now)
+
+
+# Origem do registro "O que sei" da descoberta do nome, pelo jeito como a personagem o soube.
+NAME_ORIGINS = {"se apresentou": "viu", "alguém disse": "ouviu dizer", "leu": "viu"}
+
+
+def _name_found(tx: Any, job: _Job, item: dict[str, str], now: str) -> None:
+    """Grava a descoberta do nome (se ainda não houver): a descoberta, o registro no "O que sei" ligado
+    ao NPC e a entrada "Nome" no Log, todos com a resposta de origem (regenerar desfaz)."""
+    from henduran.narrative import cast as cast_engine
+
+    npc = npc_store.find_by_name(tx, item["npc"])
+    if npc is None or npc["unnamed"]:
+        return
+    if not npc_store.add_name_found(tx, int(npc["id"]), source=npc_store.NAME_BY_EXTRACTOR, how=item["how"],
+                                    scene_id=job.scene_id, message_id=job.message_id, now=now):
+        return  # já conhecido
+    article = cast_engine.article(npc["gender"])
+    npc_store.add_knowledge(tx, npc["name"], f"O nome d{article} {npc['alias']} é {npc['name']}.",
+                            NAME_ORIGINS.get(item["how"], "viu"), scene_id=job.scene_id, message_id=job.message_id,
+                            now=now, npc_ids=[int(npc["id"])])
+    event_store.insert_event(tx, event_store.NAME_FOUND, scene_id=job.scene_id, now=now, data={
+        "npc_id": int(npc["id"]), "name": npc["name"], "alias": npc["alias"], "article": article,
+        "how": item["how"], "message_id": job.message_id,
+    })
 
 
 def _apply(journey: OpenJourney, job: _Job, inputs: _Inputs, new: dict[str, Any]) -> bool:
@@ -488,6 +546,8 @@ async def _update(
             player_name=inputs.player_name,
             participants=inputs.participants,
             npc_names=inputs.npc_names,
+            aliases=inputs.aliases,
+            unknown_names=inputs.unknown_names,
         )
         new = await run_fill(provider, plan, asyncio.Event(), timeout=BOARD_TIMEOUT_S, retries=BOARD_RETRIES,
                              metrics=metrics)
@@ -503,7 +563,8 @@ async def _update(
         outcome = "cancelado"
         raise
     except engine.ProposalRejected as exc:
-        log.warning("Quadro da Cena %s mantido: propostas recusadas %s", job.scene_id, exc.reasons)
+        # Os motivos citam nomes (inclusive os que a personagem ainda não sabe): só a contagem vai para o log.
+        log.warning("Quadro da Cena %s mantido: %d proposta(s) recusada(s)", job.scene_id, len(exc.reasons))
     except FillTimeout:
         log.warning("Quadro da Cena %s mantido: o extrator demorou demais", job.scene_id)
     except ProviderUnavailable as exc:
