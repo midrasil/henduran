@@ -2,6 +2,16 @@
 
 Registro cronológico, cumulativo e conciso da execução do projeto. Este arquivo documenta o que aconteceu; `docs/backlog.md` continua sendo a lista autoritativa e ordenada de pendências.
 
+## 2026-11-30 — `proto-npc-nome-desconhecido`, redesenho do Diário (claude, com o dev e o designer)
+
+- **Origem.** Primeiro teste com modelo real: o elenco montou 3 NPCs, mas os nomes eram descrições longas ("Ouvidos pesados rumoreando em discussões no pátio"). Causa: `cast.py` grava o texto cru dos `participants` da proposta da Cena como `name`, e o prompt (`context.py`) pede "nomes ou descrições curtas".
+- **Decisões do responsável.** Nome desconhecido não mostra nome (primeiro glifos ou `???`; depois **só o identificador curto em minúscula**, sem glifos); o campo Nome tem só o nome e o resto vai para o "O que sei" do NPC. Criado o agente **designer** (global) e as skills locais dos agentes. Redesenho completo do Diário aprovado: 3 abas (O que sei, Conhecidos, Anotações), busca, Conhecidos em lista que a ficha substitui, ficha numa página com páginas em branco. **Removidos:** aba Onde parei (sobrepunha o Estado da Cena), promessas e pedidos, novidades, fixar anotação, glifos, card Nome, sub-abas da ficha. Protótipos separados por tela: `diario.html` e `tela-da-jornada.html` (só a Jornada).
+- **Processo.** Dev fez o protótipo do nome desconhecido; o designer revisou (achou vazamento de nome sem alias, itálico insuficiente, abas "O que sei" duplicadas, escala de pixel) e fez o redesenho; a aba Quem é foi absorvida pela ficha numa página.
+- Arquivos: `docs/ui-ux/prototipos/diario.html` (novo), `prototipos/tela-da-jornada.html`, `docs/ui-ux/09-tela-da-jornada.md` (item 2.9), `10-prototipagem.md`, `docs/backlog.md`, handoff e jornal. Skills em PR separado: `.claude/skills/` (`henduran-ui`, `accessibility-inclusive-design`, `frontend-ui-engineering`, `game-ui-design`, `ORIGEM.md`).
+- Validação: Edge headless 1280/820/420 px, sem erros de console, teclado, foco, Esc em camadas, nenhum nome escondido no DOM em 13 estados, contraste mínimo 6,98:1. Não verificado: leitor de tela, Tauri, DPI alto, movimento reduzido ligado.
+- Pendências para a implementação: artigo a/o, unicidade e tamanho do identificador, vínculo registro–NPC, marca "novo", busca no cliente ou no serviço, campos `alias`, `descriptor` e `nameFound` (item 2.9 do `09` e backlog).
+- Executor: Claude (planejador), dev e designer
+
 ## 2026-11-30 — `handoff-pos-prs-64-65` (claude)
 
 - **Handoff atualizado:** os PRs #64 (rodada 1 dos NPCs) e #65 (rodada 2, Diário) constam como integrados à main; removida a pendência de integrar o #64 antes do #65 e renumerado o próximo passo.
