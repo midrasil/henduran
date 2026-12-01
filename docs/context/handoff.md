@@ -1,6 +1,9 @@
 # Handoff — estado atual do Henduran
 
-Atualizado em 2026-11-30 após a tarefa `diario-frontend` (rodada 2 dos NPCs; branch `feat/diario-frontend`, [PR #65](https://github.com/midrasil/henduran/pull/65), **empilhado sobre o [PR #64](https://github.com/midrasil/henduran/pull/64)**, da rodada 1, branch `feat/npcs-diario`; integrar o #64 primeiro). Os PRs #57 a #63 já foram integrados (Modelos rodadas 2 e 3, formatação do chat, leitura por trechos e Quadro da Cena). Este é o handoff do **desenvolvedor principal** (Claude: planejamento, protótipos, ADRs e rodadas com o dev). Os ajustes e tarefas menores do opencode ficam em [`handoff-opencode.md`](handoff-opencode.md); cada um escreve só no seu e lê os dois ao retomar.
+Atualizado em 2026-12-01 após a tarefa `provedores-cli` (rodada 1; branch `feat/provedores-cli`, PR: PR_LINK). Os PRs #57 a #65 já foram integrados (Modelos rodadas 2 e 3, formatação do chat, leitura por trechos, Quadro da Cena, NPCs e Diário).
+
+- **Provedores por CLI, rodada 1 (ADR-081, aprovado em 2026-11-30):** `ClaudeCliProvider` (um `claude -p` por chamada, `--safe-mode` no lugar de `--bare`, que não aceita o login da assinatura; sem ferramentas, sem MCP, pasta temporária vazia) e `OpenCodeProvider` (`opencode serve` mantido pelo app, ferramentas negadas em três camadas, configuração só no ambiente do processo). Por enquanto escolhidos só por `HENDURAN_PROVIDER=cli-claude|cli-opencode` (com `HENDURAN_CLI_MODEL` e `HENDURAN_CLI_AGENT_MODEL`); rodapé e barra da Jornada mostram o provedor. Validações: backend 907 passando e 1 pulado; typecheck limpo; frontend 429 passando; uma chamada real do Narrador por API com cada CLI (Claude haiku ~6 s ao primeiro trecho; OpenCode `openai/gpt-5.6-terra` ~7,5 s). **Sem Cena completa testada.**
+- **Correção do responsável (2026-12-01):** a troca entre modelo local e CLI é **do jogador, na tela Modelos**; a variável fica só para desenvolvimento. Protótipo **aprovado em 2026-12-01** (`14-modelos.md`, seção 13; `prototipos/modelos.html`, grupo "Onde o Narrador roda (CLI)"). **Falta implementar** (rodada 2). Este é o handoff do **desenvolvedor principal** (Claude: planejamento, protótipos, ADRs e rodadas com o dev). Os ajustes e tarefas menores do opencode ficam em [`handoff-opencode.md`](handoff-opencode.md); cada um escreve só no seu e lê os dois ao retomar.
 
 ## Estado
 
@@ -28,7 +31,7 @@ Atualizado em 2026-11-30 após a tarefa `diario-frontend` (rodada 2 dos NPCs; br
 ## Pendências
 
 - **Testes com modelo real, adiados para a máquina pessoal do responsável** (a máquina do trabalho não roda o modelo): Quadro da Cena (custo com 1 e 2 *slots*, "o Quadro vence"), NPCs (elenco, fichas do Criador, gênero, memórias ao voltar ao lugar, improvisados, perfil leve) e limites de tokens de saída de cada agente. Roteiro no PR.
-- **Integrar o PR #64 antes do PR da rodada 2** (empilhados).
+- Provedores por CLI: o app trata o CLI como sempre pronto (problema de login ou cota só aparece na primeira chamada); o log do serviço está em `warning` e esconde a medição dos agentes; pastas `%TEMP%\henduran-opencode-*` podem sobrar se o serviço cair; Codex e os termos de uso antes do lançamento continuam pendentes.
 - Testar com modelo real também a descoberta por blocos (critério do extrator) e a linha "ainda não conhece"; conferir o Diário no Tauri, com teclado e leitor de tela.
 - Próximos dos NPCs: edição da ficha pelo jogador (acréscimo ao protótipo antes), chip "quem fala" e o "ver ficha" do Estado da Cena.
 - Fora das rodadas 1 e 2: `id_slot` (fixar o Narrador e os agentes em slots diferentes), perfil leve automático e opção na tela, apelidos, edição de memórias e fatos pelo jogador, relações, preenchimento automático do "estado atual".
@@ -51,4 +54,4 @@ Atualizado em 2026-11-30 após a tarefa `diario-frontend` (rodada 2 dos NPCs; br
 
 ## Próximo passo recomendado
 
-⭐ (1) Revisar e integrar o PR #64 e depois o [PR #65](https://github.com/midrasil/henduran/pull/65); (2) na máquina do trabalho, sem modelo: protótipo da edição da ficha do NPC e o chip "quem fala"; (3) na máquina pessoal, o roteiro de teste com modelo real (Quadro e NPCs) e, se estiver bom, a tela do Estado da Cena; (4) `id_slot` e o perfil leve automático (precisam de medição real); (5) fatias 2 e 3 do Astra.
+⭐ (1) **Rodada 2 dos provedores por CLI:** implementar a seção 13 do `14-modelos.md` (troca de provedor com o app aberto, escolha gravada nos ajustes, estado e teste de cada CLI, tela conforme o protótipo), log em INFO e limpeza das pastas temporárias do OpenCode; depois, nesta máquina, testar uma Cena completa por CLI (Quadro, NPCs, descobertas); (2) protótipo da edição da ficha do NPC e o chip "quem fala"; (3) na máquina pessoal, o roteiro de teste com modelo local real (Quadro e NPCs) e, se estiver bom, a tela do Estado da Cena; (4) `id_slot` e o perfil leve automático (precisam de medição real); (5) fatias 2 e 3 do Astra.

@@ -831,6 +831,7 @@ def create_app(
         eng = need_engine()
         out = eng.status()
         out["provider"] = provider.name
+        out["provider_label"] = getattr(provider, "label", None)  # provedores por CLI (ADR-081)
         return out
 
     @app.get("/engine/release", dependencies=auth)

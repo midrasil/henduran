@@ -9,6 +9,7 @@ import { summary } from "../test/fakeGameApi";
 import { CALENDAR } from "../test/fakeJourneyScreen";
 import { WORLD } from "../test/gameData";
 import { MainMenu, serviceState, type MainMenuProps } from "./MainMenu";
+import { modelStatusText } from "./newJourney/StartStep";
 
 const { getBackendInfo, canExitApp, exitApp } = vi.hoisted(() => ({
   getBackendInfo: vi.fn(),
@@ -294,6 +295,12 @@ describe("serviceState", () => {
     });
     expect(serviceState(connected, local)).toEqual({ light: "off", main: "Conectado", detail: "nenhum modelo carregado" });
     expect(serviceState(connected, { ...local, state: "starting", installed: true, active_model: "m" }).light).toBe("busy");
+  });
+
+  it("provedor por CLI: pronto sem modelo local e mostra o nome do provedor, não o modelo local escolhido", () => {
+    const cli = { ...ENGINE_IDLE, provider: "cli-claude", provider_label: "Claude CLI · sonnet", active_model_name: "Qwen 2.5 7B" } as EngineStatus;
+    expect(serviceState(connected, cli)).toEqual({ light: "ok", main: "Conectado", detail: "Claude CLI · sonnet pronto" });
+    expect(modelStatusText(cli)).toBe("Narrador pronto: Claude CLI · sonnet.");
   });
 });
 

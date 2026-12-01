@@ -2,6 +2,16 @@
 
 Registro cronológico, cumulativo e conciso da execução do projeto. Este arquivo documenta o que aconteceu; `docs/backlog.md` continua sendo a lista autoritativa e ordenada de pendências.
 
+## 2026-12-01 — `provedores-cli`, rodada 1 (claude, com o dev)
+
+- **Claude Code e OpenCode como alternativa ao modelo local** (ADR-081, novo e aprovado), atrás do `NarratorProvider`, sem mudar motor nem prompts. Claude: um `claude -p` por chamada, streaming token a token, `--json-schema` para os agentes, sem ferramentas nem MCP, numa pasta temporária vazia. OpenCode: `opencode serve` mantido pelo app, com senha por execução, ferramentas negadas em três camadas e configuração só no ambiente do processo. Erros claros (`cli_not_found`, `cli_outdated`, `cli_not_logged_in`, `cli_quota`, `cli_timeout`); cancelar encerra a árvore de processos; tokens para a medição do ADR-080.
+- **Decisões do responsável:** começar por Claude e OpenCode (Codex depois); **a troca entre local e CLI é do jogador, na tela Modelos** (correção de 2026-12-01: a variável de ambiente fica só para desenvolvimento); protótipo da seção 13 do `14-modelos.md` aprovado em 2026-12-01.
+- **Decisões do dev, registradas:** `--safe-mode` no lugar de `--bare` (que só aceita chave de API e ignora a assinatura); ferramenta interna `StructuredOutput` liberada só com esquema JSON; histórico serializado com papéis marcados; bloco próprio do OpenCode no sistema (não configurável).
+- Arquivos: `backend/henduran/providers/cli_common.py`, `claude_cli.py`, `opencode.py`, `__main__.py`, `api/app.py`, testes (`test_cli_providers.py`, `fake_cli.py`, `fixtures/cli/`, `test_main.py`); `app/src/api/engine.ts`, `ServiceIndicator.tsx`, `JourneyTopBar.tsx`, `StartStep.tsx`, `MainMenu.test.tsx`; docs (ADR-081, `14-modelos.md` seção 13, `prototipos/modelos.html`, `backend/README.md`, backlog).
+- Validação: backend 907 passando e 1 pulado (depois dos últimos ajustes, 39 dos provedores e do `__main__` passando, conferidos pelo planejador); typecheck limpo; frontend 429 passando; chamada real do Narrador por API com cada CLI; fixtures conferidas sem dados pessoais; capturas do protótipo no Edge headless. Sem Cena completa por CLI.
+- Entrega: PR_LINK, branch `feat/provedores-cli`.
+- Executor: Claude (planejador) e dev
+
 ## 2026-11-30 — `diario-frontend`, rodada 2 dos NPCs (claude, com o dev)
 
 - **Descoberta por blocos e Diário.** Backend: migração `0010` (descobertas por NPC e bloco, com Cena e mensagem; "espiados" separados, com o antigo `secret_revealed` migrado), extrator do Quadro com `discoveries` (até 3 por turno, desfeitas ao regenerar), linha "a personagem ainda não conhece: …" nas fichas do Narrador da Cena, rota `POST /npcs/{id}/peek` no lugar de `/secret`. Frontend: botão Diário no cabeçalho da Ficha e `DiaryDialog` (Anotações, O que sei, NPCs que conheço com Narrativa e Stats "ainda não definido"), blocos escondido, espiado e descoberto, popup "Tem certeza?".

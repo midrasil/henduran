@@ -15,8 +15,16 @@ export interface EngineStatus {
   active_model: string | null;
   active_model_name: string | null;
   log: string;
-  /** Provedor ativo do Narrador (`local` ou `fake`). */
+  /** Provedor ativo do Narrador (`local`, `fake`, `cli-claude` ou `cli-opencode`). */
   provider: string;
+  /** Nome para exibir dos provedores por CLI (ADR-081), por exemplo "Claude CLI · sonnet". */
+  provider_label?: string | null;
+}
+
+/** Nome do Narrador nos indicadores: o provedor que não é o local, ou o modelo local carregado. */
+export function narratorName(engine: EngineStatus): string | null {
+  if (engine.provider !== "local") return engine.provider_label ?? `provedor ${engine.provider}`;
+  return engine.active_model_name;
 }
 
 export interface GpuInfo {
