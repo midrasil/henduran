@@ -15,7 +15,7 @@
 
 - Trilha cheia (qualquer combinação): **-2 dados** em rolagens com Atributo **Espiritual**.
 - Com a trilha cheia, cada ponto adicional converte 1 superficial em agravado.
-- Trilha toda agravada: **-2 dados em todas as rolagens** e uma consequência definida pela situação (paralisia, colapso, fuga, desistência, perda de controle, incapacidade de enfrentar a ameaça). Dura até 1 ponto agravado virar superficial. **[ADAPTAÇÃO]** O Narrador propõe a consequência e o motor a registra.
+- Trilha toda agravada: **-2 dados em todas as rolagens**, **no lugar** da penalidade Espiritual (não soma: uma rolagem Espiritual fica em −2, não −4; texto do Astra conferido em 2026-12-01) e uma consequência definida pela situação (paralisia, colapso, fuga, desistência, perda de controle, incapacidade de enfrentar a ameaça). Dura até 1 ponto agravado virar superficial. **[ADAPTAÇÃO]** O Narrador propõe a consequência e o motor a registra.
 
 ## Usar Vontade **[ASTRA]**
 
@@ -40,4 +40,4 @@ Com a trilha cheia, cada uso é pago ao **Romper Limite**: cada ponto causado co
 ## Pendências
 
 - **[PENDENTE]** Revisão global de Vontade: manter ou mudar a rerrolagem paga (ADR-013).
-- **[PENDENTE]** Interface para escolher os dados a rerrolar.
+- **[DECIDIDO em 2026-12-01]** Interface da rerrolagem: no resultado do teste, o jogador **marca até 3 dados** e paga 1 ponto de Vontade. Pode repetir enquanto puder pagar. O desenho fica no protótipo do cartão de teste.

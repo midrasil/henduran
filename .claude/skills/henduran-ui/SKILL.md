@@ -14,6 +14,13 @@ Leia o `AGENTS.md` da raiz antes. Esta skill resume as regras de interface já a
 - O texto tem escala própria (`--text-scale`), independente da escala dos elementos.
 - Não crie identidade visual nova: a do jogo já está definida. Gradientes decorativos, cartões arredondados e animação de entrada em tudo estão fora do estilo.
 
+## Ícone antes de texto (pedido do responsável em 2026-12-01)
+- É interface de **jogo**, não de formulário: estado, custo e resultado aparecem como **ícone com cor e forma**, não como frase. Exemplos: resultado de teste é um ícone no canto (✓ dourado/verde, ✕ vermelho), não a palavra "Passou"; custo de Vontade é **um** ícone de chama azul dentro do botão, não "1 de Vontade" nem a trilha inteira.
+- **Sem texto expositivo** no cartão ou painel: nada de explicar a regra, repetir o que o botão já diz ou mostrar o estado completo do personagem quando basta um ícone. A explicação, se necessária, vai na **dica** (tooltip focável) ou nos Detalhes.
+- **Mostre só o que a decisão do momento pede.** Se uma informação (trilha inteira, conta por extenso) não muda a escolha do jogador ali, ela fica na Ficha ou nos Detalhes.
+- Ícone não dispensa acessibilidade: cada ícone de estado tem nome acessível e dica, e o estado não depende só da cor (a forma do ícone também muda).
+- Ações principais ficam **embaixo, alinhadas à direita**, na ordem em que o jogador lê; o estado/resultado fica **no canto superior direito** do cartão.
+
 ## Acessibilidade (obrigatória)
 - Contraste WCAG 2.2 AA (4,5 para texto normal; 3 para texto grande, bordas de controle e foco). Os pares estão verificados em `tokens.test.ts`; par novo entra lá.
 - Tudo funciona por **teclado**, com foco visível; abas com `role="tab"` e `aria-selected`; diálogos com foco inicial no botão seguro e Esc fechando só o que está por cima.
