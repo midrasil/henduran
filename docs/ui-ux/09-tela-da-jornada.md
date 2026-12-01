@@ -166,22 +166,31 @@ O jogador escolhe uma imagem do computador, **recorta** num enquadramento de per
 - **Ficha de regras (Stats) do NPC** e como descobri-la: fatia 3 do Astra.
 - **Fios em aberto** e **"Voltar à Cena"** ficam para o **Estado da Cena** (item 2.8).
 
-**Implementação atual (rodada 2), a ser substituída pelo redesenho.** `app/src/screens/journey/DiaryDialog.tsx` (cliente `app/src/api/diary.ts`; rotas em `backend/README.md`): abas Anotações, O que sei e NPCs que conheço; lista de NPCs com a ficha ao lado, em duas abas (Narrativa e Stats, esta só com "Ainda não definido"); descoberta por blocos (personalidade, motivações, segredo) detectada pelo extrator do Quadro, com espiar separado de descobrir; "Você ainda não sabe." nos blocos não descobertos; um segredo só; memórias numa lista; anotações com data e hora reais, várias por NPC; sem edição da ficha; sem o "ver ficha" do Estado da Cena; o campo nome ainda mistura nome e descrição.
+**Estado da implementação (rodada 4, 2026-12-01; frontend sobre o backend da rodada 3).** `app/src/screens/journey/DiaryDialog.tsx`, com as partes em `app/src/screens/journey/diary/` (O que sei, Conhecidos, ficha, Anotações, busca e textos), cliente `app/src/api/diary.ts` e rotas em `backend/README.md`. Implementado conforme o protótipo: diálogo largo "Diário de <personagem>" com o trilho escuro (busca e as abas O que sei, Conhecidos e Anotações, com ícone e contagem; primeira abertura em O que sei; a última aba é lembrada enquanto a Jornada está aberta), conteúdo em pergaminho, faixa no topo até 900 px e tela inteira até 640 px; O que sei agrupado (Assunto, Cena, Pessoa) e filtrado pela origem (ícone, texto e borda), com a Cena por extenso, chips de pessoas e "novo"; Conhecidos em lista (Nesta Cena e Fora da Cena, filtros com contagem e `aria-pressed`, setas entre os itens) que a ficha substitui, com "Voltar à lista" ou "Voltar aos resultados de “…”" e o foco devolvido ao item; ficha numa página (cabeçalho, Em poucas linhas, O que <personagem> sabe de…, blocos descobertos com "descoberto na Cena N", O que sabe e lembra, páginas em branco com dica e o olho de espiar com "Tem certeza?", Suas anotações, linha da ficha de regras); Anotações com "Sobre", Editar e Apagar com confirmação na própria anotação; busca no cliente com o termo destacado; nome desconhecido só pelo identificador (minúscula, "desconhecido" de reserva, " · Cena N" quando ainda repete; `aria-label` "<identificador>, nome desconhecido" no cabeçalho e texto oculto ", nome desconhecido" na lista e nos chips); Esc em camadas; região viva própria. Na Jornada: o botão Diário da Ficha abre na última aba; a linha "<personagem> descobriu um nome: **Nessa** (a jovem pastora)" com "ver no diário" aparece abaixo da resposta (de `names_found`), com região viva própria e marcação fixa; a entrada **Nome** aparece no Log. Testes em `DiaryDialog.test.tsx`, `diary/diaryText.test.ts` e `JourneyScreen.test.tsx`; capturas lado a lado com o protótipo a 1280, 820 e 420 px.
 
-**O que o app terá de cobrir para chegar ao redesenho** (plano do dev; nada disto foi decidido no protótipo além do que está acima):
+Diferenças do protótipo e lacunas (reportadas, não decididas):
 
-- **Diário** (`DiaryDialog.tsx`): abas O que sei, Conhecidos e Anotações, nessa ordem, com a primeira abertura em O que sei e a lembrança da última aba; busca; agrupar e filtrar o "O que sei"; Conhecidos como lista em largura total que dá lugar à ficha, com "Voltar à lista" e o foco e o Esc descritos acima; ficha numa página só, com páginas em branco no fim e a linha da ficha de regras; Esc em camadas e região `aria-live` própria.
-- **Nome desconhecido** (backend e interface): separar `name` (só o nome), o identificador curto (`alias`) e a frase da Cena (`descriptor`); o registro da descoberta do nome (`nameFound`: Cena, origem, como), que vira mais uma descoberta e é desfeita ao regenerar; o texto de reserva "desconhecido"; o sufixo " · Cena N" para identificadores repetidos.
-- **Extrator do Quadro:** marcar a descoberta do nome (só quando a resposta mostra o nome à personagem) e gravar o registro no "O que sei"; a linha no chat e a entrada **Nome** no Log.
-- **Vínculo registro–NPC:** os chips de pessoas no "O que sei", a seção "O que Ilsa sabe de…" e a contagem "Ilsa sabe N coisas" precisam saber a quais NPCs cada registro do "O que sei" se refere.
-- **Marca "novo":** o que entrou desde a última abertura do Diário.
-- **Conhecidos:** contagens por filtro, presença e "visto por último" (já existem `in_scene` e `last_seen`), atitude e "N de 3 páginas".
-- **A definir pelo planejador:**
-  - **artigo a/o** usado nas frases ("da jovem pastora", "do homem de capa cinzenta"): derivar do gênero que o elenco já sorteia ou gravar um artigo próprio do identificador (o identificador pode ter gênero gramatical diferente do da pessoa, como "figura encapuzada");
-  - **identificador único e curto:** se o motor garante identificador único por Jornada (o protótipo só desambigua com " · Cena N") e qual o limite (a proposta anterior falava em cerca de 24 caracteres; o protótipo mostra que um identificador longo quebra a linha sem problema);
-  - como gravar o vínculo registro–NPC (o extrator grava junto com o registro, ou o motor deriva);
-  - onde guardar a marca "novo" (estado só da interface, por Jornada);
-  - se a busca roda no cliente, sobre o que o Diário já carregou, ou numa rota do serviço.
+- **"Com você" (nota da atitude) não aparece** em Em poucas linhas: o serviço só devolve o rótulo da atitude (`attitude`), sem a nota. Lacuna do backend.
+- **O registro do nome** em "O que <personagem> sabe de…" é o que o motor grava ("O nome do taberneiro é Osvaldo Breu."), e não a linha montada do protótipo ("O nome: **Osvaldo Breu**. Tibo o chamou pelo nome…"): o serviço guarda só `how` (`se apresentou`, `alguém disse`, `leu`), sem a frase de como foi.
+- **Nome curto**: o protótipo usa um nome curto nos chips e títulos ("Osvaldo"); o serviço tem só o nome inteiro ("Osvaldo Breu"), que é o usado.
+- **Papel**: aparece sempre que o serviço o envia; o protótipo escondia o papel de quem tem o nome desconhecido quando ele não tinha sido visto (`roleSrc`), dado que o serviço não tem.
+- **"Nesta Cena: <posição>"** na lista vem da linha do Quadro na ficha (`presence`): o Diário lê, ao abrir, as fichas de quem está na Cena; sem Quadro, a linha fica só "Nesta Cena".
+- **Busca nas fichas**: o "que é visível nas fichas" (aparência e blocos descobertos) só existe na ficha completa; na primeira busca de cada abertura o Diário lê as fichas que faltam (uma chamada por NPC). Um registro também é achado pelo **assunto**, como no protótipo (o assunto não aparece no resultado).
+- **Data das anotações** no formato do protótipo ("30/11, 21:14"), sem "Hoje" e "Ontem".
+- **Ao reabrir**, o Diário volta à aba em que estava (e à ficha, se estava numa); a busca é limpa.
+- **"Tem certeza?"** usa o `Dialog` do app (moldura dourada, título em versalete, 480 px), com Cancelar com o foco inicial; Esc e o fundo fecham só o popup.
+- **Linha de descoberta no chat**: o extrator roda em segundo plano depois da resposta e o serviço não avisa quando termina; a tela relê `GET /messages` três vezes (2,5 s, 7 s e 15 s) depois de cada resposta da Cena. Enquanto a resposta ainda está sendo lida por trechos (item 2.12), a linha não aparece, para não antecipar o nome.
+- **Rótulo "quem fala"** (item 2.10): ainda não existe como chip no app (só o texto do rótulo na leitura por trechos), por isso não abre o Diário; continua no backlog. O **Estado da Cena** (item 2.8) também não existe na interface, então "ver ficha", "ver na ficha" e "ver no diário" dele ficam para quando ele for feito.
+- Componentes compartilhados ganharam o mínimo: `Tabs` aceita as setas dos dois eixos (`bothAxes`), `Dialog` aceita controles na barra de título (`titleExtra`) e há três ícones novos (`ear`, `question`, `close-x`).
+- **Não verificado:** Tauri real, leitor de tela, DPI alto e modelo real.
+
+- **Decidido pelo planejador (rodada 3, 2026-11-30):**
+  - **artigo a/o:** derivado do gênero que o elenco já sorteia (sem campo novo); a API o devolve em `article`;
+  - **identificador:** único por Jornada, garantido pelo motor (em colisão, " 2", " 3"... de forma determinística), sempre em minúscula, com até 24 caracteres (palavras inteiras) e "desconhecido" quando falta; o " · Cena N" da tela só vale se ainda sobrar repetição;
+  - **vínculo registro–NPC:** o extrator grava a lista de pessoas de cada registro; o motor valida contra os NPCs registrados e descarta o que não bater;
+  - **marca "novo":** guardada no banco da Jornada (última abertura do Diário, `POST /journeys/current/diary/open`);
+  - **busca:** no cliente, sobre o que o Diário já carregou; nenhuma rota devolve um nome não descoberto.
+- **Backend da rodada 3 implementado** (rotas e campos em `backend/README.md`); a interface é a rodada 4, acima.
 
 ### 2.10 Formatação do texto do chat (narração, fala e ação) e campo de escrita
 

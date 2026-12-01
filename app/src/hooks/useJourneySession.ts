@@ -60,6 +60,13 @@ export interface UseJourneySessionOptions {
 
 const FALLBACK = "Não foi possível obter a resposta do Narrador.";
 
+/**
+ * Depois de cada resposta da Cena, o extrator do Quadro roda em segundo plano e pode registrar a
+ * descoberta de um nome (`names_found`). O serviço não avisa quando termina; a tela relê o
+ * histórico algumas vezes para mostrar a linha "<personagem> descobriu um nome" (item 2.9).
+ */
+export const NAMES_POLL_MS = [2500, 7000, 15000];
+
 function toSessionError(err: unknown): SessionError {
   const code = err instanceof StreamError || err instanceof BackendError ? (err.code ?? null) : null;
   return { message: chatErrorMessage(code ?? undefined, describeError(err, FALLBACK)), code };
@@ -90,6 +97,35 @@ export function useJourneySession(info: BackendInfo | null, snapshot: JourneySna
   const cancelledRef = useRef(false);
   const liveRef = useRef<LiveStream | null>(null);
   const mounted = useRef(true);
+  const historyRef = useRef<HistoryView | null>(null);
+  historyRef.current = history;
+  const namesTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+
+  const stopNamesPoll = useCallback(() => {
+    namesTimers.current.forEach(clearTimeout);
+    namesTimers.current = [];
+  }, []);
+
+  /** Relê só as descobertas de nome (o resto do histórico não muda sem uma operação). */
+  const pollNames = useCallback(() => {
+    stopNamesPoll();
+    if (!info) return;
+    namesTimers.current = NAMES_POLL_MS.map((delay) =>
+      setTimeout(() => {
+        if (!mounted.current || abortRef.current) return;
+        fetchHistory(info)
+          .then((h) => {
+            if (!mounted.current || abortRef.current) return;
+            const before = JSON.stringify(historyRef.current?.names_found ?? []);
+            const after = JSON.stringify(h.names_found ?? []);
+            if (before === after) return;
+            setHistory((prev) => (prev ? { ...prev, names_found: h.names_found ?? [] } : prev));
+            setRevision((n) => n + 1);
+          })
+          .catch(() => undefined);
+      }, delay),
+    );
+  }, [info, stopNamesPoll]);
 
   const updateLive = useCallback((fn: (prev: LiveStream | null) => LiveStream | null) => {
     setLive((prev) => {
@@ -126,14 +162,16 @@ export function useJourneySession(info: BackendInfo | null, snapshot: JourneySna
     return () => {
       mounted.current = false;
       abortRef.current?.abort();
+      stopNamesPoll();
     };
-  }, [reload]);
+  }, [reload, stopNamesPoll]);
 
   const run = useCallback(
     async (start: LiveStream, call: (handlers: NarrationHandlers, signal: AbortSignal) => Promise<NarrationDone>) => {
       if (!info || abortRef.current) return null;
       const controller = new AbortController();
       abortRef.current = controller;
+      stopNamesPoll();
       generationRef.current = null;
       cancelledRef.current = false;
       setError(null);
@@ -175,11 +213,12 @@ export function useJourneySession(info: BackendInfo | null, snapshot: JourneySna
           updateLive(() => null);
           if (last && last.text) setFinished({ channel: last.channel, text: last.text, interrupted });
           setRevision((n) => n + 1);
+          if (start.channel === "cena") pollNames();
         }
       }
       return result;
     },
-    [info, load, apply, updateLive],
+    [info, load, apply, updateLive, stopNamesPoll, pollNames],
   );
 
   const cancel = useCallback(() => {

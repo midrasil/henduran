@@ -31,13 +31,14 @@ DEFAULT_REPLY = (
 DEFAULT_SCENE_PROPOSAL = {
     "title": "Cena de teste",
     "motive": "Uma situação de teste do provedor falso começa no lugar inicial.",
-    "participants": ["Uma figura de teste"],
+    # Sem nome: a personagem não sabe o nome (o motor sorteia o nome real; rodada 3 dos NPCs).
+    "participants": [{"name": "", "alias": "figura de teste", "descriptor": "Uma figura de teste, perto da porta."}],
 }
 DEFAULT_SCENE_SUMMARY = {"summary": "Resumo de teste do provedor falso: a Cena chegou ao fim."}
 BOARD_SCHEMA_TITLE = "quadro_da_cena"  # henduran.narrative.board.SCHEMA_TITLE
 BOARD_NO_CHANGE = {
     "place": "", "moment": "", "weather": "", "present": [], "left": [], "new_threads": [], "resolved_threads": [],
-    "new_npcs": [], "npc_memories": [], "knowledge": [], "discoveries": [],
+    "new_npcs": [], "npc_memories": [], "knowledge": [], "discoveries": [], "names_found": [],
 }
 NPC_SCHEMA_TITLE = "criador_de_npc"  # henduran.narrative.npc_maker.SCHEMA_TITLE
 DEFAULT_PLACE_NAME = "Lugar de teste"

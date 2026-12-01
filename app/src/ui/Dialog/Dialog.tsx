@@ -6,6 +6,8 @@ import "./Dialog.css";
 export interface DialogProps {
   open: boolean;
   title: ReactNode;
+  /** Controles à direita da barra de título (por exemplo, o botão de fechar do Diário). */
+  titleExtra?: ReactNode;
   /** Chamado com Esc e pelos botões de fechar do consumidor. */
   onClose: () => void;
   /** Texto principal; vira a descrição acessível do diálogo. */
@@ -40,6 +42,7 @@ const FOCUSABLE =
 export function Dialog({
   open,
   title,
+  titleExtra,
   onClose,
   description,
   actions,
@@ -129,6 +132,7 @@ export function Dialog({
           <h2 id={`${ids}-title`} className="dialog__title">
             {title}
           </h2>
+          {titleExtra}
         </div>
         <div className="dialog__body">
           {description ? (
