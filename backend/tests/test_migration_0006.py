@@ -75,8 +75,6 @@ def test_0006_preserva_todos_os_dados(before_0006):
         assert db.query_one("SELECT 1 FROM schema_migrations WHERE version = 6")[0] == 1
         migrated = dump(db)
         assert migrated["character"][0].pop("portrait_snapshot") is None
-        # 0011: colunas novas da marca "novo" do Diário (nulas = nunca aberto).
-        assert [migrated["journey_meta"][0].pop(k) for k in ("diary_opened_at", "diary_since")] == [None, None]
         assert migrated == old
         assert db.query_all("PRAGMA foreign_key_check") == []
         assert db.query_one("SELECT name FROM sqlite_master WHERE name LIKE 'm0006_%' OR name = 'character_new'") is None

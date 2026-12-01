@@ -231,8 +231,7 @@ def test_proposta_do_aduran_validada():
     def parse(data) -> engine.AduranProposal:
         return engine.parse_aduran_proposal(json.dumps(data), known=known)
 
-    base = {"title": " A  estrada ", "motive": "Sair",
-            "participants": [{"name": "", "alias": "guarda", "descriptor": "Um guarda no portão."}]}
+    base = {"title": " A  estrada ", "motive": "Sair", "participants": ["Guarda"]}
     p = parse({**base, "place": {"kind": "conhecido", "id": "j-1"}})
     assert p.place_id == "j-1" and p.new_place is None and p.title == "A estrada"
     p = parse({**base, "place": {"kind": "novo", "name": " Ponte ", "type": "ponte", "description": ""}})

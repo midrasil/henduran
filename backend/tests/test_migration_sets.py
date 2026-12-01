@@ -35,7 +35,7 @@ def test_tres_conjuntos_com_numeracao_propria():
         known = load_migration_set(name)
         # journey/0002 a 0009 (0005: descrição e História formatada; 0006: aparência opcional; 0008: Quadro da Cena;
         # 0009: NPCs e Diário; 0010: descoberta por blocos); world/0002: semente; app só a 0001
-        expected = {"journey": list(range(1, 12)), "world": [1, 2], "app": [1]}[name]
+        expected = {"journey": list(range(1, 11)), "world": [1, 2], "app": [1]}[name]
         assert [m.version for m in known] == expected
         assert known[0].name == "initial"
     assert mig_mod.MIGRATIONS_DIR == mig_mod.MIGRATIONS_ROOT / "app"
@@ -60,7 +60,6 @@ def test_conjuntos_sao_independentes(tmp_path):
         "scenes", "messages", "places", "scene_proposals", "events",
         "scene_board", "scene_presence", "scene_threads", "scene_board_undo",
         "npcs", "npc_memories", "player_knowledge", "player_notes", "npc_discoveries", "npc_peeks",
-        "player_knowledge_npcs",
     }
     assert created["world"] == {"world_meta", "world_versions"}
 
