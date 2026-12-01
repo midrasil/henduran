@@ -1,8 +1,8 @@
-# Handoff do opencode — abertura do menu inicial
+# Handoff do opencode — Última Jornada em janela estreita
 
-Atualizado em 2026-11-29. Branch `feat/abertura-menu-inicial`. [PR #56](https://github.com/midrasil/henduran/pull/56) aberto para revisão. O protótipo foi aprovado e o [PR #55](https://github.com/midrasil/henduran/pull/55) foi integrado à main.
+Atualizado em 2026-12-01. Branch `fix/ultima-jornada-janela-estreita`, [PR #75](https://github.com/midrasil/henduran/pull/75) aberto para revisão.
 
-- **A paisagem desperta** integrada em `app/src/screens/MainMenu.tsx` e `app/src/screens/menu/MainMenu.css`: aviso após 2,5 s, menu disponível assim que o serviço conecta e aviso de erro visível em caso de falha.
-- Validação: 32 testes direcionados, typecheck, build e `git diff --check` passaram. Chrome headless com serviço simulado confirmou estabilidade do título e rodapé, foco, clique e movimento reduzido.
-- ⭐ Validar no Tauri/Windows com `npm run tauri dev` em `app/`, incluindo a legibilidade em janela estreita.
+- `MainMenu.css` oculta o cartão abaixo de 1180 px, inclusive com hover ou foco. Especificação e protótipo do menu alinhados.
+- Validação: 20 testes do menu passaram; verificação de redimensionamento no navegador inconclusiva.
+- ⭐ Validar no Tauri/Windows: abrir o cartão em janela larga, estreitar e confirmar que ele some e que **Continuar Jornada** segue funcionando.
 - Elaborado por: opencode

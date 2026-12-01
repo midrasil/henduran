@@ -588,17 +588,7 @@
     margin-top: var(--space-3);
   }
 
-  .menu .last-journey {
-    position: static;
-    align-self: center;
-    width: min(var(--menu-card), calc(100vw - 32px));
-    opacity: 1;
-    pointer-events: auto;
-    visibility: visible;
-    transform: none;
-    margin-top: var(--space-1);
-  }
-
+  .last-journey,
   .menu-banner {
     display: none;
   }
