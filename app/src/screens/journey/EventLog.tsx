@@ -11,6 +11,7 @@ const ICON: Record<string, PixelIconName> = {
   cena_encerrada: "seal",
   lugar: "pin",
   cena_renomeada: "pen",
+  nome: "diary",
 };
 
 export interface EventLogProps {

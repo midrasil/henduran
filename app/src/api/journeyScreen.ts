@@ -39,11 +39,28 @@ export interface JourneyMessage {
   created_at: string;
 }
 
+/**
+ * Descoberta de um nome pelo extrator (rodada 3 do Diário): a linha "<personagem> descobriu um nome:
+ * Nessa (a jovem pastora)" abaixo da resposta `message_id`. Só existe depois da descoberta.
+ */
+export interface NameFound {
+  message_id: number | null;
+  scene_id: number | null;
+  npc_id: number;
+  name: string;
+  alias: string | null;
+  article: "a" | "o";
+  how: string;
+  created_at: string;
+}
+
 export interface HistoryView {
   mode: JourneyMode;
   scene: SceneView | null;
   proposal: SceneProposal | null;
   messages: JourneyMessage[];
+  /** Ausente em respostas antigas (sem a rodada 3). */
+  names_found?: NameFound[];
 }
 
 export interface ArcScene {

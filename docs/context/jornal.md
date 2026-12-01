@@ -2,6 +2,15 @@
 
 Registro cronológico, cumulativo e conciso da execução do projeto. Este arquivo documenta o que aconteceu; `docs/backlog.md` continua sendo a lista autoritativa e ordenada de pendências.
 
+## 2026-12-01 — `diario-frontend-redesenho` rodada 4 (claude, com o dev)
+
+- **Frontend do redesenho do Diário** conforme `prototipos/diario.html` e o item 2.9 do `09`: Diário reescrito em `screens/journey/DiaryDialog.tsx` e `screens/journey/diary/` (trilho com busca e 3 abas, O que sei, Conhecidos em lista que a ficha substitui, ficha numa página com páginas em branco, Anotações, busca no cliente, popup "Tem certeza?", Esc em camadas, região viva); linha "Ilsa descobriu um nome" com "ver no diário" e entrada **Nome** no Log; `useJourneySession` relê `names_found` em 2,5, 7 e 15 s.
+- **Decisão do responsável:** a primeira versão do dev não correspondia ao protótipo do designer; a fidelidade visual e estrutural ao `diario.html` virou o critério de aceite, com comparação lado a lado por região. Autorizou abrir o PR sem pedir permissão ao fim da rodada (sem merge).
+- **Diferenças do protótipo** (no item 2.9): lacunas do backend (nota da atitude, frase de como o nome foi descoberto, nome curto, `roleSrc`), leitura de fichas uma a uma, releitura de `/messages` por não haver aviso do serviço; chip "quem fala" e Estado da Cena não existem no app.
+- Arquivos: `app/src/api/diary.ts`, `api/journeyScreen.ts`, `screens/journey/` (`DiaryDialog.tsx/.css/.test.tsx`, `diary/`, `NameFoundLine.tsx`, `JourneyScreen`, `MessageList`, `EventLog`, `journeyText`), `hooks/useJourneySession.ts`, `ui/Tabs`, `ui/Dialog`, `ui/icons.tsx`, `09` item 2.9, backlog.
+- Validação: `npm run typecheck` limpo; frontend 443 passando (um teste instável da Nova Jornada falhou uma vez e passou isolado; 23 testes do Diário e das abas conferidos pelo planejador); capturas lado a lado protótipo x app em 1280, 820 e 420 px (conferida uma pelo planejador). Não verificado: Tauri, leitor de tela, DPI alto, modelo real. O dev apagou por engano 15 capturas antigas do scratchpad (sem efeito no repositório).
+- Executor: Claude (planejador) e dev
+
 ## 2026-12-01 — `diario-redesenho` rodada 3, backend do nome desconhecido (claude, com o dev)
 
 - **Backend do redesenho do Diário** (item 2.9 do `09`): migração `0011_npc_names.sql`; participante da proposta como `{name, alias, descriptor}` com sorteio do nome real quando só há descrição; alias minúsculo, único por Jornada e de até 24 caracteres, com artigo derivado do gênero; descoberta do nome pelo extrator (`names_found`, `people`), com registro no "O que sei", entrada **Nome** no Log e desfeita ao regenerar; `Masker` e testes de varredura para o nome não descoberto nunca sair pela API; vínculo registro–NPC; marca "novo" e `POST /journeys/current/diary/open`.
