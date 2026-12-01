@@ -15,7 +15,8 @@ SCENE_OPENED = "cena_aberta"
 SCENE_CLOSED = "cena_encerrada"
 PLACE_CHANGED = "lugar"
 SCENE_RENAMED = "cena_renomeada"
-KINDS = (SCENE_OPENED, SCENE_CLOSED, PLACE_CHANGED, SCENE_RENAMED)
+NAME_FOUND = "nome"  # a personagem descobriu o nome de um NPC (journey/0011; desfeito ao regenerar a resposta)
+KINDS = (SCENE_OPENED, SCENE_CLOSED, PLACE_CHANGED, SCENE_RENAMED, NAME_FOUND)
 
 _COLUMNS = "id, kind, scene_id, data, day_period, calendar_year, calendar_month, calendar_day, created_at"
 
@@ -58,8 +59,17 @@ def list_events(db: _Reader, scene_id: int | None = None) -> list[dict[str, Any]
     return [_dict(r) for r in rows]
 
 
+def delete_names_found(tx: _Writer, message_id: int) -> int:
+    """Apaga as entradas "Nome" que a resposta ``message_id`` registrou (regenerar)."""
+    return tx.execute(
+        "DELETE FROM events WHERE kind = ? AND json_extract(data, '$.message_id') = ?", (NAME_FOUND, message_id)
+    )
+
+
 __all__ = [
     "KINDS",
+    "NAME_FOUND",
+    "delete_names_found",
     "PLACE_CHANGED",
     "SCENE_CLOSED",
     "SCENE_OPENED",

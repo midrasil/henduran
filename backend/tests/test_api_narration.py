@@ -161,7 +161,7 @@ def test_abertura_feliz(make):
     assert proposed["status"] == "proposta" and proposed["id"] is None
     assert proposed["place_id"] == content["places"][1]["id"] and proposed["place_name"] == content["places"][1]["name"]
     assert proposed["day_period"] == snap["journey"]["day_period"]
-    assert proposed["motive"] == DEFAULT_SCENE_PROPOSAL["motive"] and proposed["participants"] == ["Uma figura de teste"]
+    assert proposed["motive"] == DEFAULT_SCENE_PROPOSAL["motive"] and proposed["participants"] == ["figura de teste"]
     assert proposed["opening_tone"] in {"em_movimento", "chegada", "encontro", "rotina_interrompida", "em_apuros", "consequencia"}
     done = events[-1][1]
     assert done["reason"] == "completed" and done["mode"] == "em_cena" and done["scene"]["status"] == "aberta"
@@ -196,7 +196,8 @@ def test_abertura_cancelada_nao_grava_nada_e_pode_gerar_de_novo(make):
     events = stream_and_cancel(srv, "/journeys/current/opening")
     assert "scene" in names(events) and events[-1] == ("done", {"reason": "cancelled"})
     body = history(srv)
-    assert body == {"mode": "fora_de_cena", "scene": None, "proposal": None, "messages": []}
+    assert body == {"mode": "fora_de_cena", "scene": None, "proposal": None, "messages": [],
+                    "names_found": []}
     assert srv.app.state.narrating == {}
     provider._delay = 0
     events = stream(srv, "/journeys/current/opening")
@@ -217,7 +218,8 @@ def test_abertura_com_erro_nao_grava_nada(make, failure):
     assert data["code"] == ("generation_failed" if failure == "stream" else "engine_not_ready")
     if failure == "complete":
         assert "scene" not in names(events)
-    assert history(srv) == {"mode": "fora_de_cena", "scene": None, "proposal": None, "messages": []}
+    assert history(srv) == {"mode": "fora_de_cena", "scene": None, "proposal": None, "messages": [],
+                    "names_found": []}
     assert srv.app.state.narrating == {}
 
 
@@ -228,7 +230,8 @@ def test_proposta_invalida_tres_vezes(make):
     events = stream(srv, "/journeys/current/opening")
     assert names(events) == ["start", "error"] and events[-1][1]["code"] == "proposta_invalida"
     assert len(provider.complete_calls) == 3 and provider.stream_calls == []
-    assert history(srv) == {"mode": "fora_de_cena", "scene": None, "proposal": None, "messages": []}
+    assert history(srv) == {"mode": "fora_de_cena", "scene": None, "proposal": None, "messages": [],
+                    "names_found": []}
     # Na segunda vez o provedor volta a responder certo.
     assert stream(srv, "/journeys/current/opening")[-1][1]["reason"] == "completed"
 

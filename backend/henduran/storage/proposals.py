@@ -55,7 +55,7 @@ def insert_pending(
     place_id: str | None,
     new_place: tuple[str, str, str] | None,
     motive: str,
-    participants: list[str],
+    participants: list[Any],  # [{name, alias, descriptor}] (journey/0011); antigas: textos
     now: str,
 ) -> int:
     """Grava uma proposta pendente; a pendente anterior (se houver) vira ``substituida``."""

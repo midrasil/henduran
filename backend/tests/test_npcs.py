@@ -125,10 +125,12 @@ def test_elenco_participantes_lugar_e_novos():
 
     # Sem participantes: os do lugar, o visto mais recentemente primeiro, até o alvo (2).
     assert [(m.name, m.npc_id) for m in plan()] == [("Brina", 2), ("Osvaldo", 1)]
-    # Participante existente vem primeiro; participante novo vira NPC com o nome da proposta.
+    # Participante existente vem primeiro; participante novo vira NPC. Texto descritivo (proposta antiga) não
+    # vira nome: o nome real é sorteado e fica não descoberto; a frase vai para a descrição.
     got = plan(["lorna", "Um mercador", PLAYER])
     assert [(m.name, m.npc_id) for m in got[:1]] == [("Lorna", 4)]
-    assert got[1].name == "Um mercador" and cast_engine.base_role(got[1].new.role) == "mercador"
+    assert got[1].name != "Um mercador" and cast_engine.base_role(got[1].new.role) == "mercador"
+    assert got[1].descriptor == "Um mercador" and got[1].alias == "mercador" and not got[1].name_known
     assert got[1].from_participant
     assert len(got) == 2
     # No máximo 3, mesmo com mais participantes.
@@ -199,7 +201,13 @@ async def test_abertura_monta_o_elenco_e_o_criador_escreve_as_fichas(env):  # no
         npcs = npc_store.list_npcs(journey.db)
         assert len(npcs) == 2 and all(n["home_place_id"] == scene["place_id"] for n in npcs)
         assert all(n["origin"] == "elenco" and n["origin_scene_id"] == scene["id"] for n in npcs)
-        assert "Uma figura de teste" in {n["name"] for n in npcs}
+        # O participante sem nome (proposta padrão do provedor falso): nome sorteado, não descoberto; a frase
+        # da Cena vira a descrição e nunca o nome.
+        figure = npc_store.find_by_alias(journey.db, "figura de teste")
+        assert figure["descriptor"] == "Uma figura de teste, perto da porta." and figure["name"] != figure["descriptor"]
+        assert not cast_engine.looks_descriptive(figure["name"]) and not figure["unnamed"]
+        assert all(npc_store.name_found(journey.db, int(n["id"])) is None for n in npcs)  # o sorteado também
+        assert ctx.UNKNOWN_NAME_LABEL + " figura de teste" in system_of(provider.stream_calls[0])
         # Os dois entram no Quadro inicial e na abertura (as fichas), antes da narração.
         names = [p["name"] for p in board_store.load_board(journey.db, scene["id"])["present"]]
         assert names[0] == PLAYER and set(names[1:]) == {n["name"] for n in npcs}
@@ -297,7 +305,7 @@ def test_extrator_registra_npcs_memorias_e_fatos():
     with_gender = plan.parse(update(new_npcs=[{"name": "Ilka", "role": "viajante", "gender": "mulher"}]))
     assert with_gender["records"]["new_npcs"][0]["gender"] == "mulher"
     assert [m["npc"] for m in records["npc_memories"]] == ["Osvaldo", "Ilka"]
-    assert records["knowledge"] == [fact("Estalagem", "Osvaldo é o dono", "ouviu dizer")]
+    assert records["knowledge"] == [{**fact("Estalagem", "Osvaldo é o dono", "ouviu dizer"), "people": []}]
 
 
 @pytest.mark.parametrize(
@@ -419,8 +427,8 @@ def test_ficha_no_prompt_respeita_o_orcamento():
 
 # ------------------------------------------------------------------ API do Diário
 def test_api_diario(make):  # noqa: F811
-    provider = FakeNarratorProvider(delay=0, reply="Uma figura de teste conta que o moinho queimou.", board_completions=[
-        update(npc_memories=[memory("Uma figura de teste", "Contou do moinho à personagem")],
+    provider = FakeNarratorProvider(delay=0, reply="A figura de teste conta que o moinho queimou.", board_completions=[
+        update(npc_memories=[memory("figura de teste", "Contou do moinho à personagem")],
                knowledge=[fact("Moinho", "Queimou no inverno", "ouviu dizer"), fact("Moinho", "Era do barão", "suspeita"),
                           fact("Estrada", "Está fechada")]),
     ])
@@ -435,12 +443,14 @@ def test_api_diario(make):  # noqa: F811
     assert len(call(srv, "GET", "/journeys/current/npcs?filter=nesta_cena").json()["npcs"]) == 2
     r = call(srv, "GET", "/journeys/current/npcs?filter=outro")
     assert r.status_code == 422 and r.json()["detail"]["code"] == "filtro_invalido"
-    figure = next(n for n in body["npcs"] if n["name"] == "Uma figura de teste")
+    figure = next(n for n in body["npcs"] if n["alias"] == "figura de teste")
+    assert figure["name"] is None and figure["name_found"] is None and figure["article"] in ("a", "o")
+    assert figure["descriptor"] == "Uma figura de teste, perto da porta." and figure["new"] is True
     assert figure["home_place_id"] == scene["place_id"] and figure["home_place_name"] == scene["place_name"]
     # A ficha completa traz o segredo (a interface o esconde até revelar).
     ficha = call(srv, "GET", f"/journeys/current/npcs/{figure['id']}").json()["npc"]
     assert ficha["discovered"] == [] and ficha["peeked"] == [] and ficha["little_known"] is True
-    assert "secret" in ficha and ficha["presence"]["name"] == figure["name"]
+    assert "secret" in ficha and ficha["presence"]["name"] == figure["alias"] and ficha["name"] is None
     assert not any(k in ficha for k in ("vida", "vontade", "patamar", "attributes", "skills", "secret_revealed"))
     import time
 

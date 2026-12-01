@@ -2,6 +2,14 @@
 
 Registro cronológico, cumulativo e conciso da execução do projeto. Este arquivo documenta o que aconteceu; `docs/backlog.md` continua sendo a lista autoritativa e ordenada de pendências.
 
+## 2026-12-01 — `diario-redesenho` rodada 3, backend do nome desconhecido (claude, com o dev)
+
+- **Backend do redesenho do Diário** (item 2.9 do `09`): migração `0011_npc_names.sql`; participante da proposta como `{name, alias, descriptor}` com sorteio do nome real quando só há descrição; alias minúsculo, único por Jornada e de até 24 caracteres, com artigo derivado do gênero; descoberta do nome pelo extrator (`names_found`, `people`), com registro no "O que sei", entrada **Nome** no Log e desfeita ao regenerar; `Masker` e testes de varredura para o nome não descoberto nunca sair pela API; vínculo registro–NPC; marca "novo" e `POST /journeys/current/diary/open`.
+- **Decisões do responsável:** artigo a/o pelo gênero sorteado; alias único e limitado pelo motor; marca "novo" no banco da Jornada; busca no cliente; vínculo registro–NPC pelo extrator, validado pelo motor. **Decisões do dev a confirmar:** regra de migração dos NPCs antigos, improvisados com nome descoberto, origem do registro do nome, nome não espiável (segue o item 2.9).
+- Arquivos: `backend/henduran/db/migrations/journey/0011_npc_names.sql`, `narrative/` (`cast.py`, `scene.py`, `context.py`, `board.py`), `services/` (`npcs.py`, `scene_board.py`, `narration.py`), `storage/`, `api/app.py`, `providers/fake.py`, testes (`test_npc_names.py` novo), `backend/README.md`, `09`, `modelo-de-dados-jogo.md`, backlog.
+- Validação: suíte do backend 904 passando e 1 pulado; 18 testes novos passando (conferidos pelo planejador). Sem lint (`ruff` ausente no venv). **Sem modelo real.** O contrato da API mudou (`name: null` até a rodada 4).
+- Executor: Claude (planejador) e dev
+
 ## 2026-11-30 — `proto-npc-nome-desconhecido`, redesenho do Diário (claude, com o dev e o designer)
 
 - **Origem.** Primeiro teste com modelo real: o elenco montou 3 NPCs, mas os nomes eram descrições longas ("Ouvidos pesados rumoreando em discussões no pátio"). Causa: `cast.py` grava o texto cru dos `participants` da proposta da Cena como `name`, e o prompt (`context.py`) pede "nomes ou descrições curtas".
