@@ -2,6 +2,11 @@
 
 Registro cronológico, cumulativo e conciso da execução do projeto. Este arquivo documenta o que aconteceu; `docs/backlog.md` continua sendo a lista autoritativa e ordenada de pendências.
 
+## 2026-12-02 — `menu-cronica-xilogravura` (opencode)
+
+- Menu inicial em `docs/ui-ux/prototipos-persona/`: composição em xilogravura escolhida após comparação de três versões. Mantidos os seis períodos animados; as encostas agora recortam as bases das torres.
+- Edge: conferência de rolagem horizontal a 100% em janelas de 1024 a 2560 px, teclado, repouso e inspeção final dos castelos em 1366 × 768. Ações e serviço simulados.
+
 ## 2026-12-02 — `historia-log-cena` (opencode)
 
 - `tela-da-jornada-v2.html#historia` passa a reunir os arcos em coluna única e separa o histórico de chat do log de cada Cena. O protótipo designer substituiu o v2 antigo e perdeu o sufixo no nome.

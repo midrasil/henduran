@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Henduran · Menu inicial</title>
+<link rel="stylesheet" href="css/comum.css"><link rel="stylesheet" href="css/menu.css">
+<script defer src="js/comum.js"></script><script defer src="js/gravura.js"></script><script defer src="js/menu.js"></script></head>
+<body><main class="folio">
+  <figure aria-label="Paisagem do período da última Jornada"><svg id="gravura" aria-hidden="true" viewBox="0 0 800 800" preserveAspectRatio="xMidYMid slice"></svg><figcaption><span class="rubrica">Estampa I</span><i></i><b id="legenda">Entardecer</b></figcaption></figure>
+  <section class="folha" aria-labelledby="titulo">
+    <div class="cabeca rubrica"><span class="brasao" data-icon="rosa"></span> Livro das Jornadas <i></i> Fólio I</div>
+    <header><span class="rubrica rubro">✦ &nbsp; Crônicas de</span><h1 id="titulo">Henduran</h1><p>Jornada solo de fantasia com Narrador IA</p></header>
+    <div class="indice"><div class="regua rubrica">Menu inicial <i></i> ◆</div>
+      <div id="abertura" role="status" hidden><span data-icon="rosa"></span><strong>Abrindo os caminhos…</strong><p id="demora" hidden>O serviço local ainda está iniciando.</p></div>
+      <nav id="acoes" aria-label="Menu inicial"><div class="entrada"><button class="acao principal" data-acao="continuar"><small>I</small><span data-icon="rosa"></span>Continuar</button>
+        <aside id="resumo" aria-labelledby="ultima"><div class="regua rubrica" id="ultima">Última Jornada <i></i> ◆</div><div id="dados"></div></aside></div>
+        <button class="acao" data-acao="nova"><small>II</small><span data-icon="espada"></span>Nova Jornada</button>
+        <button class="acao" data-acao="jornadas"><small>III</small><span data-icon="livro"></span>Jornadas</button>
+        <button class="acao" data-acao="mundos"><small>IV</small><span data-icon="mundo"></span>Mundos</button>
+        <button class="acao" data-acao="sair"><small>V</small><span data-icon="porta"></span>Sair</button>
+      </nav></div>
+    <div class="ornamento" aria-hidden="true">───── ◇ ─────</div>
+  </section></main>
+<footer><span>✦ &nbsp; Henduran · v0.0.1</span><button id="laboratorio">Protótipo</button><button id="servico" data-acao="modelos"></button></footer>
+<dialog id="painel" aria-labelledby="ptitulo"><form method="dialog"><h2 id="ptitulo">Protótipo</h2><button autofocus>Fechar</button></form>
+  <label>Período da última Jornada<select id="periodo"><option value="madrugada">Madrugada</option><option value="amanhecer">Amanhecer</option><option value="manha">Manhã</option><option value="tarde">Tarde</option><option selected value="entardecer">Entardecer</option><option value="noite">Noite</option></select></label>
+  <label>Última Jornada<select id="situacao"><option value="com">Com Jornada</option><option value="retrato">Com retrato</option><option value="sem">Sem Jornada</option><option value="dano">Jornada danificada</option><option value="lista">Carregando lista</option></select></label>
+  <label>Serviço e modelo<select id="estado"><option value="ok">Modelo pronto</option><option value="sem">Nenhum modelo carregado</option><option value="carrega">Carregando modelo</option><option value="baixa">Baixando motor</option><option value="erro">Falha na conexão</option></select></label>
+  <label><input type="checkbox" id="parar"> Paisagem em repouso</label>
+  <fieldset><legend>A paisagem desperta</legend><button data-abre="rapida">Rápida</button> <button data-abre="longa">Espera longa</button> <button data-abre="falha">Falha</button></fieldset></dialog>
+<div id="retorno" role="status"></div></body></html>

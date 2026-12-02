@@ -1,0 +1,34 @@
+body{height:100dvh;display:grid;grid-template-rows:minmax(0,1fr) auto}.folio{position:relative;isolation:isolate;overflow:auto;background:var(--papel)}.folio::before{content:'';position:absolute;inset:0 41% 0 0;background:var(--papel);clip-path:polygon(0 0,100% 0,83% 100%,0 100%);z-index:-1}.folio::after{content:'';position:absolute;inset:0;pointer-events:none;opacity:.07;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.78' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' opacity='.9' d='M0 0h160v160H0z'/%3E%3C/svg%3E");z-index:-1}
+figure{position:absolute;inset:0 0 0 46%;background:var(--tinta);z-index:-2;overflow:hidden}#gravura{width:100%;height:100%;display:block}figcaption{position:absolute;bottom:5%;right:6%;width:min(65%,22rem);color:var(--papel);border-top:1px solid;padding-top:.65rem;text-shadow:1px 1px var(--tinta)}figcaption b{font:italic 1.5rem var(--serifa)}
+.folha{width:49%;min-height:100%;padding:clamp(1.2rem,4vh,3rem) 0 1rem 5.2vw;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:1.4rem}.cabeca{width:92%;font-size:.65rem}.brasao{display:grid;place-items:center;background:var(--rubro);color:var(--papel);width:32px;height:39px;clip-path:polygon(0 0,100% 0,100% 70%,50% 100%,0 70%)}.brasao svg{width:23px;height:23px}.folha header{margin:2vh 0 0}h1{font-size:clamp(4rem,8.3vw,10rem);font-weight:500;line-height:.98;letter-spacing:-.078em;margin-left:-.05em}header p{font-size:clamp(1rem,1.35vw,1.5rem);font-style:italic;margin-top:.65em}.indice{width:min(92%,29rem)}.regua{color:var(--rubro);margin-bottom:1rem}.acao{position:relative;isolation:isolate;display:flex;align-items:center;gap:.85em;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--linha);padding:.45em .5em;font:600 clamp(1.18rem,2.2vw,2.25rem)/1.18 var(--serifa);letter-spacing:-.035em}.acao small{font:italic .75rem var(--serifa);width:1.1rem;text-align:center}.acao .icone{width:.9em;height:.9em}.acao.principal,.acao:is(:hover,:focus-visible):enabled{color:var(--papel)}.acao.principal::before,.acao:is(:hover,:focus-visible):enabled::before{content:'';position:absolute;inset:0 -.6rem 0 -.3rem;z-index:-1;background:var(--rubro);clip-path:polygon(1% 3%,100% 0,96% 94%,0 100%)}.acao:is(:hover,:focus-visible):enabled::after{content:'›';margin-left:auto}.acao:disabled{color:#695e59}.acao.principal:disabled::before{background:#d3c7b0}.ornamento{color:var(--rubro);letter-spacing:.18em;font-size:.85rem}
+.entrada{position:relative}#resumo{display:none;position:absolute;z-index:2;left:100%;top:0;width:20rem;padding-left:1.1rem}#resumo::before{content:'';position:absolute;inset:0 0 0 1.1rem;background:var(--papel);border:2px solid var(--tinta);box-shadow:5px 5px var(--tinta);z-index:-1}#resumo .regua{margin:1rem 1rem .6rem}#dados{padding:0 1rem 1rem;font-size:.95rem}#dados h2{font-size:1.4rem}#dados p{margin:.55rem 0}#dados .marca{float:right;font-size:1.4rem;color:var(--rubro)}#dados .rodape{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--linha);padding-top:.5em}.entrada:is(:hover,:focus-within) #resumo,#resumo.aviso{display:block}#abertura{padding:2rem 0;min-height:12rem}#abertura svg{width:3rem;height:3rem;color:var(--rubro);margin-bottom:1rem;animation:brilho 1.5s steps(6) infinite alternate}@keyframes brilho{to{opacity:.45}}body.repouso *{animation:none!important}@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+@media(max-width:1179px){#resumo,.entrada:is(:hover,:focus-within) #resumo,#resumo.aviso{display:none}}@media(max-height:620px){.folha{gap:.8rem;padding-top:.8rem}.folha header{margin:0}.ornamento{display:none}.acao{font-size:1.3rem}.folio{min-height:0}}@media(max-width:720px){.folio::before{right:8%}.folha{width:78%;padding-left:5vw}h1{font-size:13vw}.indice{width:91%}figcaption{display:none}footer{flex-wrap:wrap;gap:.2rem}#servico{width:100%;text-align:start}}
+/* A coluna do grid acompanha a janela, não a largura intrínseca do rodapé. */
+body { grid-template-columns: minmax(0, 1fr); }
+body > main, body > footer { min-inline-size: 0; }
+#retorno { display: none; }
+#retorno:not(:empty) { display: block; }
+@media (min-width: 721px) {
+  /* O pergaminho acompanha a coluna de leitura; a gravura recebe a largura restante. */
+  .folio {
+    --margem-folio: clamp(2rem, 4vw, 5rem);
+    --coluna-folio: clamp(18rem, 27vw, 31rem);
+    --fim-folha: calc(var(--margem-folio) + var(--coluna-folio) + 1.5rem);
+    --corte: clamp(3rem, 7vw, 8rem);
+  }
+  .folio::before {
+    right: auto;
+    width: calc(var(--fim-folha) + var(--corte));
+    clip-path: polygon(0 0, 100% 0, var(--fim-folha) 100%, 0 100%);
+  }
+  .folio figure { left: var(--fim-folha); }
+  .folha { width: calc(var(--margem-folio) + var(--coluna-folio)); padding-left: var(--margem-folio); }
+  .folha #titulo { font-size: clamp(3rem, min(6.25vw, 12vh), 7.5rem); }
+  .folha header p { font-size: clamp(1rem, 1.05vw, 1.2rem); }
+  .folha .indice { width: min(92%, 22rem); }
+  .indice .acao { font-size: clamp(1.125rem, min(1.65vw, 3.4vh), 1.7rem); }
+}
+/* Em janelas baixas, o resumo usa também o espaço acima de Continuar. */
+@media (min-width: 1180px) and (max-height: 820px) {
+  #resumo { top: -4rem; }
+}
