@@ -2,6 +2,12 @@
 
 Registro cronológico, cumulativo e conciso da execução do projeto. Este arquivo documenta o que aconteceu; `docs/backlog.md` continua sendo a lista autoritativa e ordenada de pendências.
 
+## 2026-12-02 — `prototipo-cena-sem-abertura` (opencode)
+
+- Em `tela-da-jornada-v2-designer.html`, Cena sem abertura não renderiza título, campo, botão de envio ou dica de escrita. A ação Gerar abertura continua disponível com o Narrador conectado.
+- Edge headless (1280 × 900 e 420 × 820): bloco ausente antes da abertura, campo habilitado após gerar a abertura e em Fora de Cena; sem erros de console.
+- Entrega: branch `fix/prototipo-cena-sem-abertura`.
+
 ## 2026-12-02 — `prototipo-jornada-v2-campo-roxo` (opencode)
 
 - Executor: opencode.
