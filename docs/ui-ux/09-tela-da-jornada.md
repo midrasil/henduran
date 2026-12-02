@@ -47,7 +47,7 @@
 - **Ícones no canto direito do cabeçalho**: **Aduran** (com aviso de mensagem nova), **Estado da Cena** (com selo "1" enquanto houver dúvida de continuidade aberta), **Log** e, separado, **Encerrar Cena** (porta). Durante a Cena, os quatro aparecem nos quatro modos (Cena, Aduran, Estado da Cena e Log); fora da Cena, só o Aduran e o Log. Nos modos que não são a Cena aparece também **voltar à Cena**.
 - **Em Cena**: página de pergaminho, letra capitular na abertura, narração em serifa; falas do jogador em balão roxo à direita.
 - **Aduran durante a Cena**: o centro vira a margem do cronista. O que se fala ali **não entra no contexto do Narrador da Cena** nem vira fato da história (`ESCOPO-MVP.md`, item 6).
-- **Log**: durante a Cena, **só o que aconteceu naquela Cena**; Fora de Cena, o Log da Jornada inteira. Eventos com ícone por tipo (Cena aberta, Cena encerrada, lugar, renomeada) e o momento (Dia e período). Depois: rolagens, memórias e outros eventos do motor.
+- **Log**: durante a Cena, **só o que aconteceu naquela Cena**; Fora de Cena, o Log da Jornada inteira. Eventos com ícone por tipo (Cena aberta, Cena encerrada, lugar, renomeada) e o momento (Dia e período). Depois: rolagens (o desenho do teste e da sua entrada no Log está no item 2.13, aprovado), memórias e outros eventos do motor.
 - **Fora de Cena**: o centro é o chat do Aduran; o Aduran pode propor uma Cena num cartão (título, lugar, marcado quando for **lugar novo**, motivo e participantes) com **Começar a Cena**, **Pedir outra** e **Agora não** (ADR-076, item 12).
 - A troca entre página e margem é uma **virada de página** curta (desligada com *reduced motion*, ADR-068).
 
@@ -232,6 +232,64 @@ Diferenças do protótipo e lacunas (reportadas, não decididas):
 ### 2.11 Pontos de retorno
 
 No menu de opções (engrenagem do topo direito), o item **Pontos de retorno** abre a mini-tela de salvamentos manuais e automáticos da Jornada (criar, carregar, salvar por cima, renomear, excluir). Detalhes e decisões em `15-jornadas.md`.
+
+### 2.13 Cartão de teste (Reserva de Dados) no chat da Cena
+
+**Estado:** **protótipo aprovado pelo responsável em 2026-12-01 (v6, Popup em pergaminho).** Em `prototipos/tela-da-jornada.html`, painel **Protótipo**, grupo **Teste (Reserva de Dados)**. Regras em `rules/01-mecanica-basica.md` (decisões de 2026-12-01) e `rules/05-vontade.md`; fluxo em ADR-006 e `05-fluxos-e-interacoes.md` (seções 3 e 4); critério visual na skill `henduran-ui` ("Ícone antes de texto"). Testes, números e textos do protótipo são de exemplo (ficha de Ilsa).
+
+**Decisões aprovadas**
+
+*Fluxo*
+
+- O Narrador **propõe** o teste (Atributo, Perícia, Dificuldade de 1 a 6, motivo); o jogador só **confirma ou recusa**; o **motor rola** depois da confirmação; a IA nunca rola. Testes opostos contra NPC ficam fora.
+- A mensagem do Narrador que propõe o teste termina com a faixa **Entrar no teste** (d10, título curto, Reserva e Dificuldade em ícones, "Entrar no teste ›"). Ela só aparece depois que a resposta foi lida inteira (leitura por trechos, item 2.12). Se o jogador saiu depois de rolar, a faixa diz **Voltar ao teste** e os dados continuam os mesmos.
+- O teste abre num **Popup** modal em pergaminho. **Sair** (✕) ou **Esc** fecham **sem decidir**: o teste continua pendente na mensagem.
+- Enquanto o teste está pendente, o **campo de escrita fica bloqueado** ("Entre no teste para continuar…"); o Aduran segue aberto.
+- Ao **Aceitar o resultado**, ser **dispensado** ou **desistir**, o Popup fecha; a faixa vira o **registro** (ícone do veredito com o placar, título, dados em miniatura, chama com o número de rerrolagens e **Ver teste**, que reabre em modo leitura); o Log recebe **Teste**, **Vontade** (a cada rerrolagem), **Teste dispensado** ou **Ação desistida**; o Narrador narra o desfecho.
+- Depois de rolar, a mensagem que propôs o teste perde o Regenerar; a narração do resultado pode ser regenerada sem rolar de novo. Encerrar a Cena descarta o teste pendente; salvar e retomar o traz igual.
+
+*Popup (v6)*
+
+- Pergaminho `--parch-100` com moldura de três camadas (marrom-escuro, filete dourado entre linhas de papel) e sombra dura; raio zero; só tokens. **Tamanho do conteúdo**, de 440 a 600 px; **a 420 px ocupa a tela**.
+- **Título curto centralizado** no topo, em letra de pixel vermelha entre rebites dourados. **Na proposta, só o título**: a frase longa do Narrador vai para a **dica de um ícone ⓘ** ao lado do título (focável; nome acessível "Motivo do Narrador: …"; o cartão também a tem como descrição acessível).
+- **✕ de sair no canto superior esquerdo** (32 px, marrom neutro, botão em relevo; "Sair do teste (continua pendente)", "Fechar o teste" no modo leitura, indisponível durante a rolagem). **Veredito no canto superior direito como selo** de 52 px que sai um pouco da moldura, com o placar ("2/3") logo abaixo. Os dois ✕ diferem em lugar, tamanho, cor, forma e papel (o de sair é botão; o do veredito é imagem com dica).
+- Proposta: Reserva e Dificuldade como ícones centralizados ("Astúcia 3 + Perceber 2 [−2] = [d10] 3   [alvo] 3 desafiador"); o −2 é uma etiqueta com dica do motivo. Com a Vontade toda agravada, o −2 vale para todas as rolagens **no lugar** do −2 Espiritual (não soma); a Reserva nunca fica abaixo de 1 dado.
+- **Dados centralizados**, 64 px (52 px a 420 px), numa bandeja rebaixada, na ordem da rolagem.
+- **Botões embaixo, alinhados à direita**: **Confirmar e rolar** e **Recusar**; no resultado, **Aceitar o resultado** e, à direita, **Rerrolar** com **uma chama de Vontade** (sem trilha e sem "1 de Vontade") e o contador dos marcados ("Rerrolar 2").
+- **Rolando:** os dados saltam e giram em passos de 90° por cerca de 1 s; com movimento reduzido, o resultado aparece direto.
+
+*Estados*
+
+- **Proposta** (com e sem −2; no mínimo de 1 dado), **rolando**, **resultado** (passou, falhou, par de 10), **Romper Limite**, **toda agravada**, **recusar escrevendo**, **analisando**, **discorda**, **concorda** (registro "dispensado"), **desistiu** e **Ver teste** (modo leitura, sem ações, com a conta, a penalidade, a contestação e as rerrolagens numa linha centralizada).
+- **Rerrolagem:** marcar até 3 dados (botões de alternância; o quarto fica indisponível) e pagar 1 de Vontade; repetível. **Trilha cheia:** o botão fica vermelho e a chama vira brasa agravada (Romper Limite: 1 superficial vira agravado), sem linha de aviso. **Toda agravada:** botão indisponível, chama apagada, dica com o motivo.
+
+*Contestação ("Recusar é contestar")*
+
+- Recusar abre no Popup um campo curto **"Por que não precisa de teste?"**, com **Enviar** e **Voltar**; o motivo é **obrigatório** (até 200 caracteres).
+- Enquanto o Narrador analisa, aparece a pena escrevendo. **Concorda:** o teste é dispensado, a ação acontece sem rolagem e o Narrador narra. **Discorda:** o cadeado aparece no canto, com o motivo e a resposta, e só **Rolar mesmo assim** (a mesma proposta, sem nova confirmação) e **Desistir da ação** (sem rolagem nem consumo; o campo de escrita volta com "O que Ilsa faz em vez disso?").
+- **Uma contestação por teste.** O motivo e a resposta ficam **no Popup** e no registro (balão roxo e pena vermelha), não como mensagens do chat.
+
+*Ícones*
+
+- Estado, custo e resultado como **ícone com forma e cor**, sem texto expositivo: Passou = quadrado verde cheio com ✓; Falhou = quadrado vermelho tracejado com ✕; cadeado = o Narrador manteve o teste; d10 riscado = teste dispensado; voltar = ação desistida; chama azul = 1 de Vontade; brasa = Romper Limite; d10 e alvo = Reserva e Dificuldade; ⓘ = motivo do Narrador.
+- Dados: Sucesso cheio, em relevo e com marcador; 1 a 5 vazado e tracejado; 10 de par com moldura dourada e **PAR**; rerrolado com ↻ e **NOVO**; marcado com **MARCADO**.
+
+*Acessibilidade*
+
+- Foco: ao terminar a leitura, na faixa Entrar no teste; ao abrir, no **cartão** (não num botão: um Enter a mais não decide nada); foco **preso** no Popup; Shift+Tab a partir do cartão leva ao ✕. **Esc em camadas:** no campo do motivo, volta à proposta; fora dele, sai sem decidir. O foco volta à faixa (ou ao Ver teste); depois de Aceitar ou Dispensar, vai ao registro; depois de Desistir, ao campo de escrita. O clique no fundo não fecha.
+- Região viva própria para o resultado, as rerrolagens, as marcações, o erro do motivo, a análise e as respostas do Narrador.
+- Todo ícone de estado tem `role="img"`, nome acessível e dica focável; botões indisponíveis usam `aria-disabled` e explicam o motivo na dica.
+- **Contraste AA medido:** título 7,5:1; texto 13,4:1; secundário 7,4:1 (6,9:1 na bandeja); PAR 5,4:1; Aceitar 8,7:1; Romper Limite 7,7:1; Passou 6,3:1; Falhou 7,5:1; −2 6,9:1; foco azul 6,2:1 (5,7:1 na bandeja); ✕ 12,4:1.
+
+**Pendências do motor**
+
+- O **registro da rolagem** (`rules/01`, pendente) deve guardar: proposta (Atributo, Perícia, Dificuldade, motivo), penalidade aplicada, dados, cada rerrolagem com o custo, quem confirmou, a contestação (motivo, resposta, desfecho) e o desfecho (aceito, dispensado, desistido).
+- Quando o Narrador **concorda**, a ação é narrada como **sucesso simples** (sem efeito de Sucessos excedentes), como no protótipo: confirmar com a regra.
+- No protótipo, as respostas do Narrador à contestação são textos fixos por teste; com o modelo real virão da análise.
+
+**Versões descartadas.** v1: cartão no chat com textos explicativos e recusa sem resposta do Narrador. v2: proposta enxuta, resultado numa linha e a contestação (mantida). v3: ícone antes de texto num cartão de placa escura em toda a largura do chat (o conteúdo foi mantido). v4: cartão centralizado com ornamentos laterais. v5: Popup × Mesa (a Mesa, que trocava a área do chat, foi descartada; o Popup foi refeito em pergaminho na v6).
+
+**Não verificado:** leitor de tela real, Tauri/WebView2, DPI alto e modelo real propondo e analisando testes.
 
 ## 3. Estados
 

@@ -2,10 +2,29 @@
 
 Registro cronológico, cumulativo e conciso da execução do projeto. Este arquivo documenta o que aconteceu; `docs/backlog.md` continua sendo a lista autoritativa e ordenada de pendências.
 
+## 2026-12-01 — `prototipo-jornada-v2-cena` (opencode)
+
+- Executor: opencode.
+- Cena na versão do designer: histórico em pergaminho liso, campo roxo integrado após a divisória do turno e até quatro sugestões simuladas que preenchem um rascunho editável. Fora de Cena aparece como conversa flutuante com a coruja do Narrador, acessível nas cinco abas.
+- Arquivo principal: `docs/ui-ux/prototipos/tela-da-jornada-v2-designer.html`. A versão v2 inicial permanece como referência na mesma branch.
+- Validação: Edge headless em 1280 × 900 e 420 × 820; rolagem, rascunho, envio com Enter, estados do modelo, troca de abas e chat separado do histórico da Cena. Dados e respostas simulados.
+- Entrega: branch `docs/prototipo-jornada-v2`, para revisão via PR.
+
 ## 2026-12-01 — `prototipo-jornada-v2` (opencode)
 
 - Ponto de retomada na branch `docs/prototipo-jornada-v2`, sem PR. A segunda versão do protótipo explora navegação lateral, cabeçalho com céu de período e ficha em pergaminho.
 - Validação: verificações no Edge em janelas largas e estreitas durante as rodadas; falta conferir a última distribuição dos cartões de Identidade.
+
+## 2026-12-01 — `reserva-de-dados-prototipo` (claude, com o designer)
+
+- **Motivo:** a rolagem de dados (fatia 1, ADR-006) era a maior lacuna do MVP; não existia no código.
+- **Decisões do responsável:** Dificuldade 1–6 validada pelo motor; confirmar ou recusar sem alterar; recusar é contestar (motivo do jogador, o Narrador concorda e dispensa o teste ou discorda e o jogador rola ou desiste; uma vez por teste); rerrolagem com Vontade marcando até 3 dados; encerrar a Cena descarta o teste pendente; salvar e retomar o mantém; formato **Popup em pergaminho** (v6). Descartados: cartão largo no chat, cartão centralizado com ornamentos e a Mesa (troca da área do chat).
+- **Regra conferida no Astra:** trilha de Vontade toda agravada dá −2 em todas as rolagens **no lugar** da penalidade Espiritual (não soma).
+- **Feedback de interface:** "ícone antes de texto" virou seção da skill `henduran-ui` e memória do planejador.
+- **Arquivos:** `rules/01-mecanica-basica.md`, `rules/05-vontade.md`, `docs/ui-ux/09-tela-da-jornada.md` (item 2.13), `docs/ui-ux/prototipos/tela-da-jornada.html`, `.claude/skills/henduran-ui/SKILL.md`.
+- **Validações:** Edge headless 1280/820/420 px, teclado, Esc, movimento reduzido, contraste AA, console sem erros. Sem leitor de tela, Tauri nem DPI alto.
+- **Ocorrência:** a árvore de trabalho foi trocada para a branch do opencode no meio da tarefa; restaurada sem perda.
+- **Entrega:** [PR #77](https://github.com/midrasil/henduran/pull/77), branch `feat/reserva-de-dados`.
 
 ## 2026-12-01 — `ultima-jornada-janela-estreita` (opencode)
 

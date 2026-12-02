@@ -42,12 +42,20 @@ Divisões arredondam para baixo.
 2. A interface mostra a proposta **sem rolar**.
 3. O jogador **confirma ou recusa**. Uma proposta alterada exige nova confirmação.
 4. Confirmado, o **motor** verifica e rola os dados. O resultado vai ao Narrador para narrar.
-5. Recusar não rola dados, não consome nada e não presume sucesso nem fracasso.
+5. Recusar não rola dados nem consome nada. Recusar pede um motivo, e o Narrador decide se dispensa o teste (a ação acontece) ou mantém (o jogador rola ou desiste). Ver as decisões de 2026-12-01 abaixo.
 6. A IA nunca rola dados nem define Sucessos. Em testes opostos contra NPCs, o motor rola os dois lados.
 7. Depois de ver o resultado, o jogador pode gastar Vontade para rerrolar (ver `05-vontade.md`).
 
 ## Fora da fatia 1 e pendências
 
 - **Ajuda (+1 dado, sem acúmulo):** fora, pois o MVP é solo. **[FATIAS 2 E 3]** se houver companheiros.
-- **[PENDENTE]** Faixa permitida de Dificuldade que o Narrador pode propor e quem valida o excesso.
-- **[PENDENTE]** Formato do registro de cada rolagem (dados, Sucessos, quem confirmou).
+- **[DECIDIDO em 2026-12-01]** O Narrador propõe Dificuldade de **1 a 6**. O **motor** valida: fora dessa faixa, recusa a proposta e pede outra, sem corrigir o valor em silêncio.
+- **[DECIDIDO em 2026-12-01]** Na primeira entrega, o jogador só **confirma ou recusa** a proposta. Alterar Atributo, Perícia ou Dificuldade fica para depois.
+- **[DECIDIDO em 2026-12-01] Recusar é contestar.** Para recusar, o jogador escreve um **motivo** (por exemplo, por que a ação não precisa de teste). O Narrador analisa o motivo e responde se concorda:
+  - **Concorda:** a ação acontece **sem teste**. O motor não rola, não grava Sucessos e não consome nada. O Log registra "Teste dispensado" com o motivo.
+  - **Discorda:** o Narrador explica por quê, e o jogador escolhe **Rolar mesmo assim** (vale a mesma proposta, sem nova confirmação) ou **Desistir da ação** (sem rolagem, sem consumo e sem presumir resultado).
+  - O jogador pode contestar **uma vez** por teste.
+- **[DECIDIDO em 2026-12-01]** Se a Cena for encerrada com um teste pendente, ele é descartado sem consequência. Ao salvar e retomar a Jornada, o teste pendente reaparece igual.
+- **[DECIDIDO em 2026-12-01]** A proposta aparece como **cartão no chat da Cena**, abaixo da narração. Depois da rolagem, o cartão vira o registro do teste, que também entra no Log.
+- **Fora da primeira entrega:** testes opostos contra NPCs, porque a ficha de regras dos NPCs é da fatia 3.
+- **[PENDENTE]** Formato do registro de cada rolagem (dados, Sucessos, quem confirmou): será definido na implementação e registrado aqui.
