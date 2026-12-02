@@ -2,6 +2,26 @@
 
 Registro cronológico, cumulativo e conciso da execução do projeto. Este arquivo documenta o que aconteceu; `docs/backlog.md` continua sendo a lista autoritativa e ordenada de pendências.
 
+## 2026-12-02 — `prototipo-jornada-v2-campo-roxo` (opencode)
+
+- Executor: opencode.
+- A pedido do responsável, o campo de mensagem da Cena ganhou um roxo mais saturado, mantendo o fundo escuro e o texto claro. Ajuste restrito ao CSS em `docs/ui-ux/prototipos/tela-da-jornada-v2-designer.html`.
+- Validação: verificação da Cena no Edge headless passou em 1280 × 900 e 420 × 820.
+- Entrega: [PR #78](https://github.com/midrasil/henduran/pull/78), branch `docs/prototipo-jornada-v2`.
+
+## 2026-12-01 — `prototipo-jornada-v2-cena` (opencode)
+
+- Executor: opencode.
+- Cena na versão do designer: histórico em pergaminho liso, campo roxo integrado após a divisória do turno e até quatro sugestões simuladas que preenchem um rascunho editável. Fora de Cena aparece como conversa flutuante com a coruja do Narrador, acessível nas cinco abas.
+- Arquivo principal: `docs/ui-ux/prototipos/tela-da-jornada-v2-designer.html`. A versão v2 inicial permanece como referência na mesma branch.
+- Validação: Edge headless em 1280 × 900 e 420 × 820; rolagem, rascunho, envio com Enter, estados do modelo, troca de abas e chat separado do histórico da Cena. Dados e respostas simulados.
+- Entrega: [PR #78](https://github.com/midrasil/henduran/pull/78), branch `docs/prototipo-jornada-v2`.
+
+## 2026-12-01 — `prototipo-jornada-v2` (opencode)
+
+- Ponto de retomada na branch `docs/prototipo-jornada-v2`, sem PR. A segunda versão do protótipo explora navegação lateral, cabeçalho com céu de período e ficha em pergaminho.
+- Validação: verificações no Edge em janelas largas e estreitas durante as rodadas; falta conferir a última distribuição dos cartões de Identidade.
+
 ## 2026-12-01 — `reserva-de-dados-prototipo` (claude, com o designer)
 
 - **Motivo:** a rolagem de dados (fatia 1, ADR-006) era a maior lacuna do MVP; não existia no código.

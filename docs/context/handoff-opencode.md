@@ -1,8 +1,9 @@
-# Handoff do opencode — Última Jornada em janela estreita
+# Handoff do opencode — Protótipo v2 da Tela da Jornada
 
-Atualizado em 2026-12-01. Branch `fix/ultima-jornada-janela-estreita`, [PR #75](https://github.com/midrasil/henduran/pull/75) aberto para revisão.
+Atualizado em 2026-12-02. Branch `docs/prototipo-jornada-v2`, [PR #78](https://github.com/midrasil/henduran/pull/78) aberto para revisão.
 
-- `MainMenu.css` oculta o cartão abaixo de 1180 px, inclusive com hover ou foco. Especificação e protótipo do menu alinhados.
-- Validação: 20 testes do menu passaram; verificação de redimensionamento no navegador inconclusiva.
-- ⭐ Validar no Tauri/Windows: abrir o cartão em janela larga, estreitar e confirmar que ele some e que **Continuar Jornada** segue funcionando.
+- Protótipos: [`tela-da-jornada-v2-designer.html`](../ui-ux/prototipos/tela-da-jornada-v2-designer.html) para a rodada da Cena e [`tela-da-jornada-v2.html`](../ui-ux/prototipos/tela-da-jornada-v2.html) como referência inicial da ficha.
+- Cena: rolagem no painel central, escrita integrada ao histórico, quatro sugestões simuladas editáveis e chat flutuante do Narrador em todas as abas. Validação no Edge headless em 1280 × 900 e 420 × 820; sem integração com modelo real.
+- Último ajuste: roxo escuro mais saturado e borda violeta no campo de mensagem da Cena. Verificação no Edge headless passou nas mesmas duas larguras.
+- ⭐ Revisar manualmente a Cena na largura de uso e, ao retomar a ficha, conferir a redistribuição dos cartões em **Personagem → Descrição**.
 - Elaborado por: opencode
