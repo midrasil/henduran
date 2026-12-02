@@ -1,8 +1,8 @@
 # Handoff do opencode — Protótipo v2 da Tela da Jornada
 
-Atualizado em 2026-12-01. Branch `docs/prototipo-jornada-v2`, em andamento e sem PR.
+Atualizado em 2026-12-01. Branch `docs/prototipo-jornada-v2`, preparada para revisão via PR.
 
-- Protótipo: [`tela-da-jornada-v2.html`](../ui-ux/prototipos/tela-da-jornada-v2.html). Cabeçalho com céu em pixel art, navegação lateral e ficha de personagem com Status, Convicções e Descrição.
-- Rodadas da ficha conferidas no Edge em 1280 e 420 px; a última redistribuição dos cartões de Identidade ainda não foi revalidada visualmente.
-- ⭐ Retomar em **Personagem → Descrição** para conferir a simetria dos cartões e seguir a iteração visual.
+- Protótipos: [`tela-da-jornada-v2-designer.html`](../ui-ux/prototipos/tela-da-jornada-v2-designer.html) para a rodada da Cena e [`tela-da-jornada-v2.html`](../ui-ux/prototipos/tela-da-jornada-v2.html) como referência inicial da ficha.
+- Cena: rolagem no painel central, escrita integrada ao histórico, quatro sugestões simuladas editáveis e chat flutuante do Narrador em todas as abas. Validação no Edge headless em 1280 × 900 e 420 × 820; sem integração com modelo real.
+- ⭐ Revisar manualmente a Cena na largura de uso e, ao retomar a ficha, conferir a redistribuição dos cartões em **Personagem → Descrição**.
 - Elaborado por: opencode
