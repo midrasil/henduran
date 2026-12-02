@@ -1,0 +1,4 @@
+/* Marcas desenhadas para a edição em xilogravura. */
+const marcas={rosa:'M12 1l2 8 6-5-4 7 7 1-8 3-3 8-2-8-8-3 8-2z M12 6v12 M6 12h12',espada:'M5 20l11-12 5-5-2 7L7 21z M4 14l6 6 M3 22l3-4',livro:'M2 4q5-1 10 3 5-4 10-3v15q-5-1-10 2-5-3-10-2z M12 7v14 M5 8l4 1 M15 9l4-1',mundo:'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0 M3 12h18 M12 3q-9 9 0 18 9-9 0-18z',porta:'M3 21h18 M6 20V8a6 6 0 0 1 12 0v12 M10 20V8l5-2v14 M12 13v2'};
+document.querySelectorAll('[data-icon]').forEach(el=>{el.setAttribute('aria-hidden','true');el.innerHTML=`<svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="${marcas[el.dataset.icon]}"/></svg>`});
+function anunciar(texto){const caixa=document.querySelector('#retorno');caixa.textContent=texto;clearTimeout(anunciar.timer);anunciar.timer=setTimeout(()=>caixa.textContent='',2400)}
