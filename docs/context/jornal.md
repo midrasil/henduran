@@ -8,7 +8,7 @@ Registro cronológico, cumulativo e conciso da execução do projeto. Este arqui
 - Cena na versão do designer: histórico em pergaminho liso, campo roxo integrado após a divisória do turno e até quatro sugestões simuladas que preenchem um rascunho editável. Fora de Cena aparece como conversa flutuante com a coruja do Narrador, acessível nas cinco abas.
 - Arquivo principal: `docs/ui-ux/prototipos/tela-da-jornada-v2-designer.html`. A versão v2 inicial permanece como referência na mesma branch.
 - Validação: Edge headless em 1280 × 900 e 420 × 820; rolagem, rascunho, envio com Enter, estados do modelo, troca de abas e chat separado do histórico da Cena. Dados e respostas simulados.
-- Entrega: branch `docs/prototipo-jornada-v2`, para revisão via PR.
+- Entrega: [PR #78](https://github.com/midrasil/henduran/pull/78), branch `docs/prototipo-jornada-v2`.
 
 ## 2026-12-01 — `prototipo-jornada-v2` (opencode)
 
