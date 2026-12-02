@@ -2,7 +2,7 @@
 
 Registro cronológico, cumulativo e conciso da execução do projeto. Este arquivo documenta o que aconteceu; `docs/backlog.md` continua sendo a lista autoritativa e ordenada de pendências.
 
-## 2026-12-02 — `menu-cronica-xilogravura` (opencode)
+## 2026-12-02 — `menu-cronica-xilogravura` (opencode, [PR #83](https://github.com/midrasil/henduran/pull/83))
 
 - Menu inicial em `docs/ui-ux/prototipos-persona/`: composição em xilogravura escolhida após comparação de três versões. Mantidos os seis períodos animados; as encostas agora recortam as bases das torres.
 - Edge: conferência de rolagem horizontal a 100% em janelas de 1024 a 2560 px, teclado, repouso e inspeção final dos castelos em 1366 × 768. Ações e serviço simulados.
