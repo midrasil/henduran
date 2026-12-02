@@ -1411,13 +1411,13 @@
       { kind: 'action', type: 'Ação', label: 'Guardar a carta antes que alguém a veja', draft: '*Dobro a carta e a guardo por dentro do casaco, sem chamar a atenção do homem no balcão.*' },
     ];
     const maxSceneSuggestions = 4;
-    function composer(id, placeholder, opts = {}) {
+    function composer(id, placeholder) {
       const blocked = modelBlock();
-      const block = opts.disabled || blocked;
-      const hint = opts.hint || blocked || 'Enter envia · Shift+Enter quebra a linha';
+      const block = Boolean(blocked);
+      const hint = blocked || 'Enter envia · Shift+Enter quebra a linha';
       return `<section class="scene-turn" aria-labelledby="turn-${id}">
         <div class="turn-divider" aria-hidden="true">${IC.seal}</div>
-        <h3 class="turn-question" id="turn-${id}">${id === 'pend' ? 'Aguardando a abertura' : 'O que Ilsa faz?'}</h3>
+        <h3 class="turn-question" id="turn-${id}">O que Ilsa faz?</h3>
         <form class="composer" data-composer="${id}" aria-labelledby="turn-${id}">
         <p class="${block ? 'field-hint' : 'sr-only'}" id="hint-${id}">${esc(hint)}</p>
         <div class="field ${block ? 'off' : ''}"><label class="sr-only" for="ta-${id}">Mensagem</label>
@@ -1473,8 +1473,7 @@
             <p>${off ? 'A primeira mensagem da Jornada é do Narrador. Carregue um modelo de IA para que ele escreva a abertura.' : 'Ele usa o Mundo, o lugar inicial e a história de Ilsa para decidir onde e como tudo começa.'}</p>
             ${off ? `<div class="warn">${S.model === 'connecting' ? 'O modelo ainda está conectando.' : 'Nenhum modelo de IA carregado.'} Configure o modelo para o Narrador escrever a abertura.</div>
               <div class="row"><a class="btn" href="modelos.html">Configurar modelo</a><button type="button" class="btn primary" disabled>Gerar abertura</button></div>`
-              : `<div class="row"><button type="button" class="btn primary" data-act="gen">Gerar abertura</button></div>`}</div>`
-          + composer('pend', 'Aguardando a abertura da Cena…', { disabled: true, hint: 'O campo libera quando a Cena começar.' });
+               : `<div class="row"><button type="button" class="btn primary" data-act="gen">Gerar abertura</button></div>`}</div>`;
       } else if (S.state === 'cena') {
         const s = openScene();
         html = head(`${PERIOD[s.period]} ${PLABEL[s.period]} · ${esc(s.place)}`, s.title, s.motive, '', true)
