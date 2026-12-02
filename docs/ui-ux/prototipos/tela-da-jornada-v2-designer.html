@@ -905,6 +905,10 @@
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 13h14v2H1zm1-5h3v4H2zm5-3h3v7H7zm5-4h3v11h-3z"/></svg>
         <span class="rail-tip" aria-hidden="true">Sumário</span>
       </a>
+      <a href="#mapa-mundi" aria-label="Mapa-múndi">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M5 1h6v2h2v2h2v6h-2v2h-2v2H5v-2H3v-2H1V5h2V3h2zm1 2L5 7H3V5h2V3zm2 0L7 7h2L8 3zm2 0h1v2h2v2h-2zm3 8V9h-2l-1 4h1v-2zm-5 2 1-4H7zm-2 0H5v-2H3V9h2z"/></svg>
+        <span class="rail-tip" aria-hidden="true">Mapa-múndi</span>
+      </a>
       <a href="#cena" id="nav-cena" aria-label="Cena, em andamento">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2h14v10H7v2H5v2H3v-4H1zm2 2v6h2v2h1v-2h7V4zm2 2h6v2H5z"/></svg>
         <span class="rail-tip" aria-hidden="true">Cena · em andamento</span>
@@ -971,6 +975,16 @@
             <p>Onde Ilsa está, o que ela quer e como está, num relance.</p>
           </div>
           <div class="summary-grid" id="summary-grid"></div>
+        </div>
+      </section>
+
+      <section id="view-mapa-mundi" class="view" aria-labelledby="mapa-mundi-title" hidden>
+        <div class="page">
+          <div class="page-head">
+            <h2 id="mapa-mundi-title" tabindex="-1">Mapa-múndi</h2>
+            <span class="proposal-tag">proposta</span>
+            <p>Mapa indisponível neste protótipo.</p>
+          </div>
         </div>
       </section>
 
@@ -1642,7 +1656,7 @@
     });
 
     /* ================================================================ navegação entre seções */
-    const views = ['sumario', 'cena', 'historia', 'personagem', 'diario'];
+    const views = ['sumario', 'mapa-mundi', 'cena', 'historia', 'personagem', 'diario'];
     const links = [...document.querySelectorAll('.journey-nav a')];
     let firstRoute = true;
     function route() {

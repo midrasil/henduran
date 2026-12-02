@@ -2,6 +2,11 @@
 
 Registro cronológico, cumulativo e conciso da execução do projeto. Este arquivo documenta o que aconteceu; `docs/backlog.md` continua sendo a lista autoritativa e ordenada de pendências.
 
+## 2026-12-02 — `prototipo-mapa-mundi` (opencode)
+
+- Em `tela-da-jornada-v2-designer.html`, o trilho da Jornada ganhou **Mapa-múndi** abaixo de **Sumário**. A rota `#mapa-mundi` abre o painel reservado ao mapa, marcado como proposta.
+- `git diff --check` passou; navegação não confirmada no Edge headless. Entrega: branch `docs/prototipo-mapa-mundi`.
+
 ## 2026-12-02 — `prototipo-cena-sem-abertura` (opencode)
 
 - Em `tela-da-jornada-v2-designer.html`, Cena sem abertura não renderiza título, campo, botão de envio ou dica de escrita. A ação Gerar abertura continua disponível com o Narrador conectado.
