@@ -2,6 +2,11 @@
 
 Registro cronológico, cumulativo e conciso da execução do projeto. Este arquivo documenta o que aconteceu; `docs/backlog.md` continua sendo a lista autoritativa e ordenada de pendências.
 
+## 2026-12-02 — `historia-log-cena` (opencode)
+
+- `tela-da-jornada-v2.html#historia` passa a reunir os arcos em coluna única e separa o histórico de chat do log de cada Cena. O protótipo designer substituiu o v2 antigo e perdeu o sufixo no nome.
+- Lista renderizada no Edge em 1280 × 900 e 420 × 820; `git diff --check` passou. Revisão visual e navegação por teclado pendentes.
+
 ## 2026-12-02 — `jornada-sem-cartao-periodo` (opencode)
 
 - Removido o cartão de período e dia do cabeçalho compartilhado em `tela-da-jornada-v2-designer.html`, incluindo seus estilos e inicialização. Sem referências restantes aos seletores; `git diff --check` passou. Revisão visual pendente.
