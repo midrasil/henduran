@@ -371,12 +371,12 @@
       background: none;
     }
     .scene-turn .field {
-      --field-violet: color-mix(in srgb, var(--px-ink-900) 50%, var(--color-player-bg));
-      --field-base: color-mix(in srgb, var(--field-violet) 90%, var(--center));
-      --field-bevel: color-mix(in srgb, var(--field-violet) 77%, var(--center));
+      --field-violet: color-mix(in srgb, var(--px-ink-900) 42%, var(--px-purple-600));
+      --field-base: color-mix(in srgb, var(--field-violet) 94%, var(--center));
+      --field-bevel: color-mix(in srgb, var(--field-base) 75%, var(--px-purple-500));
       padding: 4px 4px 4px 12px;
       background: var(--field-base);
-      border: 2px solid color-mix(in srgb, var(--px-purple-700) 65%, var(--edge));
+      border: 2px solid color-mix(in srgb, var(--px-purple-500) 80%, var(--edge));
       border-radius: 8px;
       box-shadow: 2px 3px 0 color-mix(in srgb, var(--px-ink-950) 55%, var(--edge)), inset 0 2px 0 var(--field-bevel);
     }

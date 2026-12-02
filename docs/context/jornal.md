@@ -2,6 +2,13 @@
 
 Registro cronológico, cumulativo e conciso da execução do projeto. Este arquivo documenta o que aconteceu; `docs/backlog.md` continua sendo a lista autoritativa e ordenada de pendências.
 
+## 2026-12-02 — `prototipo-jornada-v2-campo-roxo` (opencode)
+
+- Executor: opencode.
+- A pedido do responsável, o campo de mensagem da Cena ganhou um roxo mais saturado, mantendo o fundo escuro e o texto claro. Ajuste restrito ao CSS em `docs/ui-ux/prototipos/tela-da-jornada-v2-designer.html`.
+- Validação: verificação da Cena no Edge headless passou em 1280 × 900 e 420 × 820.
+- Entrega: [PR #78](https://github.com/midrasil/henduran/pull/78), branch `docs/prototipo-jornada-v2`.
+
 ## 2026-12-01 — `prototipo-jornada-v2-cena` (opencode)
 
 - Executor: opencode.
