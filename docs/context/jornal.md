@@ -2,6 +2,10 @@
 
 Registro cronológico, cumulativo e conciso da execução do projeto. Este arquivo documenta o que aconteceu; `docs/backlog.md` continua sendo a lista autoritativa e ordenada de pendências.
 
+## 2026-12-02 — `jornada-sem-cartao-periodo` (opencode)
+
+- Removido o cartão de período e dia do cabeçalho compartilhado em `tela-da-jornada-v2-designer.html`, incluindo seus estilos e inicialização. Sem referências restantes aos seletores; `git diff --check` passou. Revisão visual pendente.
+
 ## 2026-12-02 — `prototipo-mapa-mundi` (opencode)
 
 - Em `tela-da-jornada-v2-designer.html`, o trilho da Jornada ganhou **Mapa-múndi** abaixo de **Sumário**. A rota `#mapa-mundi` abre o painel reservado ao mapa, marcado como proposta.

@@ -63,19 +63,6 @@
       overflow-wrap: anywhere;
     }
     .brand-sub { margin: 0; color: var(--color-text-muted); font-size: var(--font-size-xs); }
-    .period-chip {
-      flex: none;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin: 0;
-      padding: 4px 8px;
-      color: var(--color-text);
-      background: color-mix(in srgb, var(--color-sky-scrim) 80%, transparent);
-      border: 2px solid var(--px-ink-600);
-      font-size: var(--font-size-xs);
-    }
-    .period-chip svg { display: block; width: 20px; height: 20px; }
 
     /* trilho de navegação */
     .journey-nav {
@@ -291,7 +278,6 @@
       --pixel-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' shape-rendering='crispEdges'%3E%3Cpath fill='%23341e19' fill-opacity='.18' d='M6 9h4v2H6zM44 3h2v4h-2zM27 21h6v2h-6zM53 30h4v4h-4zM16 46h2v4h-2zM36 55h6v2h-6zM60 59h2v2h-2zM4 33h2v2H4z'/%3E%3Cpath fill='%23ffdfa6' fill-opacity='.17' d='M20 4h2v2h-2zM49 15h6v2h-6zM12 26h4v2h-4zM34 37h2v4h-2zM47 47h4v2h-4zM6 55h4v2H6z'/%3E%3C/svg%3E");
     }
     .journey[data-view="cena"] .journey-brand { position: sticky; top: 0; z-index: calc(var(--z-sticky) + 2); padding-inline-end: 112px; }
-    .journey[data-view="cena"] .period-chip { display: none; }
     .journey[data-view="cena"] .journey-nav {
       margin-block: 16px 120px;
       z-index: calc(var(--z-sticky) + 1);
@@ -878,7 +864,6 @@
     @media (max-width: 600px) {
       #character-attributes { grid-template-columns: minmax(0, 1fr); }
       .brand-sub { display: none; }
-      .period-chip .period-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
       .scene-head, .scene-log { padding-inline: 16px; }
       .composer { padding: 8px 16px 16px; }
       .msg .body { font-size: var(--font-size-md); }
@@ -897,7 +882,6 @@
         <h1 id="journey-name">A Garça de Três Penas</h1>
         <p class="brand-sub">Ilsa de Vel · Mundo de Aldovar</p>
       </div>
-      <p class="period-chip" id="period-chip" role="img" aria-label="Noite, Dia 1 do Mundo"><span class="period-ico"></span><span class="period-text" aria-hidden="true">Noite · Dia 1</span></p>
     </header>
 
     <nav class="journey-nav" aria-label="Jornada">
@@ -1805,7 +1789,6 @@
       renderAll(); b.focus();
     }));
 
-    $('#period-chip .period-ico').innerHTML = PERIOD.noite;
     renderAll();
     route();
   </script>
